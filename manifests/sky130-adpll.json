@@ -1,6 +1,10 @@
 {
   "block": "sky130-adpll",
-  "kind": "digital",
+  "kind": "mixed-signal",
+  "partition_boundary": {
+    "analog": "DCO and TDC cells, graded by SPICE over PVT (spec rows 2, 3, 6a, 6b, 11, 13): design/dco.v ring u_stage0..u_stage4 (nets n[4:0], clk_out = dco_clk) with tuning banks g_coarse/g_fine (einvp_1 cells on dco_coarse[5:0]/dco_fine[5:0]); the TDC delay line of hd cells driving pd_err/pd_valid from ref_clk/fb_clk, pending decision 0002 (no netlist yet). Placement-constrained per spec/placement-constraints.md.",
+    "digital": "rtl/ synthesizable loop, graded by RTL sim and synthesis: adpll_top instances u_lf (adpll_loop_filter, net code[13:0]), u_code (adpll_dco_code), u_div (adpll_divider, fb_clk), u_lock (adpll_lock_detect, lock); ports ref_clk, rst_n, n."
+  },
   "evidence": {
     "1": {
       "file": "manifests/item1.attestation.json",
