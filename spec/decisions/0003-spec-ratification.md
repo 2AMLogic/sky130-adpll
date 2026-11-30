@@ -28,17 +28,18 @@ commit named above.
 
 ## 1. Scope proposed for ratification
 
-Two groups. Group A is put forward for ratification as written. Group B is
-the phase-detector fork, where the operator chooses (§2).
+Five groups. Group A is put forward for ratification as written. Group B is
+the phase-detector fork, where the operator chooses (§2). Groups C, D and E
+are held: they stay **Proposed** and are not ratified by option A.
 
 ### A. Numeric and architecture targets outside the phase-detector fork
 
 | Record | What is put forward |
 |---|---|
-| `spec/spec.md` corner sets | **C27**, **C27+skew**, **C5** and their uses, as defined there |
-| `spec/spec.md` rows | `1` output frequency (Target); `1f` output frequency (Fallback); `1s` output frequency (Stretch); `4` reference input frequency; `5` multiplication N (integer-N, Target); `5f` multiplication (Fallback); `5s` multiplication (Stretch); `7` loop bandwidth; `8` loop filter; `11` period jitter (rms); `11l` long-term jitter (informational); `12` supply; `13` power; `14` implementation; `15` signoff |
+| `spec/spec.md` corner sets | **C27**, **C27+skew**, **C5** and their uses, as defined there, **for SPICE grading only**; their use as a static-timing grading set is held (§1 E) |
+| `spec/spec.md` rows | `1` output frequency (Target); `1f` output frequency (Fallback); `4` reference input frequency; `5` multiplication N (integer-N, Target); `5f` multiplication (Fallback); `7` loop bandwidth; `8` loop filter; `11` period jitter (rms); `11l` long-term jitter (informational); `12` supply; `13` power; `14` implementation; `15` signoff (DRC and LVS clauses; its STA clause is held, §1 E) |
 | `spec/spec.md` jitter method | The whole "Jitter method" section as written: basis, simulator and noise, run length, seeds, estimator, convergence check, supply noise |
-| `spec/spec.md` open items | O1–O7 preserved as explicit gates (table below) |
+| `spec/spec.md` open items | O1, O4, O5, O6 and O7 preserved as explicit gates; O2 is held in group B and O3 in group C (table below) |
 | `0001-target-spec.md` decisions | 1 library and supply; 4 loop; 5 jitter method; 6 placement |
 | `placement-constraints.md` | The DCO/TDC placement-constraint approach; the "Check, not trust" verification (a result whose placement check is missing or failed is not recorded); the extraction hand-off (O7) |
 
@@ -46,14 +47,29 @@ the phase-detector fork, where the operator chooses (§2).
 |---|---|
 | O1 | Which PDK corner files implement C27 / C27+skew for `sky130_fd_sc_hd` |
 | O2 | Whether a ≈170-tap delay line is affordable in the power budget and area *(phase-detector-coupled; §2)* |
-| O3 | DCO tuning range and fine LSB actually achieved at each corner |
+| O3 | DCO tuning range and fine LSB actually achieved at each corner *(DCO-topology-coupled; §1 C)* |
 | O4 | PI gains and word widths |
 | O5 | Calibration of equivalent noise injection to device thermal noise |
 | O6 | Pinned harness reference from a sibling |
 | O7 | Path from extracted placed-block parasitics into ngspice |
 
-Ratifying O1–O7 as gates confirms each as an open item that only its named
+Ratifying O1, O4, O5, O6 and O7 as gates (and, through groups B and C, O2 and
+O3 once released) confirms each as an open item that only its named
 measurement closes. It settles none of them and authorizes no number.
+
+**Why group A ratifies rows 1, 1f, 11, 13 and the other targets without
+evidence.** Group A ratifies *targets to be graded*, not claims of
+performance. No locked-loop, extracted or post-layout record exists for
+rows 1, 1f, 11 or 13, and none is asserted (§3); the EE key's
+`insufficient-evidence` marks on those rows describe the absence of results,
+which this record does not dispute and does not need to remove. Ratification
+fixes the acceptance criterion in advance, so that later results are graded
+against a number no agent can relax (CLAUDE.md, "Spec changes go through
+`spec/`"). The tier structure of row 13 and the statistical gate for the
+analog partition are not ratified as proven: they are the criteria the
+measurements will be held to. If the operator holds that a ratification must
+wait for evidence, that is a ruling on what ratification means, and it is the
+operator's to make when answering §2; this record does not make it.
 
 ### B. Phase-detector-coupled rows
 
@@ -97,6 +113,18 @@ with row `9`: the lock predicate, the reference frequency for each tier, and
 the deadline are approved together, in the record that resolves §2. Row 10 is
 not ratified by option A.
 
+### E. Items bound to something not yet runnable (held; EE review of `772f178`)
+
+| Item | Why it is held |
+|---|---|
+| `spec/spec.md` row `1s` | Binds 400 MHz at every corner; its implementing row `5s` reads "Not designed until integer-N closes" with no evidence column |
+| `spec/spec.md` row `5s` | Held with `1s`: the Stretch pair is approved together once integer-N closes |
+| Corner sets C27 / C27+skew as an STA grading set, and the STA clause of row `15` | The installed `sky130_fd_sc_hd` liberty ships tt/ss/ff at T ∈ {−40, 25, 100} °C, V ∈ {1.28…1.95}: of C27's 27 points one (`tt_025C_1v80`) exists, and there is no SF/FS liberty. O1's answer for STA is therefore a definition change, not a file list |
+
+Group A ratifies C27, C27+skew and row 15's DRC and LVS clauses for SPICE
+grading only. Redefining the STA-side grading set needs a new decision
+record.
+
 Rows 11 and 13 do not change with the choice; they are the criteria the
 choice is graded against (0002 §1, C1 and C2).
 
@@ -130,14 +158,18 @@ the batch fleet) and zero transient-noise campaigns.
 **The options.**
 
 - **A — adopt 0002 §6–7 as written (the recommendation).** Group A is
-  ratified. Rows 6, 6a, 6b, 8a, 9, 10, O2 and 0001 decision 3 (group B/D), and
-  rows 2, 3, O3 and 0001 decision 2 (group C), stay **Proposed** as
+  ratified. Rows 6, 6a, 6b, 8a, 9, 10, O2 and 0001 decision 3 (groups B and D),
+  rows 2, 3, O3 and 0001 decision 2 (group C), and rows 1s, 5s and the STA
+  uses of the corner sets and row 15 (group E), stay **Proposed** as
   the placeholder baseline. V0–V3 are authorized within the cap. The detector
   is chosen later, on measured numbers, by a new decision record and the
   operator.
 - **B1 — choose the multi-bit TDC now.** Group A plus rows 6, 6a, 6b, 8a, 9
   and 0001 decision 3, ratified as written. O2 stays open as the risk to
-  row 13.
+  row 13. Row 10 stays held with row 9: it is approved only in the record that
+  fixes the lock predicate, the reference frequency per tier and the deadline
+  (§1 D), so B1 does not bind it. Groups C and E are unaffected by the choice
+  and stay **Proposed**.
 - **B2 — choose the bang-bang detector now.** A spec change this record
   cannot encode, because the replacement values do not exist. Per 0002 §3:
   row 6 rewritten; rows 6a and 6b no longer apply; row 8a's 9-bit phase error
@@ -150,12 +182,13 @@ the batch fleet) and zero transient-noise campaigns.
 comment on this PR. As written, this record is option A. B1 or B2 is a request
 to amend it first — B2 through a new decision record carrying the replacement
 rows — so that the text approved and the text merged are the same. Silence on
-the fork approves option A only: B1 and B2 cannot happen by silence, because
+the fork approves option A only (and groups C, D and E stay held under every
+option): B1 and B2 cannot happen by silence, because
 both change what rows 6, 6a, 6b, 8a and 9 mean.
 
 ## 3. What this ratification does not do
 
-- Settles no open item: O1–O7 stay open until the measurement named for each
+- Settles no open item: O1–O7 all stay open until the measurement named for each
   is recorded.
 - Runs nothing: under option A, V0–V3 are authorized, not run; V4 stays
   excluded.
@@ -202,7 +235,7 @@ record:
   spec/decisions/0001-target-spec.md
   spec/decisions/0002-phase-detector-comparison.md spec/placement-constraints.md
   README.md` prints nothing.
-- Every row ID of `spec/spec.md` is in §1 (groups A–D): the 23 IDs `1, 1f, 1s, 2, 3, 4, 5,
+- Every row ID of `spec/spec.md` is in §1 (groups A–E, 13 / 5 / 2 / 1 / 2): the 23 IDs `1, 1f, 1s, 2, 3, 4, 5,
   5f, 5s, 6, 6a, 6b, 7, 8, 8a, 9, 10, 11, 11l, 12, 13, 14, 15`; every decision
   of 0001 (1–6); every open item (O1–O7).
 - The summary of 0002 §6–7 matches that record, and the cap is not enlarged.
