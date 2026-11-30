@@ -5,6 +5,7 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 ### 2026-11-30
 
 - **PR #170**: chore: resync installed Loom surfaces
+- **Issue #174** (closed): Installed Loom surfaces are 10 patch releases behind (0.20.51 vs 0.20.61), so sibling role files referenced by dispatched prompts are absent
 
 ### 2026-11-27
 
