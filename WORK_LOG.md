@@ -2,6 +2,41 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide role (newest first).
 
+### 2026-11-30
+
+- **PR #170**: chore: resync installed Loom surfaces
+
+### 2026-11-27
+
+- **PR #167**: fix: grade negative-control rows with the checker's assertion rule
+- **Issue #166** (closed): Grade each negative-control row with the checker’s assertion rule
+- **PR #164**: fix: take run_tests.py's verdict from check_records.py's content checks
+- **Issue #163** (closed): Use the record checker to grade gate runs before reporting success
+
+### 2026-11-26
+
+- **PR #160**: chore: ignore Loom's .loom/account-ranking.codex runtime file
+- **Issue #155** (closed): check-main-clean.sh exits 3 on untracked Loom runtime file .loom/account-ranking.codex
+- **PR #157**: fix(verification): enforce gate-level provenance checks on schema-1 records
+- **Issue #150** (closed): Remove obsolete schema-1 grandfathering in verification/check_records.py
+
+### 2026-11-23
+
+- **PR #141**: chore(deps): pin klayout-tools 0.9.2 and refresh ADPLL signoff evidence
+- **Issue #140** (closed): Bump the klayout-tools pin 0.8.0 -> 0.9.2 and regenerate the signoff record and attestations
+- **PR #148**: fix: record gate-level cell-model sources as $PDK_ROOT tokens
+- **Issue #143** (closed): Gate-level record writes host-specific cell-model source paths instead of $PDK_ROOT-relative ones
+
+### 2026-11-22
+
+- **Issue #18** (closed as not planned): Install the EE-key and market-key ratification reviewer trees (2am#5346 stage 2)
+
+### 2026-11-21
+
+- **PR #145**: docs: correct reuse-lock divergence note and qualify sibling issue citations
+- **Issue #146** (closed): Friction protocol: file the two klt gaps measured at the 0.9.2 pin (placement is measurement-only; synthesize timing null under the pinned YoWASP mapper)
+- **Issue #142** (closed): reuse.lock.json divergence note understates the local edit to the vendored scripts/setup-env.sh
+
 ### 2026-11-19
 
 - **PR #136**: signoff: use the checklist bundled in the pinned klt wheel

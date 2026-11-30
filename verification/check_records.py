@@ -6,13 +6,18 @@ With no argument, checks every <suite>.json under sim/build/verification/
 (and fails if there are none).
 Checks schema, that tool versions and the commit are present, that the
 smoke tests passed, and that every expected-fail test (the negative
-control) actually failed. A gate-level record at any schema other than
-the grandfathered int 1 must also state the cell-model arm the compile
-selected and it must be the functional one, and must name the netlist it
-graded (dut.netlist + dut.netlist_sha256): the sha256 is re-derived from
-the committed file and any mismatch -- including a netlist that no longer
-exists in the tree -- is a failure, never a skip. Schema-1 records are
-grandfathered. Exit 0 pass, 1 invalid.
+control) actually failed. A gate-level record must also state the
+cell-model arm the compile selected and it must be the functional one, and
+must name the netlist it graded (dut.netlist + dut.netlist_sha256): the
+sha256 is re-derived from the committed file and any mismatch -- including a
+netlist that no longer exists in the tree -- is a failure, never a skip.
+
+The rules live in content_errors(), and run_tests.py grades the record it
+is about to write with that same function before assigning 'ok' and
+'problems': the runner cannot report success for a record this checker
+rejects. check() is the standalone pass over the file on disk -- the same
+content errors, then the stored 'ok' flag is held against them.
+Exit 0 pass, 1 invalid.
 """
 
 import hashlib
@@ -24,14 +29,37 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DIR = REPO_ROOT / "sim/build/verification"
 TOOLS = ("iverilog", "verilator", "cocotb", "python")
+# What a record must carry for its contents to be checkable at all. 'ok' is
+# not among them: it is the verdict these checks produce, not an input.
+REQUIRED_KEYS = ("schema", "timestamp", "commit", "level", "dut", "seed", "tools", "tests")
 
 
-def check(rec, repo_root=None):
-    """repo_root defaults to this checkout; tests inject a throwaway tree."""
-    errs = []
-    for k in ("schema", "timestamp", "commit", "level", "dut", "seed", "tools", "tests", "ok"):
-        if k not in rec:
-            errs.append(f"missing key '{k}'")
+def _missing_keys(rec, keys):
+    return [f"missing key '{key}'" for key in keys if key not in rec]
+
+
+def test_entry_error(entry):
+    """Return the first problem with a test's observed fields, or None."""
+    for key in ("name", "passed", "expected_fail"):
+        if key not in entry:
+            return f"test entry missing '{key}': {entry}"
+    if entry["passed"] == entry["expected_fail"]:
+        want = "FAIL" if entry["expected_fail"] else "PASS"
+        return f"{entry['name']}: expected {want} but did not"
+    if entry["expected_fail"] and not entry.get("assertion_failure"):
+        return f"{entry['name']}: control failed but not on an assertion"
+    return None
+
+
+def content_errors(rec, repo_root=None):
+    """Everything wrong with `rec`, read from its contents alone -- never
+    from its 'ok' flag, which is what these errors are meant to summarise.
+    run_tests.py assigns the list to problems[] before that flag exists;
+    check() recomputes it from the file on disk. The runner prints the list
+    unaltered as its PROBLEM output, which is why the gate-level messages
+    name the flags that fix them. repo_root defaults to this checkout; tests
+    inject a throwaway tree."""
+    errs = _missing_keys(rec, REQUIRED_KEYS)
     if errs:
         return errs
     if not re.fullmatch(r"[0-9a-f]{40}", rec["commit"]):
@@ -47,62 +75,63 @@ def check(rec, repo_root=None):
     if not any(t.get("expected_fail") for t in tests):
         errs.append("no negative control (expected_fail) recorded")
     for t in tests:
-        for k in ("name", "passed", "expected_fail"):
-            if k not in t:
-                errs.append(f"test entry missing '{k}': {t}")
-                break
-        else:
-            if t["passed"] == t["expected_fail"]:
-                want = "FAIL" if t["expected_fail"] else "PASS"
-                errs.append(f"{t['name']}: expected {want} but did not")
-            elif t["expected_fail"] and not t.get("assertion_failure"):
-                errs.append(f"{t['name']}: control failed but not on an assertion")
+        problem = test_entry_error(t)
+        if problem is not None:
+            errs.append(problem)
     # Gate-level records must state the cell-model arm the compile selected,
     # and it must be the functional one: a timing-arm record carries the
-    # models' built-in typ delays -- an unstated timing claim. Fail closed:
-    # only a literal int 1 is the grandfathered schema, so any other spelling
-    # of the schema value ("2", 2.0, a bool ...) still requires the arm.
-    # `type(...) is int`, not isinstance(): isinstance(True, int) is True and
-    # True == 1, so a bool would otherwise be grandfathered. Appended before
-    # the 'ok' comparison below, so a wrong-arm record claiming "ok": true is
-    # reported as both.
-    grandfathered = type(rec["schema"]) is int and rec["schema"] == 1
-    if rec["level"] == "gate" and not grandfathered:
+    # models' built-in typ delays -- an unstated timing claim. Appended here,
+    # before check() holds 'ok' against the list, so a wrong-arm record
+    # claiming "ok": true is reported as both.
+    if rec["level"] == "gate":
         method = rec.get("method")
         arm = method.get("cell_model_arm") if isinstance(method, dict) else None
         if arm is None:
-            errs.append(
-                "gate-level record (non-grandfathered schema) "
-                "missing method.cell_model_arm"
-            )
+            errs.append("gate-level record missing method.cell_model_arm")
         elif arm != "functional":
             errs.append(
                 f"gate-level record selected the cell models' timing arm "
                 f"(method.cell_model_arm: {arm!r}); the result carries the "
-                "models' built-in typ delays -- an unstated timing claim"
+                "models' built-in typ delays -- an unstated timing claim. "
+                "Define FUNCTIONAL before the models (a sim-defines file "
+                "first on --sources does this) and re-run."
             )
         _check_netlist(rec, errs, repo_root)
+    return errs
+
+
+def check(rec, repo_root=None):
+    """The standalone verdict on a record read back from disk: its content
+    errors, then the 'ok' flag the runner stored is held against them. The
+    runner skips this second half by construction -- it derives the flag
+    from the same list -- so this is what catches a record whose flag and
+    contents were made to disagree after the fact."""
+    if "ok" not in rec:
+        return _missing_keys(rec, (*REQUIRED_KEYS, "ok"))
+    errs = content_errors(rec, repo_root)
     if rec["ok"] is not (not errs):
         errs.append("'ok' field disagrees with the checked contents")
     return errs
 
 
 def _check_netlist(rec, errs, repo_root):
-    """A non-grandfathered gate record must name the netlist it graded, and
-    the named file must still be in the tree with that sha256. Fail closed
-    on every degenerate case -- a missing field, a path outside the repo,
-    a file that no longer exists: #92 was a record on main naming a netlist
-    that no longer existed, and nothing failed."""
+    """A gate record must name the netlist it graded, and the named file
+    must still be in the tree with that sha256. Fail closed on every
+    degenerate case -- a missing field, a path outside the repo, a file that
+    no longer exists: #92 was a record on main naming a netlist that no
+    longer existed, and nothing failed."""
     dut = rec["dut"]
     if not isinstance(dut, dict):
-        errs.append("gate-level record (non-grandfathered schema): 'dut' is not an object")
+        errs.append("gate-level record: 'dut' is not an object")
         return
     netlist = dut.get("netlist")
     sha = dut.get("netlist_sha256")
     if netlist is None:
-        errs.append("gate-level record (non-grandfathered schema) missing dut.netlist")
+        errs.append("gate-level record missing dut.netlist: a gate-level run "
+                    "must name the netlist it graded -- pass run_tests.py "
+                    "--netlist <a file that is on --sources>")
     if sha is None:
-        errs.append("gate-level record (non-grandfathered schema) missing dut.netlist_sha256")
+        errs.append("gate-level record missing dut.netlist_sha256")
     if netlist is None or sha is None:
         return
     if not isinstance(netlist, str) or not isinstance(sha, str):
@@ -113,7 +142,9 @@ def _check_netlist(rec, errs, repo_root):
         return
     sources = dut.get("sources")
     if not isinstance(sources, list) or netlist not in sources:
-        errs.append(f"dut.netlist {netlist!r} is not listed in dut.sources")
+        errs.append(f"dut.netlist {netlist!r} is not listed in dut.sources: "
+                    "--netlist must name a file the run compiled, i.e. one of "
+                    "--sources")
         return
     root = Path(repo_root) if repo_root is not None else REPO_ROOT
     path = (root / netlist).resolve()
