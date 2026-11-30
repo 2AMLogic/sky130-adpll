@@ -6,7 +6,7 @@
     "digital": "rtl/ synthesizable loop, graded by RTL sim and synthesis: adpll_top instances u_lf (adpll_loop_filter, net code[13:0]), u_code (adpll_dco_code), u_div (adpll_divider, fb_clk), u_lock (adpll_lock_detect, lock); ports ref_clk, rst_n, n."
   },
   "evidence": {
-    "1": {
+    "1.digital": {
       "file": "manifests/item1.attestation.json",
       "content_hash": "sha256:60d9d5b94fac6b70b7f9af38024a0f16592d80602763fd0c5096eb19bbac4d39"
     },

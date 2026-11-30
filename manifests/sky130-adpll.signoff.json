@@ -9,7 +9,7 @@
   "tier": null,
   "t1_item_count": 22,
   "build_t1_item_count": 22,
-  "t1_met_count": 6,
+  "t1_met_count": 5,
   "source_doc": "docs/design-evidence-tiers.md",
   "source_doc_content_hash": "sha256:d9287ec9dc6107e560e00b1a8b7a670f757722713b5c651dee3d2cbde058490a",
   "build": {
@@ -30,106 +30,10 @@
       "partition_boundary": "DCO and TDC cells, graded by SPICE over PVT (spec rows 2, 3, 6a, 6b, 11, 13): design/dco.v ring u_stage0..u_stage4 (nets n[4:0], clk_out = dco_clk) with tuning banks g_coarse/g_fine (einvp_1 cells on dco_coarse[5:0]/dco_fine[5:0]); the TDC delay line of hd cells driving pd_err/pd_valid from ref_clk/fb_clk, pending decision 0002 (no netlist yet). Placement-constrained per spec/placement-constraints.md.",
       "text": "committed schematic sources (or generator) plus the netlist derived from them, regenerated on design change.",
       "notes": [],
-      "status": "met",
-      "reason": null,
+      "status": "unmet",
+      "reason": "no_evidence",
       "graded_by_build": true,
-      "citation": {
-        "file": "manifests/item1.attestation.json",
-        "command": null,
-        "kind": "generic",
-        "check_status": "pass",
-        "content_hash": "sha256:60d9d5b94fac6b70b7f9af38024a0f16592d80602763fd0c5096eb19bbac4d39",
-        "input_verified": true,
-        "exit_status": 0,
-        "artifact_binding": {
-          "t1_item": 1,
-          "path": null,
-          "content_hash": "sha256:60d9d5b94fac6b70b7f9af38024a0f16592d80602763fd0c5096eb19bbac4d39",
-          "input_verified": true,
-          "members": [
-            {
-              "path": {
-                "path": "design/dco.v",
-                "scope": "repo"
-              },
-              "content_hash": "sha256:c941e21adcc4f2af696918e50174152b67ffdba0b6fab53984d3cf53539b117c",
-              "status": "verified"
-            },
-            {
-              "path": {
-                "path": "flow/adpll/records/adpll_top_synth.v",
-                "scope": "repo"
-              },
-              "content_hash": "sha256:57c1ec13c9a8296b2f47af53c223254f751a8ef701228e2a69940b6ecd3f5716",
-              "status": "verified"
-            },
-            {
-              "path": {
-                "path": "flow/adpll/synthesize.json",
-                "scope": "repo"
-              },
-              "content_hash": "sha256:54c3f8f0ca6a3c9be598b9325c92592aec4c60897542a7f810eb0dd26793258d",
-              "status": "verified"
-            },
-            {
-              "path": {
-                "path": "manifests/item1.inventory.json",
-                "scope": "repo"
-              },
-              "content_hash": "sha256:94d12365664050f50e0e62dd15c3e4a541e14035de4439197f2abfd6b07c1fce",
-              "status": "verified"
-            },
-            {
-              "path": {
-                "path": "rtl/adpll_dco_code.v",
-                "scope": "repo"
-              },
-              "content_hash": "sha256:9582612732dacfaf7f6d0ee844912d61ff5d7efe136cd6f5f559f745ba6dbbcb",
-              "status": "verified"
-            },
-            {
-              "path": {
-                "path": "rtl/adpll_divider.v",
-                "scope": "repo"
-              },
-              "content_hash": "sha256:ca9f2b1b201b4c9754371aee482e18e5fff8ddac16323cab4cb84ec6b04e3ff1",
-              "status": "verified"
-            },
-            {
-              "path": {
-                "path": "rtl/adpll_lock_detect.v",
-                "scope": "repo"
-              },
-              "content_hash": "sha256:d92f650511b624031e316fe4c27ab1127aca11f233502b8666e086d5bdc9a77c",
-              "status": "verified"
-            },
-            {
-              "path": {
-                "path": "rtl/adpll_loop_filter.v",
-                "scope": "repo"
-              },
-              "content_hash": "sha256:60c325e9e9f9a1c47da9f8f75212da77481086622e7e9232a07aeb22c8991634",
-              "status": "verified"
-            },
-            {
-              "path": {
-                "path": "rtl/adpll_top.v",
-                "scope": "repo"
-              },
-              "content_hash": "sha256:aeef5b64a621e543e70faf1e36efbd8f48cc503a5b11bd6c3bf359847ed8488f",
-              "status": "verified"
-            }
-          ],
-          "summary": "T1 item 1 (Design sources): 9/9 attestation checks passed (klt signoff --attest)",
-          "source": "manifests/item1.inventory.json",
-          "attestation": {
-            "producer": "klt signoff --attest",
-            "inventory_schema_version": 1,
-            "check_count": 9,
-            "passed_count": 9
-          }
-        }
-      }
+      "citation": null
     },
     {
       "tier": "T1",
