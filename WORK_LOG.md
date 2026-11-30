@@ -2,6 +2,10 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide role (newest first).
 
+### 2026-11-30
+
+- **PR #170**: chore: resync installed Loom surfaces
+
 ### 2026-11-27
 
 - **PR #167**: fix: grade negative-control rows with the checker's assertion rule
