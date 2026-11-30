@@ -37,7 +37,7 @@ are held: they stay **Proposed** and are not ratified by option A.
 | Record | What is put forward |
 |---|---|
 | `spec/spec.md` corner sets | **C27**, **C27+skew**, **C5** and their uses, as defined there, **for SPICE grading only**; their use as a static-timing grading set is held (§1 E) |
-| `spec/spec.md` rows | `1` output frequency (Target); `1f` output frequency (Fallback); `4` reference input frequency; `5` multiplication N (integer-N, Target); `5f` multiplication (Fallback); `7` loop bandwidth; `8` loop filter; `11` period jitter (rms); `11l` long-term jitter (informational); `12` supply; `13` power; `14` implementation; `15` signoff (DRC and LVS clauses; its STA clause is held, §1 E) |
+| `spec/spec.md` rows | `1` output frequency (Target); `1f` output frequency (Fallback); `4` reference input frequency; `5` multiplication N (integer-N, Target); `5f` multiplication (Fallback); `7` loop bandwidth; `8` loop filter; `11` period jitter (rms; its Stretch clause is held, §1 E); `11l` long-term jitter (informational); `12` supply; `13` power (its Stretch clause is held, §1 E); `14` implementation; `15` signoff (DRC and LVS clauses; its STA clause is held, §1 E) |
 | `spec/spec.md` jitter method | The whole "Jitter method" section as written: basis, simulator and noise, run length, seeds, estimator, convergence check, supply noise |
 | `spec/spec.md` open items | O1, O4, O5, O6 and O7 preserved as explicit gates; O2 is held in group B and O3 in group C (table below) |
 | `0001-target-spec.md` decisions | 1 library and supply; 4 loop; 5 jitter method; 6 placement |
@@ -86,6 +86,9 @@ These are written in multi-bit TDC terms and wait on the operator's choice in
 | Open item O2 | The delay line's cost against rows 13 and 6b |
 | `0001-target-spec.md` decision 3 | Phase detector: multi-bit TDC |
 
+Rows 11 and 13 do not change with the choice; they are the criteria the
+choice is graded against (0002 §1, C1 and C2).
+
 ### C. DCO-topology-coupled items (held; EE review of `cbf7244`)
 
 `0001` decision 2 selects a variable-stage-count ring with a tap mux for
@@ -119,14 +122,12 @@ not ratified by option A.
 |---|---|
 | `spec/spec.md` row `1s` | Binds 400 MHz at every corner; its implementing row `5s` reads "Not designed until integer-N closes" with no evidence column |
 | `spec/spec.md` row `5s` | Held with `1s`: the Stretch pair is approved together once integer-N closes |
-| Corner sets C27 / C27+skew as an STA grading set, and the STA clause of row `15` | The installed `sky130_fd_sc_hd` liberty ships tt/ss/ff at T ∈ {−40, 25, 100} °C, V ∈ {1.28…1.95}: of C27's 27 points one (`tt_025C_1v80`) exists, and there is no SF/FS liberty. O1's answer for STA is therefore a definition change, not a file list |
+| `spec/spec.md` row `11` Stretch clause (`Stretch ≤ 0.5 %`) and row `13` Stretch clause (`Stretch ≤ 1 mW`) | Both are defined at the 400 MHz tier that row `1s` holds, so they are approved with it. Group A ratifies rows `11` and `13` for the Target and Fallback tiers only; neither Stretch figure is ratified or relaxed here, and no `spec/spec.md` number changes. The same clause-level hold already applies to row `15`'s STA clause |
+| Corner sets C27 / C27+skew / C5 as an STA grading set, and the STA clause of row `15` | The installed `sky130_fd_sc_hd` liberty ships tt/ss/ff at T ∈ {−40, 25, 100} °C, V ∈ {1.28…1.95}: of C27's 27 points one (`tt_025C_1v80`) exists, and there is no SF/FS liberty. O1's answer for STA is therefore a definition change, not a file list |
 
 Group A ratifies C27, C27+skew and row 15's DRC and LVS clauses for SPICE
 grading only. Redefining the STA-side grading set needs a new decision
 record.
-
-Rows 11 and 13 do not change with the choice; they are the criteria the
-choice is graded against (0002 §1, C1 and C2).
 
 ## 2. The phase-detector fork: the operator's choice
 
