@@ -36,10 +36,10 @@ the phase-detector fork, where the operator chooses (§2).
 | Record | What is put forward |
 |---|---|
 | `spec/spec.md` corner sets | **C27**, **C27+skew**, **C5** and their uses, as defined there |
-| `spec/spec.md` rows | `1` output frequency (Target); `1f` output frequency (Fallback); `1s` output frequency (Stretch); `2` DCO tuning range; `3` DCO frequency resolution (fine LSB, after dither); `4` reference input frequency; `5` multiplication N (integer-N, Target); `5f` multiplication (Fallback); `5s` multiplication (Stretch); `7` loop bandwidth; `8` loop filter; `10` lock time; `11` period jitter (rms); `11l` long-term jitter (informational); `12` supply; `13` power; `14` implementation; `15` signoff |
+| `spec/spec.md` rows | `1` output frequency (Target); `1f` output frequency (Fallback); `1s` output frequency (Stretch); `4` reference input frequency; `5` multiplication N (integer-N, Target); `5f` multiplication (Fallback); `5s` multiplication (Stretch); `7` loop bandwidth; `8` loop filter; `11` period jitter (rms); `11l` long-term jitter (informational); `12` supply; `13` power; `14` implementation; `15` signoff |
 | `spec/spec.md` jitter method | The whole "Jitter method" section as written: basis, simulator and noise, run length, seeds, estimator, convergence check, supply noise |
 | `spec/spec.md` open items | O1–O7 preserved as explicit gates (table below) |
-| `0001-target-spec.md` decisions | 1 library and supply; 2 DCO structure; 4 loop; 5 jitter method; 6 placement |
+| `0001-target-spec.md` decisions | 1 library and supply; 4 loop; 5 jitter method; 6 placement |
 | `placement-constraints.md` | The DCO/TDC placement-constraint approach; the "Check, not trust" verification (a result whose placement check is missing or failed is not recorded); the extraction hand-off (O7) |
 
 | Open item | Question it leaves open |
@@ -70,6 +70,33 @@ These are written in multi-bit TDC terms and wait on the operator's choice in
 | Open item O2 | The delay line's cost against rows 13 and 6b |
 | `0001-target-spec.md` decision 3 | Phase detector: multi-bit TDC |
 
+### C. DCO-topology-coupled items (held; EE review of `cbf7244`)
+
+`0001` decision 2 selects a variable-stage-count ring with a tap mux for
+coarse tuning. The committed `design/dco.v` closes a fixed five-stage ring
+and uses binary-weighted parallel `einvp_1` banks for both coarse and fine
+tuning. The two give different frequency-versus-code curves, so the operator
+cannot be asked to bind rows 2 and 3 against an undetermined circuit. These
+stay **Proposed** and out of group A until a new decision record names the
+intended topology and characterizes that revision.
+
+| Item | Why it is held |
+|---|---|
+| `0001-target-spec.md` decision 2 | Text and committed circuit disagree on the coarse-tuning mechanism |
+| `spec/spec.md` row `2` | Tuning law depends on the topology |
+| `spec/spec.md` row `3` | Fine LSB depends on the topology |
+| Open item O3 | Achieved range and LSB are measured on the chosen topology |
+
+### D. Lock time stays with its lock definition
+
+Row `10` ends at the first `lock` assertion, which row `9` defines in TDC LSBs
+(group B). The committed RTL requires 64 consecutive in-window samples, so at
+10 MHz qualification alone takes about 6.4 µs, above the 5 µs Stretch limit if
+the 10–50 MHz grading range applies to that tier. Row `10` is therefore held
+with row `9`: the lock predicate, the reference frequency for each tier, and
+the deadline are approved together, in the record that resolves §2. Row 10 is
+not ratified by option A.
+
 Rows 11 and 13 do not change with the choice; they are the criteria the
 choice is graded against (0002 §1, C1 and C2).
 
@@ -83,7 +110,8 @@ validation plan so that the choice is made on measured numbers. The decision
 rule is stated in advance (0002 §6, rule 3): keep the TDC if the extrapolated
 block stays within row 13 at every C27 corner with LSB within row 6a's limit;
 otherwise propose the bang-bang detector as a spec change if its behavioural
-model meets row 11 with margin; otherwise ask the operator to relax a tier.
+model meets row 11 with at least 20 % jitter margin (0002's exact selection
+threshold); otherwise ask the operator to relax a tier.
 Agents do not relax the spec.
 
 **The plan and its cap (0002 §7).**
@@ -102,7 +130,8 @@ the batch fleet) and zero transient-noise campaigns.
 **The options.**
 
 - **A — adopt 0002 §6–7 as written (the recommendation).** Group A is
-  ratified. Rows 6, 6a, 6b, 8a, 9, O2 and 0001 decision 3 stay **Proposed** as
+  ratified. Rows 6, 6a, 6b, 8a, 9, 10, O2 and 0001 decision 3 (group B/D), and
+  rows 2, 3, O3 and 0001 decision 2 (group C), stay **Proposed** as
   the placeholder baseline. V0–V3 are authorized within the cap. The detector
   is chosen later, on measured numbers, by a new decision record and the
   operator.
@@ -132,6 +161,13 @@ both change what rows 6, 6a, 6b, 8a and 9 mean.
   excluded.
 - Ratifies no detector on the present evidence (option A).
 - Changes no numeric target.
+- Claims no performance. No locked-loop, extracted or post-layout record exists
+  for rows 1, 1f, 1s, 11 or 13: the inverter smoke bench (one inverter into
+  10 fF at TT/FF/SS, 1.80 V, 27 °C) and the zero-delay gate-level run support
+  only their own narrow scope. Approving the validation plan (V0–V3) is
+  separate from, and does not evidence, those limits; they are acceptance
+  criteria to be graded, not results. Device mismatch and yield are not
+  covered, and the jitter seeds sample time-domain noise only.
 - Flips no `Status` line and removes no README draft marker: after the
   operator's approval, those are updated on the operator's instruction, and #2
   keeps that sign-off.
@@ -166,7 +202,7 @@ record:
   spec/decisions/0001-target-spec.md
   spec/decisions/0002-phase-detector-comparison.md spec/placement-constraints.md
   README.md` prints nothing.
-- Every row ID of `spec/spec.md` is in §1: the 23 IDs `1, 1f, 1s, 2, 3, 4, 5,
+- Every row ID of `spec/spec.md` is in §1 (groups A–D): the 23 IDs `1, 1f, 1s, 2, 3, 4, 5,
   5f, 5s, 6, 6a, 6b, 7, 8, 8a, 9, 10, 11, 11l, 12, 13, 14, 15`; every decision
   of 0001 (1–6); every open item (O1–O7).
 - The summary of 0002 §6–7 matches that record, and the cap is not enlarged.
