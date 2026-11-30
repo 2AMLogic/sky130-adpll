@@ -71,6 +71,17 @@ measurements will be held to. If the operator holds that a ratification must
 wait for evidence, that is a ruling on what ratification means, and it is the
 operator's to make when answering §2; this record does not make it.
 
+For Fallback, rows 1f and 5f require a 100 MHz output at every C27 corner
+(25 MHz reference, N = 4). The Fallback jitter and power limits in rows 11
+and 13 apply at that frequency. In `design/dco.v`, the ring drives the output
+through a buffer. The divider in `rtl/adpll_top.v` feeds only the phase
+detector, so the 150 MHz DCO floor in `spec/spec.md` leaves 100 MHz out of
+reach on that path. Merging this record therefore obliges the group C
+decision record (§1 C) to cover 100 MHz at every C27 corner, either by
+extending DCO tuning down to 100 MHz or below, or by adding an output
+divider that delivers the specified ratio. Row 2 stays Proposed with its
+existing tuning-range and margin requirements.
+
 ### B. Phase-detector-coupled rows
 
 These are written in multi-bit TDC terms and wait on the operator's choice in
@@ -125,9 +136,9 @@ not ratified by option A.
 | `spec/spec.md` row `11` Stretch clause (`Stretch ≤ 0.5 %`) and row `13` Stretch clause (`Stretch ≤ 1 mW`) | Both are defined at the 400 MHz tier that row `1s` holds, so they are approved with it. Group A ratifies rows `11` and `13` for the Target and Fallback tiers only; neither Stretch figure is ratified or relaxed here, and no `spec/spec.md` number changes. The same clause-level hold already applies to row `15`'s STA clause |
 | Corner sets C27 / C27+skew / C5 as an STA grading set, and the STA clause of row `15` | The installed `sky130_fd_sc_hd` liberty ships tt/ss/ff at T ∈ {−40, 25, 100} °C, V ∈ {1.28…1.95}: of C27's 27 points one (`tt_025C_1v80`) exists, and there is no SF/FS liberty. O1's answer for STA is therefore a definition change, not a file list |
 
-Group A ratifies C27, C27+skew and row 15's DRC and LVS clauses for SPICE
-grading only. Redefining the STA-side grading set needs a new decision
-record.
+Group A ratifies C27, C27+skew and C5 for SPICE grading only. It also
+ratifies row 15's DRC and LVS clauses. Redefining the STA grading set needs
+a new decision record.
 
 ## 2. The phase-detector fork: the operator's choice
 
@@ -160,11 +171,12 @@ the batch fleet) and zero transient-noise campaigns.
 
 - **A — adopt 0002 §6–7 as written (the recommendation).** Group A is
   ratified. Rows 6, 6a, 6b, 8a, 9, 10, O2 and 0001 decision 3 (groups B and D),
-  rows 2, 3, O3 and 0001 decision 2 (group C), and rows 1s, 5s and the STA
-  uses of the corner sets and row 15 (group E), stay **Proposed** as
-  the placeholder baseline. V0–V3 are authorized within the cap. The detector
-  is chosen later, on measured numbers, by a new decision record and the
-  operator.
+  rows 2, 3, O3 and 0001 decision 2 (group C), and all of group E stay
+  **Proposed**. Group E holds rows 1s and 5s, the Stretch clauses of rows 11
+  and 13, the STA use of the corner sets, and row 15's STA clause. The TDC
+  stays the placeholder. V0–V3 are authorized within the cap. The operator
+  chooses the detector later in a new decision record, using the measured
+  results.
 - **B1 — choose the multi-bit TDC now.** Group A plus rows 6, 6a, 6b, 8a, 9
   and 0001 decision 3, ratified as written. O2 stays open as the risk to
   row 13. Row 10 stays held with row 9: it is approved only in the record that
