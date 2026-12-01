@@ -2,6 +2,10 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide role (newest first).
 
+### 2026-12-01
+
+- **Issue #156** (closed): Installed Loom scripts exit 126 on this worker: config-resolver jq "Argument list too long"
+
 ### 2026-11-30
 
 - **PR #177**: fix(signoff): declare the block manifest mixed-signal with a partition boundary
