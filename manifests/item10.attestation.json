@@ -66,7 +66,7 @@
         "role": "hygiene",
         "path": "scripts/lint-rtl.sh",
         "passed": true,
-        "content_hash": "sha256:f4b64bd794d27e2a11a6649335b64ce9cedd83cc8ce2e6e02306b96ef2a55ccf"
+        "content_hash": "sha256:a18ea6180285ebbf01e9b86106be79181ec3b0318a9a4bb11440bf55582eaaef"
       },
       {
         "check": "present",
