@@ -37,6 +37,7 @@ import importlib.util
 import io
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -401,31 +402,6 @@ class GateRecordGrading(unittest.TestCase):
         self.assertEqual((rc, record["ok"], record["problems"]), (0, True, []))
 
 
-# The record the wrapper's stubbed runner "writes": enough schema for the
-# companion method-note step (which reads it back) to succeed verbatim.
-_STUB_RECORD = {
-    "schema": 2,
-    "timestamp": "2026-01-01T00:00:00+00:00",
-    "commit": "a" * 40,
-    "dirty": False,
-    "level": "gate",
-    "dut": {"sources": GATE_SOURCES, "toplevel": "adpll_top",
-            "netlist": GATE_SOURCES[3], "netlist_sha256": "0" * 64},
-    "seed": 12345,
-    "tools": {"iverilog": "stub", "verilator": "stub", "cocotb": "stub",
-              "python": "stub"},
-    "method": {"cell_model_arm": "functional"},
-    "tests": [
-        {"name": "test_integrates_and_locks", "passed": True,
-         "assertion_failure": False, "expected_fail": False, "ok": True},
-        {"name": "negative_control", "passed": False,
-         "assertion_failure": True, "expected_fail": True, "ok": True},
-    ],
-    "ok": True,
-    "problems": [],
-}
-
-
 class WrapperPdkRoot(unittest.TestCase):
     """run-gate-level.sh hands the runner its effective PDK_ROOT (default or
     --pdk-root-resolved), not whatever the environment exports: run_tests.py
@@ -433,6 +409,7 @@ class WrapperPdkRoot(unittest.TestCase):
     the wrapper's own plumbing -- interpreter, simulator -- is stubbed."""
 
     PIN = "0123456789abcdef0123456789abcdef01234567"
+    RECORD_FIXTURE = VERIF / "gate-level" / "records" / "result-gate.json"
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -468,13 +445,15 @@ class WrapperPdkRoot(unittest.TestCase):
                         self.checkout / "verification" / "run_tests.py")
         shutil.copyfile(VERIF / "gate-level" / "run-gate-level.sh",
                         self.checkout / "verification" / "gate-level" / "run-gate-level.sh")
-        # stub interpreter: one argv per line, the PDK_ROOT it saw, and the
-        # record the wrapper's method-note step reads back
+        # stub interpreter: one argv per line, the PDK_ROOT it saw, and a
+        # copy of the committed gate record (read-only fixture) for the
+        # wrapper's method-note step to read back
         self.argv_file = self.base / "capture.argv"
         self.root_file = self.base / "capture.root"
         stub = self.base / "stub-python"
         stub.write_text("\n".join([
             "#!/bin/sh",
+            "set -e",
             f'printf \'%s\\n\' "$@" > "{self.argv_file}"',
             f'printf \'%s\\n\' "$PDK_ROOT" > "{self.root_file}"',
             'rec=""',
@@ -483,11 +462,9 @@ class WrapperPdkRoot(unittest.TestCase):
             '  if [ "$prev" = "--record" ]; then rec="$a"; fi',
             '  prev="$a"',
             'done',
+            '[ -n "$rec" ]',
             'mkdir -p "$(dirname "$rec")"',
-            "cat > \"$rec\" <<'EOF'",
-            json.dumps(_STUB_RECORD, indent=2),
-            "EOF",
-            "exit 0",
+            f'cp -- {shlex.quote(str(self.RECORD_FIXTURE))} "$rec"',
         ]) + "\n")
         stub.chmod(0o755)
         # the wrapper requires iverilog on PATH before it runs; CI executes
@@ -512,6 +489,10 @@ class WrapperPdkRoot(unittest.TestCase):
              *args], env=env, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0,
                          f"wrapper failed:\n{r.stdout}\n{r.stderr}")
+        note = (self.checkout / "verification" / "gate-level" /
+                "records" / "result-gate.method.md")
+        self.assertTrue(note.is_file(), "wrapper did not render method note")
+        self.assertIn(self.PIN, note.read_text())
         root = self.root_file.read_text().strip()
         argv = self.argv_file.read_text().splitlines()
         return root, argv
