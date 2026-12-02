@@ -4,6 +4,9 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-01
 
+- **PR #183**: chore(gitignore): drop shadowed .loom/account-ranking.codex stopgap
+- **Issue #182** (closed): Remove superseded account-ranking.codex stopgap in .gitignore
+- **PR #172**: chore(loom): resync installed Loom to v0.20.59
 - **Issue #156** (closed): Installed Loom scripts exit 126 on this worker: config-resolver jq "Argument list too long"
 
 ### 2026-11-30
