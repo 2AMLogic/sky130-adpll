@@ -2,6 +2,11 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide role (newest first).
 
+### 2026-12-02
+
+- **PR #187**: chore(package): remove dangling worktree:return npm script
+- **Issue #186** (closed): Remove dangling worktree:return script from package.json
+
 ### 2026-12-01
 
 - **PR #183**: chore(gitignore): drop shadowed .loom/account-ranking.codex stopgap
