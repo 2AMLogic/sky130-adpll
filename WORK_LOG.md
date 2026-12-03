@@ -2,8 +2,13 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide role (newest first).
 
+## Entries
+
 ### 2026-12-02
 
+- **PR #196**: fix(lint): fail closed on missing or empty rtl/ in lint-rtl.sh
+- **Issue #169** (closed): Remove obsolete empty-rtl/ vacuous pass in scripts/lint-rtl.sh
+- **Issue #162** (closed): Compile each DUT once for the smoke tests and negative control
 - **PR #193**: test(verification): reuse committed gate record in wrapper tests
 - **Issue #192** (closed): Reuse the committed gate record in the PDK-root wrapper tests
 - **PR #187**: chore(package): remove dangling worktree:return npm script
