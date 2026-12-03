@@ -34,9 +34,9 @@ Option A puts group A forward as written and authorizes the bounded plan in
 | Record | What is put forward |
 |---|---|
 | `spec/spec.md` corner sets | Use C27 and C27+skew to plan SPICE sweeps and C5 for iteration smoke. Approval of the grading grids stays in §1 E pending O1. |
-| `spec/spec.md` rows | `4` reference-source conditions, `8` digital PI structure, `12` single core rail (1.62 V minimum, 1.80 V nominal), `14` standard-cell design rule, `15` DRC and LVS acceptance gates. Section 1 E holds row 12’s maximum and C27 grading, and row 15’s STA and post-layout re-verification clauses. |
+| `spec/spec.md` rows | `4` reference stimulus, `8` digital PI structure, `12` single core rail with 1.62 V minimum and 1.80 V nominal as design inputs, `14` standard-cell design rule, `15` DRC and LVS acceptance gates. Section 1 E holds row 12’s maximum and C27 grading, and row 15’s STA and post-layout re-verification clauses. |
 | `spec/spec.md` open items | O1, O4 and O7 remain evidence gates. O6 has a recorded pin for the operator to accept. O2 belongs to §1 B, O3 to §1 C and O5 to §1 F. |
-| `0001-target-spec.md` decisions | 1 HD library, row 12 minimum and nominal supply, and −40 to +125 °C die-temperature target (maximum supply and grading grids held in §1 E), 4 digital PI with shift gains and integer-N first (bandwidth held in §1 D), 6 placement |
+| `0001-target-spec.md` decisions | 1 HD library, row 12 minimum and nominal supply, and −40 to +125 °C die temperature for test planning (maximum supply and grading grids held in §1 E), 4 digital PI with shift gains and integer-N first (bandwidth held in §1 D), 6 placement |
 | `placement-constraints.md` | Pin the region rectangles, tap order and expected pitch as hashed inputs to the placement check. Archive passing checks after placement and routing with the result. O7 covers the extraction hand-off. |
 
 | Open item | Evidence or decision due |
@@ -55,6 +55,21 @@ Section 6 checks the ideal stimulus at `ref_clk`. Duty-cycle tolerance and
 the jitter a locked loop can tolerate from a real source are open. A source
 compatibility claim needs a duty range, a jitter statistic and observation
 interval, and lock evidence at those limits for the claimed tier (§1 D).
+
+Row 12 requires the controller, DCO and detector to share one core supply.
+The 1.62 V minimum and 1.80 V nominal set the design and test voltages.
+The smoke deck drives one HD inverter into 10 fF at 1.80 V and 27 °C.
+The controller RTL exposes the DCO and detector through signal ports.
+To claim block operation at 1.62 V, trace the power and ground pins of all
+three partitions to the common supply and return in the integrated netlist
+and record an LVS `power_connectivity.status` of `match` for those nets.
+Run the integrated, loaded design at 1.62 V with the reference and divider
+for the claimed tier.
+Show acquisition and sustained lock at the claimed output under the predicate
+in §1 D. Record the design and tool revisions, executing PDK and models (§1 E),
+applied voltage, process, die temperature and measured result for each run.
+A temperature-range claim also needs passing endpoint runs at −40 and +125 °C.
+[Smoke deck](../../sim/pdk-smoke/inv_tb.spice) · [Smoke conditions](../../sim/pdk-smoke/request.json)
 
 Row 14 requires HD standard cells. The available netlists cover the synthesized
 controller and structural DCO. Whole-block conformance awaits a leaf-cell
@@ -98,7 +113,9 @@ One fine-code increment therefore adds the same nominal drive as a coarse
 increment. The actual frequency steps depend on the stage loads. Before
 spending the V1 grid, check O3 for the measured fine-code transfer, including
 the effect of 2-bit dither against row 3’s 0.1% maximum mean step. Report
-the worst step and differential nonlinearity over code alongside the mean.
+the minimum signed frequency step across each coarse carry, including the
+fractional codes where dither clips at fine code 63. Give V3 the measured
+local gain and usable monotonic code range along with the worst step and DNL.
 If the transfer is unknown, flag the missing V3 input. The topology decision
 must reconcile 0001’s tap mux and `ebufn` proposal with the fixed ring and
 inverting banks.
@@ -112,8 +129,9 @@ inverting banks.
 
 The proposed frequencies, ratios and power limits stay available for design
 comparisons. The operator can release each tier in a subsequent decision
-record citing its implementation and provisional results. For Fallback,
-give the use-case basis for allowing 5 mW at 100 MHz against 2 mW at the
+record citing its implementation, supported reference/output pairs and
+provisional results. For Fallback, give the use-case basis for allowing
+5 mW at 100 MHz against 2 mW at the
 200 MHz Target. Each tier’s jitter clause remains subject to §1 F.
 
 ### D. Closed-loop bandwidth and lock timing (held)
@@ -242,16 +260,16 @@ including ring noise for either detector and the ≥20% margin for bang-bang.
 For a TDC, verify the extracted tap delay with the DCO running (row 6a)
 and the full or hybrid detector’s linear span of at least one DCO period at
 the slowest corner, with DNL ≤1 LSB over C27+skew (row 6b). The operator
-must separately authorize evidence collection beyond V0–V3, including any
-V4 campaign, and approve the detector choice. A stage 1 recommendation
-leaves all performance holds in place.
+can separately authorize the candidate layout and tests in §5 after the
+stage 1 recommendation. The operator decides binding selection after
+reviewing those results. Any V4 campaign needs its own estimate and approval.
 
 **The plan and its cap (0002 §7).**
 
 | Step | Work |
 |---|---|
 | V0 | Map executing PDK corner files and simulator provenance under O1. Flag unsupported points (§1 E). |
-| V1 | One extracted `hd` delay tap and a 16-tap segment. Measure delay, power and LSB spread on the supported C27+skew points and extrapolate to O2. Record the DCO switching condition; isolated-tap data alone leave row 6a open for stage 2. |
+| V1 | Build an exploratory cell-level SPICE bench with one extracted HD delay tap and a 16-tap segment. Measure delay, dynamic and leakage power, and LSB spread on supported C27+skew points in one grid. Extrapolate to O2 and record the DCO switching condition. Row 6a awaits the running-DCO test in stage 2. |
 | V2 | Hybrid (coarse counter + short line) estimate from V1 |
 | V3 | Behavioural loop model, bang-bang vs TDC, parameterised with V1 and O3 |
 | V4 | Excluded: ngspice transient-noise confirmation needs its own estimate and approval |
@@ -267,7 +285,10 @@ the batch fleet) and zero transient-noise campaigns.
   chooses the detector in a later decision record at stage 2.
 - **B1 — choose the multi-bit TDC now.** An amendment would put group A,
   rows 6, 6a, 6b and 8a, and 0001 decision 3 forward for approval with the
-  stage 2 evidence above. O2 stays open as the risk to row 13. Rows 9 and
+  stage 2 evidence above. For row 8a, O4 also needs a bit-accurate acquisition
+  and tracking check with the selected detector and PI gains over the O3 gain
+  range. Show that the signed error fits and quantify accumulator saturation
+  and its effect on lock. O2 stays open as the risk to row 13. Rows 9 and
   10 stay held for joint approval under §1 D. Groups C through F stay
   **Proposed**, including bandwidth, output tiers, power and jitter.
 - **B2 — choose the bang-bang detector now.** A new decision record must
@@ -315,15 +336,24 @@ here needs a new decision record (0001, Consequences).
 
 ## 5. Downstream
 
-Parked on #19 and released by the operator's ruling, each per its own park
-record:
-
-- #29 (T1 item 2, layout) — waits on `placement-constraints.md` (§1 A) and on
-  the phase-detector choice (§2).
-- #52 (TDC cell-level SPICE benches for rows 6a and 6b) — waits on the
-  phase-detector choice (§2); its own scope closes it as not planned under
-  B2.
-- #30, #31, #33 — transitively behind #29.
+1. **Stage 1.** Approval of option A releases the exploratory tap and
+   16-tap segment bench in V1. It can use test-cell layouts and extraction
+   before a full detector netlist exists. Charge both structures to the one
+   V1 corner grid. The full-detector benches in #52 have their own scope.
+2. **After a provisional recommendation.** The operator can issue a separate
+   authorization naming the candidate and the work released to collect
+   stage 2 evidence. It can cover integration of that detector with the DCO
+   and controller, a candidate placement and route using #29’s constraints,
+   the placement checks, O7 extraction, and closed-loop benches for locked
+   200 MHz output jitter and whole-block supply power. For a TDC candidate,
+   include extracted resolution with the DCO running, range and DNL (§2).
+   Record that scope as exploratory work against a named design revision.
+   The operator reviews the results before choosing a detector.
+3. **After binding selection.** The production layout in #29 needs the
+   selected detector in the integrated netlist and the placement tooling.
+   #30, #31 and #33 depend on that routed layout. A TDC choice and a TDC
+   netlist release #52 for its pre-layout cell benches. Under B2, #52
+   closes as not planned. Each issue retains its own acceptance criteria.
 
 ## 6. Validation of this record (what a reviewer should check)
 
@@ -339,8 +369,12 @@ record:
   For row 15 trace DRC and LVS to A and both STA and post-layout
   re-verification to E. Trace row 12’s 1.98 V maximum, decision 1’s grid
   and all three sets’ 1.98 V points to E. Check all six decisions in 0001
-  and O1–O7, including the referenced harness entry for O6.
-- The summary of 0002 §6–7 matches that record, and the cap is not enlarged.
+  and O1–O7, including the referenced harness entry for O6. For row 12,
+  compare the single-rail wiring requirement and test voltages with the
+  actual load, voltage and temperature in the inverter smoke deck and request.
+- Trace the option A sequence from 0002 §6–7 through §§2 and 5. The V1
+  test structures share one grid. The candidate layout and tests require a
+  separate operator authorization before stage 2 selection.
 
 ### Reproduce the row 4 reference stimulus
 
@@ -398,3 +432,12 @@ endmodule
         print(f"{mhz} MHz: {period_ps // 1000} ns, 50% duty, 0 ps RMS period error")
 PY
 ```
+
+With the RTL at `1764bce` and Icarus Verilog 13.0 (v13_0), the bench above
+gave the following results at 1 ps trace resolution.
+
+| Reference | Period | Duty | RMS period error over 15 intervals |
+|---|---|---|---|
+| 10 MHz | 100 ns | 50% | 0 ps |
+| 25 MHz | 40 ns | 50% | 0 ps |
+| 50 MHz | 20 ns | 50% | 0 ps |
