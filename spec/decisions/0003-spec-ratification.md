@@ -33,32 +33,37 @@ Option A puts group A forward as written and authorizes the bounded plan in
 
 | Record | What is put forward |
 |---|---|
-| `spec/spec.md` corner sets | C27 and C27+skew are the intended SPICE grids. C5 is for iteration smoke only. Section 1 E holds every 1.98 V SPICE point and defines the separate STA hold. |
-| `spec/spec.md` rows | `4` reference-source requirements, `8` digital PI structure, `12` core supply requirement, `14` standard-cell design rule, `15` DRC and LVS acceptance gates. Section 1 E holds the STA and post-layout re-verification clauses of row 15. |
-| `spec/spec.md` open items | O1, O4, O6 and O7 as gates. O2 belongs to §1 B, O3 to §1 C and O5 to §1 F. |
-| `0001-target-spec.md` decisions | 1 HD library and intended supply/temperature envelope (grading subject to §1 E), 4 digital PI with shift gains and integer-N first (bandwidth held in §1 D), 6 placement |
-| `placement-constraints.md` | The DCO/TDC placement-constraint approach; the "Check, not trust" verification (a result whose placement check is missing or failed is not recorded); the extraction hand-off (O7) |
+| `spec/spec.md` corner sets | Use C27 and C27+skew to plan SPICE sweeps and C5 for iteration smoke. Approval of the grading grids stays in §1 E pending O1. |
+| `spec/spec.md` rows | `4` reference-source conditions, `8` digital PI structure, `12` single core rail (1.62 V minimum, 1.80 V nominal), `14` standard-cell design rule, `15` DRC and LVS acceptance gates. Section 1 E holds row 12’s maximum and C27 grading, and row 15’s STA and post-layout re-verification clauses. |
+| `spec/spec.md` open items | O1, O4 and O7 remain evidence gates. O6 has a recorded pin for the operator to accept. O2 belongs to §1 B, O3 to §1 C and O5 to §1 F. |
+| `0001-target-spec.md` decisions | 1 HD library, row 12 minimum and nominal supply, and −40 to +125 °C die-temperature target (maximum supply and grading grids held in §1 E), 4 digital PI with shift gains and integer-N first (bandwidth held in §1 D), 6 placement |
+| `placement-constraints.md` | Pin the region rectangles, tap order and expected pitch as hashed inputs to the placement check. Archive passing checks after placement and routing with the result. O7 covers the extraction hand-off. |
 
-| Open item | Question it leaves open |
+| Open item | Evidence or decision due |
 |---|---|
 | O1 | Which PDK corner files implement C27 / C27+skew for `sky130_fd_sc_hd` |
 | O2 | Whether a ≈170-tap delay line is affordable in the power budget and area *(phase-detector-coupled; §2)* |
 | O3 | DCO tuning range and fine LSB actually achieved at each corner *(DCO-topology-coupled; §1 C)* |
 | O4 | PI gains and word widths |
 | O5 | Calibration of equivalent noise injection to device thermal noise |
-| O6 | Pinned harness reference from a sibling |
+| O6 | The `referenced` harness entry pins `2AMLogic/sky130-modexp@18f4d8f` and lists the DUT helper, cocotb suite, record checker and gate-level paths. The operator can accept that reference and its documented local differences, including the ADPLL runner and zero-delay `UNIT_DELAY`. [Harness reuse record](../../reuse.lock.json) |
 | O7 | Path from extracted placed-block parasitics into ngspice |
 
-Row 4 requires an ideal 10–50 MHz reference at the on-chip block boundary,
-typically 25 MHz, with 50% duty cycle and ≤1 ps RMS source jitter.
-Section 6 drives the minimum, typical and maximum frequencies at `ref_clk`.
-Row 12 specifies a single 1.80 V core rail with a 1.62–1.98 V design
-range over −40 to +125 °C. Model coverage for grading stays open (§1 E).
+For row 4 the testbench supplies a 10–50 MHz reference at the on-chip
+boundary, typically 25 MHz, at 50% duty and ≤1 ps RMS source jitter.
+Section 6 checks the ideal stimulus at `ref_clk`. Duty-cycle tolerance and
+the jitter a locked loop can tolerate from a real source are open. A source
+compatibility claim needs a duty range, a jitter statistic and observation
+interval, and lock evidence at those limits for the claimed tier (§1 D).
 
 Row 14 requires HD standard cells. The available netlists cover the synthesized
 controller and structural DCO. Whole-block conformance awaits a leaf-cell
 audit of the integrated netlist, including the selected detector, against the
 pinned HD library.
+
+For row 15, cite the DRC deck hash and disclose its scope, drawn layers
+without rules and skipped rules. Cite the LVS match and its
+`power_connectivity` result. A supply mismatch blocks acceptance.
 
 ### B. Phase-detector-coupled rows
 
@@ -88,6 +93,16 @@ output buffer follows the ring directly. In `rtl/adpll_top.v`, the divided
 clock feeds the phase detector. Under row 2's proposed 150 MHz floor, this
 path cannot deliver the 100 MHz Fallback output.
 
+Each tuning bank has 63 identical drivers on an adjacent `inv_2` stage.
+One fine-code increment therefore adds the same nominal drive as a coarse
+increment. The actual frequency steps depend on the stage loads. Before
+spending the V1 grid, check O3 for the measured fine-code transfer, including
+the effect of 2-bit dither against row 3’s 0.1% maximum mean step. Report
+the worst step and differential nonlinearity over code alongside the mean.
+If the transfer is unknown, flag the missing V3 input. The topology decision
+must reconcile 0001’s tap mux and `ebufn` proposal with the fixed ring and
+inverting banks.
+
 | Item | Evidence for the operator's next decision |
 |---|---|
 | `0001-target-spec.md` decision 2, `spec/spec.md` rows `2` and `3`, O3 | Name the implemented topology and revision. Sweep its full tuning code over C27+skew before and after layout, including row 2's ≥ 20 % margin on both sides of 200 MHz and row 3's fine step. |
@@ -97,8 +112,9 @@ path cannot deliver the 100 MHz Fallback output.
 
 The proposed frequencies, ratios and power limits stay available for design
 comparisons. The operator can release each tier in a subsequent decision
-record citing its implementation and provisional results. Releasing an output
-tier also leaves its jitter clause subject to §1 F.
+record citing its implementation and provisional results. For Fallback,
+give the use-case basis for allowing 5 mW at 100 MHz against 2 mW at the
+200 MHz Target. Each tier’s jitter clause remains subject to §1 F.
 
 ### D. Closed-loop bandwidth and lock timing (held)
 
@@ -120,13 +136,17 @@ frequency at 10, 25 and 50 MHz reference with the locked output frequency,
 gains and corner for each supported configuration.
 
 Row `10` ends at the first `lock` assertion, which row `9` defines in TDC LSBs
-(group B). The committed RTL requires 64 consecutive in-window samples, so at
-10 MHz qualification alone takes about 6.4 µs, above the 5 µs Stretch limit if
+(group B). The RTL counts in-window samples on `pd_valid` and holds the count
+on an invalid cycle. Even with one valid sample each cycle, at 10 MHz
+qualification takes about 6.4 µs, above the 5 µs Stretch limit if
 the full reference range applies to that tier. Rows `9` and `10` stay
 Proposed under A, B1 and B2. A subsequent record must put the detector-specific
 predicate, reference frequency for each tier and deadline to the operator
 **together**, with acquisition evidence from reset over the specified starting
-codes and corners.
+codes and corners. To grade 64 consecutive reference cycles, demonstrate a
+valid result on each cycle or specify how a gap interrupts qualification.
+Include a gap after 63 accepted samples in the joint lock test and record
+both elapsed cycles and accepted samples at first assertion.
 
 ### E. Stretch tier, model coverage and physical signoff (held)
 
@@ -137,19 +157,35 @@ codes and corners.
 | Stretch clauses of rows `11` (≤ 0.5 % jitter) and `13` (≤ 1 mW power) | Both require the locked 400 MHz output. Row 11 also requires the method in §1 F. Row 13 needs a whole-block power measurement at that operating point. |
 | Corner sets C27 / C27+skew / C5 as an STA grading set, and the STA clause of row `15` | The installed `sky130_fd_sc_hd` liberty ships tt/ss/ff at T ∈ {−40, 25, 100} °C, V ∈ {1.28…1.95}: of C27's 27 points one (`tt_025C_1v80`) exists, and there is no SF/FS liberty. O1's answer for STA is therefore a definition change, not a file list |
 | Row `15`, post-layout re-verification | Hold until O7 demonstrates the extraction round trip on a small ring within a stated tolerance. Archive placement checks and rerun the extracted DCO tuning and selected detector benches, then the integrated loop for locked output, acquisition, jitter and whole-block power at each proposed tier and its applicable corners. Jitter grading also requires §1 F. |
-| Row `12`, decision 1 and O1, high-rail SPICE coverage | Hold all 1.98 V points of C27 and C27+skew and the two FF/1.98 V smoke points of C5 until O1 identifies models validated at that bias or the operator approves a revised grid. An incomplete sweep cannot establish a full-grid pass. |
+| Row `12` maximum, decision 1 upper supply and corner sets, O1 | The 1.98 V endpoint itself stays **Proposed**. Hold every 1.98 V SPICE point, including both FF/1.98 V points of C5. Approval of the complete C27 and C27+skew grading grids requires O1 evidence for the actual device biases or a separate operator decision revising the endpoint and affected grids. Report partial coverage explicitly. |
 
 At a rail-high inverter input the NMOS can see 1.98 V from gate to source.
-The published validity range for the 1.8 V NMOS ends at 1.95 V.
+The published 1.8 V NMOS model covers gate-source and drain-source voltages
+up to 1.95 V. With that model, nine of the 27 C27 points lack a validated
+high-rail basis. A revised grid would require an explicit operator decision.
 [SKY130 device details, 1.8 V NMOS](https://github.com/google/skywater-pdk/blob/7198cf6471/docs/rules/device-details.rst#L11-L17)
 
-V0 must map each corner to the actual model files and sections. Record the
-executing host’s PDK revision, model and included cell-deck hashes, and
-simulator version and binary hash. The inverter smoke record identifies
-different client and worker PDK stamps, a client ngspice-42 build banner and
-worker version 46. Reconcile those identifiers against the executing inputs
-before grading a run. The 1.80 V smoke result supplies no high-rail evidence.
-A subsequent decision record must also define the STA grading set.
+The sibling sky130 PLL approved 1.62–1.98 V and a five-process grid at
+−40/27/125 °C on open_pdks `c6d73a35`, and recorded cold-start simulations
+at 1.98 V. Those runs establish what that PLL simulated. This ADPLL retains
+its proposed 25 °C nominal point and holds the high endpoint until O1
+establishes model validity for rail-high HD devices.
+[Supply decision](https://github.com/2AMLogic/sky130-pll/blob/f81cf1793a14119f78d0b5d93154cbfa60240e80/spec/decision-records/DR-002-row1-supply-range-ratification.md) ·
+[PVT grid](https://github.com/2AMLogic/sky130-pll/blob/f81cf1793a14119f78d0b5d93154cbfa60240e80/spec/decision-records/DR-003-corner-and-temperature-scope.md) ·
+[Cold-start results](https://github.com/2AMLogic/sky130-pll/blob/f81cf1793a14119f78d0b5d93154cbfa60240e80/spec/decision-records/DR-005-pll-lock-cold-start-initial-conditions.md)
+
+The 1.80 V inverter smoke ran on worker ngspice-46 with open_pdks
+`c6d73a35`. Its ngspice-42 binary hash and model-library hash came from the
+client, which used a different PDK revision. Following the GF180 PLL’s
+cross-version quarantine, keep that smoke as a toolchain check. For grading,
+V0 must map corners to model sections and record the executing simulator
+version and binary hash, PDK revision, and model and cell-deck hashes.
+Combining results from different builds requires an overlap check on the
+ADPLL deck and quantity being compared. A subsequent decision must also
+define the STA grading set.
+[Inverter smoke](../../sim/pdk-smoke/records.json) ·
+[GF180 DR-028](https://github.com/2AMLogic/gf180-pll/blob/afb6e8e0dd11fa9f35f9847f5b5722b6bafbff8f/spec/decision-records/DR-028-batch-executed-records-run-a-second-ngspice-version.md) ·
+[GF180 DR-039](https://github.com/2AMLogic/gf180-pll/blob/afb6e8e0dd11fa9f35f9847f5b5722b6bafbff8f/spec/decision-records/DR-039-batch-job-image-signs-off-ngspice-46-and-the-wedge-probe-converges-on-it.md)
 
 ### F. Jitter method and dependent rows (held)
 
@@ -174,43 +210,48 @@ period variation and the random contribution in the comparison with row 11.
 An upper bound within the limit can establish a pass. One above the limit
 leaves the verdict open. Row 11l needs its own 100-cycle evidence. Grading
 row 11 awaits operator approval of the method and evidence at the
-corresponding locked output (§1 C or E).
+corresponding locked output (§1 C or E). Before release, identify the
+clock consumer’s timing requirement that the tier’s jitter limit serves.
 Preliminary jitter figures must carry their method and provisional status.
 
 ## 2. The phase-detector fork: the operator's choice
 
-**What 0002 §6–7 recommends.** Do not ratify either detector on the present
-evidence: jitter and power rank first in the criteria and are gaps for both
-alternatives. Carry the multi-bit TDC as the working baseline, explicitly as a
-placeholder and not as a result of the comparison. Authorize the bounded
-validation plan so that the choice is made on measured numbers. The decision
-rule is stated in advance (0002 §6, rule 3): keep the TDC if the extrapolated
-block stays within row 13 at every C27 corner with LSB within row 6a's limit;
-otherwise propose the bang-bang detector as a spec change if its behavioural
-model meets row 11 with at least 20 % jitter margin (0002's exact selection
-threshold); otherwise ask the operator to relax a tier.
-For the operator to select either candidate, the evidence must show it
-meets **both** row 11 jitter and row 13 whole-block power at the locked
-200 MHz Target over C27 (≤50 ps RMS and ≤2 mW). For each corner, add the
-measured or conservatively bounded power of the running DCO and switching
-digital logic to the detector power, including its readout. V1 measures a tap and a
-16-tap segment. For a full or hybrid TDC, substantiate the extrapolation,
-row 6a resolution and row 6b linear span of at least one DCO period at the
-slowest corner with DNL ≤1 LSB over C27+skew. For bang-bang, include
-limit-cycle jitter and retain the ≥20% jitter margin. Both jitter
-comparisons need applicable ring-noise evidence (§1 F).
+**Stage 1 — provisional recommendation from V0–V3.** Option A starts with
+the multi-bit TDC as a placeholder. Apply 0002 §6 rule 3 to the pre-layout
+comparison at the 200 MHz Target.
 
-If V0–V3 cannot bound a budget or establish the required range, leave the
-choice open and identify the missing evidence. Ask the operator about a tier
-change only if evidence rules out both candidates. A detector recommendation
-does not release a performance hold or authorize V4.
+1. Recommend keeping the TDC (full or hybrid) if its extrapolated whole-block
+   power is ≤2 mW at every C27 corner and its LSB is ≤60 ps over C27+skew.
+   Include readout power and measured or conservatively bounded
+   contributions from the running DCO and switching digital logic. If these
+   tests pass while ring-noise calibration is open, recommend the TDC
+   provisionally and carry O5 into stage 2.
+2. If the TDC fails that test, propose bang-bang for operator consideration
+   if V3 predicts period jitter with ≥20% margin to row 11 (≤40 ps RMS at
+   200 MHz), using measured DCO LSB and applicable ring-noise inputs and
+   including limit-cycle jitter.
+3. If evidence rules out both candidates, ask the operator whether to relax a
+   tier. If a test lacks a required input or corner, report its result as
+   inconclusive, list the gap and retain the placeholder.
+
+**Stage 2 — binding selection by the operator.** Bring a separate decision
+to the operator with post-layout evidence for both row 11 jitter (≤50 ps RMS)
+and row 13 whole-block power (≤2 mW) at the locked 200 MHz output over C27.
+Resolve the grading grid under O1 and substantiate jitter under §1 F,
+including ring noise for either detector and the ≥20% margin for bang-bang.
+For a TDC, verify the extracted tap delay with the DCO running (row 6a)
+and the full or hybrid detector’s linear span of at least one DCO period at
+the slowest corner, with DNL ≤1 LSB over C27+skew (row 6b). The operator
+must separately authorize evidence collection beyond V0–V3, including any
+V4 campaign, and approve the detector choice. A stage 1 recommendation
+leaves all performance holds in place.
 
 **The plan and its cap (0002 §7).**
 
 | Step | Work |
 |---|---|
 | V0 | Map executing PDK corner files and simulator provenance under O1. Flag unsupported points (§1 E). |
-| V1 | One `hd` delay tap and a 16-tap segment, extracted. Measure tap delay and power, LSB spread and extrapolate to O2 on C27+skew, subject to the high-rail hold in §1 E. |
+| V1 | One extracted `hd` delay tap and a 16-tap segment. Measure delay, power and LSB spread on the supported C27+skew points and extrapolate to O2. Record the DCO switching condition; isolated-tap data alone leave row 6a open for stage 2. |
 | V2 | Hybrid (coarse counter + short line) estimate from V1 |
 | V3 | Behavioural loop model, bang-bang vs TDC, parameterised with V1 and O3 |
 | V4 | Excluded: ngspice transient-noise confirmation needs its own estimate and approval |
@@ -223,15 +264,14 @@ the batch fleet) and zero transient-noise campaigns.
 - **A — keep the TDC placeholder (0002 §6–7, recommended).** Operator
   approval would bind group A and authorize V0–V3 within the cap. Groups B
   through F stay **Proposed** as enumerated in §1. The operator
-  chooses the detector later in a new decision record, using the measured
-  results.
+  chooses the detector in a later decision record at stage 2.
 - **B1 — choose the multi-bit TDC now.** An amendment would put group A,
   rows 6, 6a, 6b and 8a, and 0001 decision 3 forward for approval with the
-  selection evidence above. O2 stays open as the risk to row 13. Rows 9 and
+  stage 2 evidence above. O2 stays open as the risk to row 13. Rows 9 and
   10 stay held for joint approval under §1 D. Groups C through F stay
   **Proposed**, including bandwidth, output tiers, power and jitter.
 - **B2 — choose the bang-bang detector now.** A new decision record must
-  supply the selection evidence and replacement values. Per 0002 §3 it
+  supply the stage 2 evidence and replacement values. Per 0002 §3 it
   would rewrite row 6 and decision 3, retire TDC rows 6a/6b and O2, replace
   row 8a’s 9-bit phase error and re-examine the 2-bit dither in decision 2.
   The replacement for row 9’s lock-in-TDC-LSBs predicate would come back
@@ -246,8 +286,9 @@ every option.
 
 ## 3. What this ratification does not do
 
-- Settles no open item: O1–O7 all stay open until the measurement named for each
-  is recorded.
+- O1–O5 and O7 await the evidence in §1. The sibling harness revision for O6
+  is recorded. Operator acceptance of that pin and its local adaptations is
+  the remaining O6 decision.
 - Option A would authorize V0–V3 within the cap. The §6 reference-source
   check exercises only the input port. V4 stays excluded.
 - Ratifies no detector on the present evidence (option A).
@@ -296,8 +337,9 @@ record:
   row 9 with row 10, and row 7 with decision 4’s bandwidth clause in D.
   Check the tier clauses of 11 and 13 against their output conditions.
   For row 15 trace DRC and LVS to A and both STA and post-layout
-  re-verification to E. Check the 1.98 V hold against all three corner
-  sets, all six decisions in 0001 and open items O1–O7.
+  re-verification to E. Trace row 12’s 1.98 V maximum, decision 1’s grid
+  and all three sets’ 1.98 V points to E. Check all six decisions in 0001
+  and O1–O7, including the referenced harness entry for O6.
 - The summary of 0002 §6–7 matches that record, and the cap is not enlarged.
 
 ### Reproduce the row 4 reference stimulus
@@ -307,8 +349,9 @@ Run from the repository root with the activated environment from
 simulator; it does not use the pinned YoWASP Yosys, whose build has no `sim`
 command. The generated bench drives the actual `adpll_top.ref_clk` input with
 16 cycles at each frequency. The check reads its transition times from the
-waveform. Equal high and low intervals of exactly half the specified period
-establish 50% duty and zero RMS period error at the trace’s 1 ps resolution.
+waveform. Equal half-periods establish 50% duty. Across the 15 rising-edge
+intervals at each frequency, RMS period error is the RMS difference from
+the specified period, zero here at the trace’s 1 ps resolution.
 
 ```sh
 python3 - <<'PY'
