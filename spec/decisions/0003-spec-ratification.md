@@ -359,27 +359,43 @@ Use the resulting documented grids for both stages.
    give terms of 0/−1. Specify the signed early/late codes and compare the
    model and RTL traces using the same codes and valid enables to check the PI.
 
-   Use O3's measured gain and fine steps for steady codes. For each bank
-   transition V3 reaches, measure or conservatively bound the displacement
-   of affected output edges relative to the steady-code prediction, over
-   the ring phases at which the banks can switch. Include fine-bank dither
-   toggles in both directions and any coarse carries the loop crosses.
-   Propagate the edge timing into successive output periods. Mean
-   frequencies alone leave this displacement unknown.
+   Use O3's measured gain and fine steps for steady codes. For all reachable
+   fine and coarse transitions, including dither toggles in both directions
+   and carries between banks, use extracted delays or conservative bounds on
+   per-bit arrival times and tuning-logic glitches at the bank enables. Cover
+   the ring phases reached while switching.
+   For example, at fine 31→32 all six bits toggle. Depending on their order,
+   the bank can briefly enable zero or all 63 drivers. Bound the duration and
+   effect of reachable intermediate states at each claimed corner. A pass
+   that depends on assuming simultaneous switching is inconclusive.
+
+   At the loaded divider clock pin, check logic levels and high and low pulse
+   widths against the receiving cells' limits at the actual slew. Match the
+   switched and steady-code output edges one to one and verify that the
+   divider counts each rising edge exactly once. Where this holds, propagate
+   the measured or bounded edge displacements into successive output periods.
+   Otherwise carry every admissible extra, missed or ambiguous count through
+   the divider state, feedback phase and subsequent detector and PI updates.
+   Compute jitter from the resulting output edge sequences, including added
+   or missing edges. An unresolved count that could change lock or the 40 ps
+   RMS verdict leaves V3 inconclusive.
 
    At each corner, state the range of edge offsets at which a sample may
-   resolve early, resolve late or be suppressed, and the possible update
-   latencies at the PI. Justify these ranges from available timing data or
-   use conservative bounds. Bound jitter over the resulting closed-loop
-   sequences jointly with the DCO edge displacements. Each accepted update
-   can change the next edge offset and detector decision.
+   produce either detector decision or be suppressed. For each candidate
+   model, trace late capture through its readout to the consuming PI edge
+   using the settling-time check below. Include every admissible outcome and
+   latency in V3, including a deferred update or timely suppression where the
+   design allows it. Bound jitter jointly over these sequences and the DCO
+   and divider edge sequences. Each accepted update can change the next edge
+   offset and detector decision.
    A suppressed sample holds the PI code, integrator and lock count while
    the dither accumulator continues to clock. Qualify the locked windows
-   with the reference step and phase-restoration test below. Report the
-   upper RMS bound over the admissible cases for each claimed pair and
-   corner. If timing or capture uncertainty can take a passing estimate
-   above 40 ps, mark V3 inconclusive and retain the placeholder. Do the
-   same when a required input or bound is unavailable within the V0–V3 cap.
+   with the reference step, phase restoration and in-window activity checks
+   below. Report the upper RMS bound over the admissible cases for each
+   claimed pair and corner. If timing or capture uncertainty can take a
+   passing estimate above 40 ps, mark V3 inconclusive and retain the
+   placeholder. Do the same when a required input or bound is unavailable
+   within the V0–V3 cap.
 
    For stage 2 specify an extracted sweep of signed edge offsets through
    coincidence, from reference-leading to reference-lagging. Outside the
@@ -425,9 +441,27 @@ and noise seed, forcing `pd_valid = 0` from just before the phase step.
 Verify that the PI code and integrator hold. The frozen replay must fail
 to restore and sustain the same phase bound by the same deadline. If both
 runs recover, the disturbance cannot qualify the window.
-Begin jitter or power measurement after the active loop recovers. Require
-the claimed frequency ratio, bounded phase and zero slips throughout that
-window. Rows 9 and 10 await §1 D.
+
+Begin measurement after the active loop recovers. For every V3 locked-jitter
+window and each stage 2 jitter or power window, record the number of reference
+edges at which the PI accepts a coherent detector result, including a valid
+zero error. Also record the longest run of reference edges without an accepted
+update, including the runs before the first update and after the last. Before
+the run, specify the maximum permissible gap in cycles for that operating
+point. Justify it from the detector cadence and the loop's ability to keep
+phase within its bound during a gap at the worst supported frequency drift.
+Choose a window long enough to require repeated updates under that limit.
+Require a positive accepted count, a longest gap within the limit, the
+claimed frequency ratio, bounded phase and zero slips. An unsupported gap
+limit leaves the window unqualified.
+
+Replay from the recovered state with the same stimulus and noise seed. Set
+`pd_valid = 0` at the measurement boundary and hold it low across every
+consuming edge in the window. The check must reject the replay for zero
+accepted updates even if the clocks coast at the claimed ratio and `lock`
+stays high. A failed activity check in an admissible V3 trajectory precludes
+a passing locked-jitter bound for that operating point. Rows 9 and 10 await
+§1 D.
 
 For both extracted offset sweeps, establish setup and hold limits for the
 selected detector capture flops and the controller’s receiving flops at
@@ -442,12 +476,30 @@ corner. An inconclusive result cannot qualify the candidate there.
 Derive the permitted aperture before examining detector outputs. For each
 coincidence or tap boundary, translate extracted launch and capture clock/data
 path delays and the capture flop's setup and hold times into earliest and latest
-input offsets at which capture is ambiguous. Record both endpoints. At the declared
-result latency, check the extracted paths to the controller against its
-flops' setup and hold times for `pd_valid` on every sample and `pd_err` on
-every accepted sample. A controller timing violation fails the test.
-Sweep across both aperture endpoints. Allow suppression only at offsets
-that lie inside the interval for every supported value of the timing limits.
+input offsets at which capture is ambiguous. Record both endpoints and sweep
+across them. Allow suppression only at offsets that lie inside the interval
+for every supported value of the timing limits.
+
+For a sample inside the aperture, establish separately how long the capture
+flops have to resolve. Trace the bang-bang decision and valid paths, or the
+TDC captured taps, any coarse count, encoder and valid paths, to each receiving
+edge. For each stage, subtract worst-case readout and routing delay, clock
+uncertainty and receiver setup from the capture-to-receive time. Record the
+remaining settling time and check hold at the receiver. Show that `pd_valid`
+meets setup and hold on every consuming edge. On acceptance, the complete
+`pd_err` for that same sample must meet both limits. On suppression, valid
+must be low in time to prevent acceptance. Trace a late result into subsequent
+cycles to check for stale or duplicate updates.
+
+Setup and hold locate the ambiguous interval. To claim a resolution latency,
+give evidence for the capture cells at the applicable corner, slew and load.
+A statistical argument must characterize the resolution-time tail, use the
+available settling time and capture-event rate to bound the rate of late or
+incoherent updates, and compare it with a stated acceptable error rate.
+Account for the residual events in any claimed V3 jitter bound. An observed
+controller timing violation fails the test. If resolution, coherent delivery
+or timely suppression cannot be bounded, mark the affected capture test and
+V3 comparison inconclusive.
 
 For a TDC, verify the extracted mean tap delay with the DCO running
 (≤40 ps typical and ≤60 ps over C27+skew, row 6a). For row 6b, use the
@@ -550,7 +602,7 @@ results. Any V4 campaign needs its own estimate and approval.
 | V0 | Map executing PDK corner files and simulator provenance under O1. Resolve high-rail coverage or obtain the operator’s revised grid before V1 (§1 E). |
 | V1 | Build an exploratory cell-level SPICE bench with one extracted HD delay tap and a 16-tap segment. Measure delay, dynamic and leakage power, and LSB spread on supported C27+skew points in one grid. Screen both row 6a limits and record the DCO switching condition. For a sized full line, extrapolate span and power and report its O2 area as in stage 1. Confirm row 6a with the DCO running in stage 2. |
 | V2 | Use the same V1 grid at the hybrid's tap load to check both row 6a limits and span across rollover. Estimate whole-block power with the hybrid's activity bounds and report O2 area on the same basis as the full line. |
-| V3 | Compare bang-bang and TDC in the behavioural loop model using V1 and O3. Apply the stage 1 bounds on DCO edge displacement and detector outcomes and latency to the bang-bang jitter screen. |
+| V3 | Compare bang-bang and TDC in the behavioural loop using V1 and O3. Model bank skew and glitches. Check pulse widths and edge counts at the loaded divider. Propagate edge timing, count uncertainty and detector outcomes and latencies through the loop. Check feedback activity in each locked-jitter window and apply the 40 ps RMS screen to bang-bang. |
 | V4 | Excluded: ngspice transient-noise confirmation needs its own estimate and approval |
 
 Cap: V0–V3 only — at most one corner grid of V1 (`klt sim` corners request on
@@ -635,7 +687,8 @@ here needs a new decision record (0001, Consequences).
    200 MHz output jitter and whole-block supply power. For either candidate,
    include two-sided frequency acquisition with its zero-error replays,
    the reference-frequency step, the settled phase disturbance and the
-   frozen-PI control (§2). For a TDC candidate, include extracted
+   frozen-PI control, and the update-activity check and boundary replay
+   for each graded window (§2). For a TDC candidate, include extracted
    resolution with the DCO running, usable span in ps at every C27+skew
    corner, interior code widths and order, systematic DNL, phase recovery
    and the capture-boundary test at the controller (§2).
@@ -677,9 +730,12 @@ here needs a new decision record (0001, Consequences).
   the TDC viable. A failed full line with an unresolved hybrid retains the
   placeholder, as does the converse. Only demonstrated failure of both
   opens the bang-bang branch.
-- For V3, trace the dither and coarse/fine transitions to bounds on output
-  edge timing at the phases reached. Check the closed-loop jitter bound
-  across admissible early, late and suppressed samples and update latencies.
+- For V3, trace reachable fine, dither and coarse transitions through per-bit
+  skew and tuning-logic glitches. Check legal pulse widths at the loaded
+  divider and one-to-one edge counts. Where counts can differ, follow every
+  extra, missed or ambiguous count through feedback and the resulting output
+  periods. Check the jitter bound across admissible detector decisions,
+  suppression and update latencies.
   Verify that an unresolved bound crossing 40 ps RMS at 200 MHz leaves the
   comparison inconclusive. Stage 2 candidate tests need separate operator
   authorization.
@@ -688,10 +744,16 @@ here needs a new decision record (0001, Consequences).
   and power window and each V3 locked-jitter window, check that the active
   loop restores phase after the settled phase step and the frozen-PI replay
   fails. Verify the ratio and bounded, slip-free phase over the measurement.
+  Check the accepted update count and longest gap including both ends against
+  the justified activity limit. Verify that suppressing updates from the
+  measurement boundary rejects each replay even when its clocks stay aligned.
 - Check the timing source or bound for both detectors’ offset sweeps at
   each corner and actual flop pin slew. Verify the derived aperture and
-  controller setup/hold. Check that unsupported limits leave the affected
-  results inconclusive. For row 6b and B1,
+  controller setup/hold. Trace settling time through each candidate's capture
+  and readout to coherent error and valid at acceptance or timely suppression.
+  Check a statistical latency claim against the resolution-time tail and
+  allowed error rate. Verify that V3 includes the resulting outcomes and delays
+  and marks unsupported bounds inconclusive. For row 6b and B1,
   compare each corner's measured continuous span in ps against the one
   slowest-DCO period from stage 1, including hybrid rollover. Check that
   every intended interior code has a resolved positive interval
