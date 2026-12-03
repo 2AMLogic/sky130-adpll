@@ -53,11 +53,11 @@ For row 4 the testbench supplies a 10–50 MHz reference at the on-chip
 boundary, typically 25 MHz, at 50% duty and ≤1 ps RMS source jitter.
 For example, a host SoC could supply 25 MHz with N = 8 or 50 MHz with
 N = 4 for the proposed 200 MHz output.
-Section 6 checks the ideal stimulus at `ref_clk`. Duty-cycle tolerance and
-the jitter a locked loop can tolerate from a real source are open. A source
-compatibility claim needs a duty range, a jitter statistic and observation
-interval, and evidence of acquisition and sustained lock at those limits for
-each claimed reference/output pair (§1 D).
+Section 6 measures the ideal stimulus at the DUT pin `ref_tb.dut.ref_clk`.
+Duty-cycle tolerance and the jitter a locked loop can tolerate from a real
+source are open. A source compatibility claim needs a duty range, a jitter
+statistic and observation interval, and evidence of acquisition and sustained
+lock at those limits for each claimed reference/output pair (§1 D).
 
 Row 12 requires the controller, DCO and detector to share one core supply.
 The 1.62 V minimum and 1.80 V nominal set the design and test voltages.
@@ -65,10 +65,20 @@ The smoke deck drives one HD inverter into 10 fF at 1.80 V and 27 °C.
 The controller RTL exposes the DCO and detector through signal ports.
 To claim block operation at 1.62 V, trace power and ground across all three
 partition boundaries to the common supply and return in the integrated netlist.
-For a digital gate-level Verilog reference, require a passing LVS comparison
-with `power_connectivity.status` equal to `match`. For an analog SPICE
-reference, require a passing comparison whose `net_correspondence` pairs
-every declared rail with its intended reference net.
+For a digital gate-level Verilog reference, declare each HD metal supply and
+return pin in the LVS request’s `options.power_connectivity.expected_nets`.
+Take the intended net names from the integrated reference. For example, a
+design with rails named `VDD` and `VSS` maps `VPWR` to `VDD` and `VGND` to
+`VSS`. Cite the request map alongside the passing LVS report. Require
+`power_connectivity.status` to be `match` and its `expected_nets` to match
+the request. Compare the required pins from the instantiated HD masters to
+the report’s `power_pins` and require an empty `unchecked_expected_pins`.
+Use the extracted instance connections to confirm coverage of each required
+metal pin on each instance. A missing or excluded required pin leaves rail
+identity unverified. [KLT v0.9.2 power-connectivity report](https://github.com/2AMLogic/klayout-tools/blob/v0.9.2/src/klayout_tools/lvs_power.py#L796-L824)
+
+For an analog SPICE reference, require a passing comparison whose
+`net_correspondence` pairs every declared rail with its intended reference net.
 Run the integrated, loaded design at 1.62 V with the reference and divider
 for the claimed tier.
 Show acquisition and sustained lock at the claimed output under the predicate
@@ -84,8 +94,9 @@ pinned HD library.
 
 For row 15, cite the DRC deck hash and disclose its scope, drawn layers
 without rules and skipped rules. Cite the passing LVS report for each
-partition and the supply evidence for its reference type as specified for
-row 12 above. Require top-level LVS or an equivalent hierarchical comparison
+partition. For digital partitions include the row 12 intended-net map and
+pin-coverage check. For analog partitions include the rail correspondence.
+Require top-level LVS or an equivalent hierarchical comparison
 that matches every extracted interpartition signal net to the pins in the
 integrated reference. Check bus bit order, including each controller tuning
 bit at its DCO pin. A swapped pair fails even if both wires are continuous.
@@ -191,7 +202,7 @@ both elapsed cycles and accepted samples at first assertion.
 | Stretch clauses of rows `11` (≤ 0.5 % jitter) and `13` (≤ 1 mW power) | Both require the locked 400 MHz output. Row 11 also requires the method in §1 F. Row 13 needs a whole-block power measurement at that operating point. |
 | Corner sets C27 / C27+skew / C5 as an STA grading set, and the STA clause of row `15` | The installed `sky130_fd_sc_hd` liberty ships tt/ss/ff at T ∈ {−40, 25, 100} °C, V ∈ {1.28…1.95}: of C27's 27 points one (`tt_025C_1v80`) exists, and there is no SF/FS liberty. O1's answer for STA is therefore a definition change, not a file list |
 | Row `15`, post-layout re-verification | Hold until O7 demonstrates the extraction round trip on a small ring within a stated tolerance. Archive placement checks. Verify body bias in each graded extracted deck and pass the routed controller regression as specified below. Rerun the extracted DCO tuning and selected detector benches, then the integrated loop for locked output, acquisition, jitter and whole-block power at each proposed tier and its applicable corners. Jitter grading also requires §1 F. |
-| Structural power delivery for rows `12` and `15` | On the same routed revision, provide a passing `klt erc` supply check covering the common supply, return, routed layers and well/substrate ties. Each rail must be continuous across partitions and free of shorts. Archive the digital P&R result with `power.pdn: true` and a named `power.tapcell_master`. Apply the §1 A LVS criteria to each partition using its actual reference type. [Signoff manifest, T1 item 11](../../manifests/sky130-adpll.signoff.json) |
+| Structural power delivery for rows `12` and `15` | On the same routed revision, provide a passing `klt erc` supply check covering the common supply, return, routed layers and well/substrate ties. Each rail must be continuous across partitions and free of shorts. Archive the digital P&R result with `power.pdn: true` and a named `power.tapcell_master`. Apply §1 A to each partition on that revision. Cite each digital LVS request’s intended-net map with its passing report and verified metal-pin coverage, and each analog report’s rail correspondence. [Signoff manifest, T1 item 11](../../manifests/sky130-adpll.signoff.json) |
 | Row `12` maximum, decision 1 upper supply and corner sets, O1 | The 1.98 V endpoint itself stays **Proposed**. Hold every 1.98 V SPICE point, including both FF/1.98 V points of C5. Approval of the complete C27 and C27+skew grading grids requires O1 evidence for the actual device biases or a separate operator decision revising the endpoint and affected grids. Report partial coverage explicitly. |
 
 For row 15, record which device body terminals LVS compared with the
@@ -556,8 +567,8 @@ every option.
 - O1–O5 and O7 await the evidence in §1. The sibling harness revision for O6
   is recorded. Operator acceptance of that pin and its local adaptations is
   the remaining O6 decision.
-- Option A would authorize V0–V3 within the cap. The §6 reference-source
-  check exercises only the input port. V4 stays excluded.
+- Option A would authorize V0–V3 within the cap. Section 6 measures the
+  reference waveform at the controller input pin. V4 stays excluded.
 - Ratifies no detector on the present evidence (option A).
 - Changes no numeric target.
 - Claims no performance. No locked-loop, extracted or post-layout record exists
@@ -620,9 +631,10 @@ here needs a new decision record (0001, Consequences).
   row 9 with row 10, and row 7 with decision 4’s bandwidth clause in D.
   Check the tier clauses of 11 and 13 against their output conditions.
   For row 15 trace DRC and LVS to A, including the extracted signal pin
-  and bus-bit comparison against the integrated reference. In E, check the
-  STA hold and the post-layout requirements for LVS body coverage, body
-  bias in each graded deck and a passing bit-exact routed controller run
+  and bus-bit comparison against the integrated reference. Verify the row 12
+  digital pin-to-rail map and its coverage in the row 15 and item 11 evidence.
+  In E, check the STA hold and the post-layout requirements for LVS body
+  coverage, body bias in each graded deck and a passing bit-exact routed controller run
   with verified SDF annotation. Trace row 12’s 1.98 V maximum,
   decision 1’s grid and all three sets’ 1.98 V points to E. Check all six
   decisions in 0001 and O1–O7, including the harness entry for O6. For row 12,
@@ -666,10 +678,11 @@ here needs a new decision record (0001, Consequences).
 Run from the repository root with the activated environment from
 `scripts/setup-env.sh` and Python 3. The check uses Icarus Verilog to drive
 the actual `adpll_top.ref_clk` input with 16 cycles at each frequency.
-The check reads its transition times from the waveform. Equal half-periods
-establish 50% duty. Across the 15 rising-edge
-intervals at each frequency, RMS period error is the RMS difference from
-the specified period, zero here at the trace’s 1 ps resolution.
+It reads the driver and DUT pin by their full VCD paths. The connected
+pin must show 32 transitions at the specified half-period. This gives 50%
+duty and zero RMS error against the specified period over 15 rising-edge
+intervals at 1 ps resolution. The negative control repeats each run with
+the DUT pin tied low while the driver continues toggling.
 
 ```sh
 python3 - <<'PY'
@@ -677,50 +690,78 @@ from pathlib import Path
 from subprocess import run
 from tempfile import TemporaryDirectory
 
-with TemporaryDirectory() as scratch:
-    scratch = Path(scratch)
-    trace = scratch / "ref.vcd"
-    for mhz in (10, 25, 50):
-        period_ps = 1_000_000 // mhz
-        bench = scratch / "ref_tb.v"
-        bench.write_text(f"""`timescale 1ps/1ps
+
+def read_clocks(trace):
+    header, changes = trace.read_text().split("$enddefinitions $end")
+    if "$timescale 1ps $end" not in " ".join(header.split()):
+        raise ValueError("expected a 1 ps VCD timescale")
+    scope = []
+    ids = {}
+    for line in header.splitlines():
+        fields = line.split()
+        if line.startswith("$scope "):
+            scope.append(fields[2])
+        elif line.startswith("$upscope "):
+            scope.pop()
+        elif line.startswith("$var ") and fields[2] == "1":
+            ids[".".join([*scope, fields[4]])] = fields[3]
+    driver = ids["ref_tb.ref_clk"]
+    pin = ids["ref_tb.dut.ref_clk"]
+    waves = {driver: [], pin: []}  # Icarus can alias connected nets.
+    for line in changes.splitlines():
+        if line.startswith("#"):
+            time_ps = int(line[1:])
+        elif line[:1] in ("0", "1", "x", "z") and line[1:] in waves:
+            waves[line[1:]].append((time_ps, line[0]))
+    return waves[driver], waves[pin]
+
+
+def simulate(scratch, period_ps, connection):
+    bench = scratch / "ref_tb.v"
+    bench.write_text(f"""`timescale 1ps/1ps
 module ref_tb;
     reg ref_clk = 1'b0;
-    adpll_top dut (.ref_clk(ref_clk));
+    adpll_top dut (.ref_clk({connection}));
     initial begin
-        $dumpfile("{trace}");
-        $dumpvars(0, ref_tb.ref_clk);
+        $dumpfile("ref.vcd");
+        $dumpvars(0, ref_tb.ref_clk, ref_tb.dut.ref_clk);
         repeat (32) #({period_ps // 2}) ref_clk = ~ref_clk;
         $finish;
     end
 endmodule
 """)
-        sim = scratch / "ref.vvp"
-        run(["iverilog", "-g2012", "-o", str(sim), "-s", "ref_tb",
-             str(bench), *map(str, sorted(Path("rtl").glob("*.v")))], check=True)
-        run(["vvp", "-n", str(sim)], check=True, capture_output=True)
-        lines = trace.read_text().splitlines()
-        assert lines[lines.index("$timescale") + 1].strip() == "1ps"
-        signal = next(line.split()[3] for line in lines
-                      if line.startswith("$var ") and line.split()[4] == "ref_clk")
-        edges = []
-        for line in lines:
-            if line.startswith("#"):
-                time_ps = int(line[1:])
-            elif line in (f"0{signal}", f"1{signal}"):
-                edges.append((time_ps, int(line[0])))
-        assert edges[0] == (0, 0)
-        edges = edges[1:]
-        expected = [(i * period_ps // 2, i % 2) for i in range(1, 33)]
-        assert edges == expected, f"{mhz} MHz reference edge mismatch"
-        print(f"{mhz} MHz: {period_ps // 1000} ns, 50% duty, 0 ps RMS period error")
+    sim = scratch / "ref.vvp"
+    run(["iverilog", "-g2012", "-o", str(sim), "-s", "ref_tb",
+         str(bench), *map(str, sorted(Path("rtl").glob("*.v")))], check=True)
+    run(["vvp", "-n", str(sim)], cwd=scratch, check=True, capture_output=True)
+    return read_clocks(scratch / "ref.vcd")
+
+
+for mhz in (10, 25, 50):
+    period_ps = 1_000_000 // mhz
+    expected = [(i * period_ps // 2, str(i % 2)) for i in range(33)]
+    for connection in ("ref_clk", "1'b0"):
+        with TemporaryDirectory() as scratch:
+            driver, pin = simulate(Path(scratch), period_ps, connection)
+        if driver != expected:
+            raise ValueError(f"{mhz} MHz testbench driver edge mismatch")
+        pin_passes = pin == expected
+        if connection == "ref_clk":
+            if not pin_passes:
+                raise ValueError(f"{mhz} MHz DUT reference edge mismatch")
+            print(f"{mhz} MHz: {period_ps // 1000} ns, 50% duty, 0 ps RMS period error")
+        else:
+            if pin_passes or pin != [(0, "0")]:
+                raise ValueError(f"{mhz} MHz tied-low control failed")
+            print(f"{mhz} MHz: tied-low DUT rejected, driver still toggles")
 PY
 ```
 
-With the RTL at `1764bce` and Icarus Verilog 13.0 (v13_0), the bench above
-gave the following results at 1 ps trace resolution.
+With the RTL at `e8abcc4` and Icarus Verilog 13.0 (v13_0), the connected
+runs gave the following results. At each frequency the same edge check
+rejected the tied-low DUT pin while all 32 driver transitions were present.
 
-| Reference | Period | Duty | RMS period error over 15 intervals |
+| Reference | DUT pin period | Duty | RMS period error over 15 intervals |
 |---|---|---|---|
 | 10 MHz | 100 ns | 50% | 0 ps |
 | 25 MHz | 40 ns | 50% | 0 ps |
