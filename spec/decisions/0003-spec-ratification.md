@@ -302,11 +302,13 @@ record:
 
 ### Reproduce the row 4 reference stimulus
 
-Run from the repository root with Yosys and Python 3. The Yosys clock
-driver supplies 16 cycles to the actual `adpll_top.ref_clk` input at each
-frequency. The check reads its transition times from the waveform. Equal
-high and low intervals of exactly half the specified period establish 50%
-duty and zero RMS period error at the trace’s 1 ps resolution.
+Run from the repository root with the activated environment from
+`scripts/setup-env.sh` and Python 3. The check uses the project's Icarus
+simulator; it does not use the pinned YoWASP Yosys, whose build has no `sim`
+command. The generated bench drives the actual `adpll_top.ref_clk` input with
+16 cycles at each frequency. The check reads its transition times from the
+waveform. Equal high and low intervals of exactly half the specified period
+establish 50% duty and zero RMS period error at the trace’s 1 ps resolution.
 
 ```sh
 python3 - <<'PY'
@@ -315,24 +317,40 @@ from subprocess import run
 from tempfile import TemporaryDirectory
 
 with TemporaryDirectory() as scratch:
-    trace = Path(scratch) / "ref.vcd"
+    scratch = Path(scratch)
+    trace = scratch / "ref.vcd"
     for mhz in (10, 25, 50):
         period_ps = 1_000_000 // mhz
-        run(["yosys", "-Q", "-q", "-p",
-             "read_verilog rtl/*.v; prep -top adpll_top -flatten; "
-             f'sim -clock ref_clk -width {period_ps} -timescale 1ps -n 16 -vcd "{trace}"'],
-            check=True)
+        bench = scratch / "ref_tb.v"
+        bench.write_text(f"""`timescale 1ps/1ps
+module ref_tb;
+    reg ref_clk = 1'b0;
+    adpll_top dut (.ref_clk(ref_clk));
+    initial begin
+        $dumpfile("{trace}");
+        $dumpvars(0, ref_tb.ref_clk);
+        repeat (32) #({period_ps // 2}) ref_clk = ~ref_clk;
+        $finish;
+    end
+endmodule
+""")
+        sim = scratch / "ref.vvp"
+        run(["iverilog", "-g2012", "-o", str(sim), "-s", "ref_tb",
+             str(bench), *map(str, sorted(Path("rtl").glob("*.v")))], check=True)
+        run(["vvp", "-n", str(sim)], check=True, capture_output=True)
         lines = trace.read_text().splitlines()
-        assert "$timescale 1ps $end" in lines
+        assert lines[lines.index("$timescale") + 1].strip() == "1ps"
         signal = next(line.split()[3] for line in lines
                       if line.startswith("$var ") and line.split()[4] == "ref_clk")
         edges = []
         for line in lines:
             if line.startswith("#"):
                 time_ps = int(line[1:])
-            elif line in (f"b0 {signal}", f"b1 {signal}"):
-                edges.append((time_ps, int(line[1])))
-        expected = [(i * period_ps // 2, (i - 1) % 2) for i in range(1, 33)]
+            elif line in (f"0{signal}", f"1{signal}"):
+                edges.append((time_ps, int(line[0])))
+        assert edges[0] == (0, 0)
+        edges = edges[1:]
+        expected = [(i * period_ps // 2, i % 2) for i in range(1, 33)]
         assert edges == expected, f"{mhz} MHz reference edge mismatch"
         print(f"{mhz} MHz: {period_ps // 1000} ns, 50% duty, 0 ps RMS period error")
 PY
