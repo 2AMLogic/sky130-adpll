@@ -190,9 +190,24 @@ both elapsed cycles and accepted samples at first assertion.
 | `spec/spec.md` row `5s` | Held with `1s` until integer-N closes. For release, give the supported reference/output pairs, the usable fractional-N range, `k` in the ratio step `1/2^k`, and the smallest supported output step in Hz for each reference. |
 | Stretch clauses of rows `11` (≤ 0.5 % jitter) and `13` (≤ 1 mW power) | Both require the locked 400 MHz output. Row 11 also requires the method in §1 F. Row 13 needs a whole-block power measurement at that operating point. |
 | Corner sets C27 / C27+skew / C5 as an STA grading set, and the STA clause of row `15` | The installed `sky130_fd_sc_hd` liberty ships tt/ss/ff at T ∈ {−40, 25, 100} °C, V ∈ {1.28…1.95}: of C27's 27 points one (`tt_025C_1v80`) exists, and there is no SF/FS liberty. O1's answer for STA is therefore a definition change, not a file list |
-| Row `15`, post-layout re-verification | Hold until O7 demonstrates the extraction round trip on a small ring within a stated tolerance. Archive placement checks and rerun the extracted DCO tuning and selected detector benches, then the integrated loop for locked output, acquisition, jitter and whole-block power at each proposed tier and its applicable corners. Jitter grading also requires §1 F. |
+| Row `15`, post-layout re-verification | Hold until O7 demonstrates the extraction round trip on a small ring within a stated tolerance. Archive placement checks. Verify body bias in each graded extracted deck and pass the routed controller regression as specified below. Rerun the extracted DCO tuning and selected detector benches, then the integrated loop for locked output, acquisition, jitter and whole-block power at each proposed tier and its applicable corners. Jitter grading also requires §1 F. |
 | Structural power delivery for rows `12` and `15` | On the same routed revision, provide a passing `klt erc` supply check covering the common supply, return, routed layers and well/substrate ties. Each rail must be continuous across partitions and free of shorts. Archive the digital P&R result with `power.pdn: true` and a named `power.tapcell_master`. Apply the §1 A LVS criteria to each partition using its actual reference type. [Signoff manifest, T1 item 11](../../manifests/sky130-adpll.signoff.json) |
 | Row `12` maximum, decision 1 upper supply and corner sets, O1 | The 1.98 V endpoint itself stays **Proposed**. Hold every 1.98 V SPICE point, including both FF/1.98 V points of C5. Approval of the complete C27 and C27+skew grading grids requires O1 evidence for the actual device biases or a separate operator decision revising the endpoint and affected grids. Report partial coverage explicitly. |
+
+For row 15, record which device body terminals LVS compared with the
+reference and which it treated as implicit or omitted. For each graded
+extracted run, identify the deck used, trace each MOS body to its intended
+well or substrate bias rail, and verify the body voltage at that run’s
+supply and corner. A floating or misbiased body invalidates the run.
+An unverified body keeps the post-layout clause open.
+
+Run the bit-exact controller suite on the routed gate-level netlist with
+the SDF from the same routed revision and timing corner. Archive the
+`klt functional-verification` report with `environment.sdf.annotated` set
+to `true` and the simulator annotation log. Check that the intended
+controller instances, cell delays and interconnect delays were annotated.
+Release the digital post-layout re-verification clause only when that
+coverage is verified and the suite passes. [Signoff manifest, T1 item 7](../../manifests/sky130-adpll.signoff.json)
 
 At a rail-high inverter input the NMOS can see 1.98 V from gate to source.
 The published 1.8 V NMOS model covers gate-source and drain-source voltages
@@ -374,16 +389,25 @@ Begin jitter or power measurement after the active loop recovers. Require
 the claimed frequency ratio, bounded phase and zero slips throughout that
 window. Rows 9 and 10 await §1 D.
 
-For both extracted offset sweeps, derive the permitted aperture at each
-corner before examining detector outputs. For each coincidence or tap
-boundary, translate extracted launch and capture clock/data path delays and
-the capture flop's setup and hold times into earliest and latest input
-offsets at which capture is ambiguous. Record both endpoints. At the declared
+For both extracted offset sweeps, establish setup and hold limits for the
+selected detector capture flops and the controller’s receiving flops at
+each swept corner. Use timing data for the actual clock and data slews at
+their pins. Where Liberty lacks that coverage (§1 E), characterize the
+selected cells or document conservative bounds that cover the corner,
+transition directions and slew ranges. Record the source and limits used.
+If a limit lacks support, or its bounds cannot decide an offset, mark the
+affected aperture, suppression and capture results inconclusive at that
+corner. An inconclusive result cannot qualify the candidate there.
+
+Derive the permitted aperture before examining detector outputs. For each
+coincidence or tap boundary, translate extracted launch and capture clock/data
+path delays and the capture flop's setup and hold times into earliest and latest
+input offsets at which capture is ambiguous. Record both endpoints. At the declared
 result latency, check the extracted paths to the controller against its
 flops' setup and hold times for `pd_valid` on every sample and `pd_err` on
 every accepted sample. A controller timing violation fails the test.
-Sweep across both aperture endpoints. Suppression is allowed only inside
-the derived interval.
+Sweep across both aperture endpoints. Allow suppression only at offsets
+that lie inside the interval for every supported value of the timing limits.
 
 For a TDC, verify the extracted mean tap delay with the DCO running
 (≤40 ps typical and ≤60 ps over C27+skew, row 6a). For row 6b, use the
@@ -596,8 +620,10 @@ here needs a new decision record (0001, Consequences).
   row 9 with row 10, and row 7 with decision 4’s bandwidth clause in D.
   Check the tier clauses of 11 and 13 against their output conditions.
   For row 15 trace DRC and LVS to A, including the extracted signal pin
-  and bus-bit comparison against the integrated reference. Trace STA and
-  post-layout re-verification to E. Trace row 12’s 1.98 V maximum,
+  and bus-bit comparison against the integrated reference. In E, check the
+  STA hold and the post-layout requirements for LVS body coverage, body
+  bias in each graded deck and a passing bit-exact routed controller run
+  with verified SDF annotation. Trace row 12’s 1.98 V maximum,
   decision 1’s grid and all three sets’ 1.98 V points to E. Check all six
   decisions in 0001 and O1–O7, including the harness entry for O6. For row 12,
   compare the single-rail wiring requirement and test voltages with the
@@ -613,8 +639,10 @@ here needs a new decision record (0001, Consequences).
   and power window and each V3 locked-jitter window, check that the active
   loop restores phase after the settled phase step and the frozen-PI replay
   fails. Verify the ratio and bounded, slip-free phase over the measurement.
-- Check both detectors' offset sweeps against the independently derived
-  aperture and controller setup/hold at each corner. For row 6b and B1,
+- Check the timing source or bound for both detectors’ offset sweeps at
+  each corner and actual flop pin slew. Verify the derived aperture and
+  controller setup/hold. Check that unsupported limits leave the affected
+  results inconclusive. For row 6b and B1,
   compare each corner's measured continuous span in ps against the one
   slowest-DCO period from stage 1, including hybrid rollover. Check that
   every intended interior code has a resolved positive interval
@@ -636,11 +664,10 @@ here needs a new decision record (0001, Consequences).
 ### Reproduce the row 4 reference stimulus
 
 Run from the repository root with the activated environment from
-`scripts/setup-env.sh` and Python 3. The check uses the project's Icarus
-simulator; it does not use the pinned YoWASP Yosys, whose build has no `sim`
-command. The generated bench drives the actual `adpll_top.ref_clk` input with
-16 cycles at each frequency. The check reads its transition times from the
-waveform. Equal half-periods establish 50% duty. Across the 15 rising-edge
+`scripts/setup-env.sh` and Python 3. The check uses Icarus Verilog to drive
+the actual `adpll_top.ref_clk` input with 16 cycles at each frequency.
+The check reads its transition times from the waveform. Equal half-periods
+establish 50% duty. Across the 15 rising-edge
 intervals at each frequency, RMS period error is the RMS difference from
 the specified period, zero here at the trace’s 1 ps resolution.
 
