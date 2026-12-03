@@ -173,7 +173,13 @@ export PATH="$STUB_DIR:$PATH"
 # #9548: merge-pr.sh vets its write target through the write scope before it
 # writes. It runs from a checkout registered as owner/repo (origin, .loom/, push
 # reported to the permission probe), so the real decision admits it.
+# Model a TMPDIR inside a disposable checkout, with a distinct origin to preserve.
+git init -q "$STUB_DIR"
+enclosing_origin=https://example.invalid/enclosing.git
+git -C "$STUB_DIR" remote add origin "$enclosing_origin"
 write_scope_register "$STUB_DIR/checkout" owner/repo
+assert_eq "$enclosing_origin" "$(git -C "$STUB_DIR" config --local --get remote.origin.url)" \
+    "Registering a nested fixture preserves the enclosing checkout's origin"
 cd "$STUB_DIR/checkout"
 # Hermeticity on a fleet host: an agent session exports its live reader pool
 # into every child it spawns. The daemon's reads are reader-only and never
