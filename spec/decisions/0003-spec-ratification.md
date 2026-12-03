@@ -54,7 +54,8 @@ boundary, typically 25 MHz, at 50% duty and ≤1 ps RMS source jitter.
 Section 6 checks the ideal stimulus at `ref_clk`. Duty-cycle tolerance and
 the jitter a locked loop can tolerate from a real source are open. A source
 compatibility claim needs a duty range, a jitter statistic and observation
-interval, and lock evidence at those limits for the claimed tier (§1 D).
+interval, and evidence of acquisition and sustained lock at those limits for
+each claimed reference/output pair (§1 D).
 
 Row 12 requires the controller, DCO and detector to share one core supply.
 The 1.62 V minimum and 1.80 V nominal set the design and test voltages.
@@ -78,7 +79,9 @@ pinned HD library.
 
 For row 15, cite the DRC deck hash and disclose its scope, drawn layers
 without rules and skipped rules. Cite the LVS match and its
-`power_connectivity` result. A supply mismatch blocks acceptance.
+`power_connectivity` result. A supply mismatch blocks acceptance. Group E
+holds structural power-delivery signoff until the integrated layout has the
+item 11 evidence below.
 
 ### B. Phase-detector-coupled rows
 
@@ -175,6 +178,7 @@ both elapsed cycles and accepted samples at first assertion.
 | Stretch clauses of rows `11` (≤ 0.5 % jitter) and `13` (≤ 1 mW power) | Both require the locked 400 MHz output. Row 11 also requires the method in §1 F. Row 13 needs a whole-block power measurement at that operating point. |
 | Corner sets C27 / C27+skew / C5 as an STA grading set, and the STA clause of row `15` | The installed `sky130_fd_sc_hd` liberty ships tt/ss/ff at T ∈ {−40, 25, 100} °C, V ∈ {1.28…1.95}: of C27's 27 points one (`tt_025C_1v80`) exists, and there is no SF/FS liberty. O1's answer for STA is therefore a definition change, not a file list |
 | Row `15`, post-layout re-verification | Hold until O7 demonstrates the extraction round trip on a small ring within a stated tolerance. Archive placement checks and rerun the extracted DCO tuning and selected detector benches, then the integrated loop for locked output, acquisition, jitter and whole-block power at each proposed tier and its applicable corners. Jitter grading also requires §1 F. |
+| Structural power delivery for rows `12` and `15` | On the same routed revision, provide a passing `klt erc` supply check covering the common supply, return, routed layers and well/substrate ties. Each rail must be continuous and free of shorts. For the digital partition, archive the P&R result with `power.pdn: true`, a named `power.tapcell_master`, and the matching LVS power-connectivity verdict. For the DCO and detector, show each declared rail paired to its reference net in a passing LVS comparison. [Signoff manifest, T1 item 11](../../manifests/sky130-adpll.signoff.json) |
 | Row `12` maximum, decision 1 upper supply and corner sets, O1 | The 1.98 V endpoint itself stays **Proposed**. Hold every 1.98 V SPICE point, including both FF/1.98 V points of C5. Approval of the complete C27 and C27+skew grading grids requires O1 evidence for the actual device biases or a separate operator decision revising the endpoint and affected grids. Report partial coverage explicitly. |
 
 At a rail-high inverter input the NMOS can see 1.98 V from gate to source.
@@ -217,6 +221,15 @@ jitter using conservative source amplitudes and a transfer argument specific
 to its circuit. Its result supplies no calibration for the sky130 ring.
 [gf180 PLL decision DR-032](https://github.com/2AMLogic/gf180-pll/blob/1e87cacc7b6148ca0f28346eb07911d17f599a09/spec/decision-records/DR-032-random-period-jitter-bounded-over-the-grid.md)
 
+The sibling SKY130 PLL set a period-jitter limit on an ideal DC supply. In its
+supply-ripple analysis it allocated half the budget to deterministic rail
+pushing and reserved half for random jitter. Even on an ideal supply, this
+ADPLL's quantization, DCO-code dither and possible bang-bang limit cycle can
+modulate the output period. Their combined contribution has yet to be
+bounded for a candidate in lock, so that allocation cannot justify either
+half of row 11 here.
+[SKY130 PLL decision DR-006, rows 9 and 13](https://github.com/2AMLogic/sky130-pll/blob/f81cf1793a14119f78d0b5d93154cbfa60240e80/spec/decision-records/DR-006-statistical-rows-ratification.md)
+
 A subsequent decision record must close O5 with a reproducible sky130
 ring bench on a named ngspice build and PDK revision. Document the injection
 sites and amplitudes, their calibration against the reference in O5, the
@@ -236,41 +249,94 @@ Preliminary jitter figures must carry their method and provisional status.
 
 **Stage 1 — provisional recommendation from V0–V3.** Option A starts with
 the multi-bit TDC as a placeholder. Apply 0002 §6 rule 3 to the pre-layout
-comparison at the 200 MHz Target.
+comparison at the 200 MHz Target. Record the reference frequency and
+integer N for each result (10 MHz/20, 25 MHz/8 and 50 MHz/4 are examples).
+A tier-wide comparison must test or conservatively bound reference-dependent
+activity, power and jitter across every claimed pair.
 
-1. Recommend keeping the TDC (full or hybrid) if its extrapolated whole-block
-   power is ≤2 mW at every C27 corner and its LSB is ≤60 ps over C27+skew.
-   Include readout power and measured or conservatively bounded
-   contributions from the running DCO and switching digital logic. If these
-   tests pass while ring-noise calibration is open, recommend the TDC
-   provisionally and carry O5 into stage 2.
+Before spending the V1 grid, V0 must establish model coverage under O1,
+including validity at the actual 1.98 V device biases (§1 E), or cite an
+operator decision revising the rail and affected grids. If any required
+point still lacks support, record it, retain the placeholder and pause V1.
+Use the resulting documented grids for both stages.
+
+1. Size one TDC candidate to cover row 6b's slowest DCO period. State the
+   required period and its basis in row 2 or O3. For a full line, use the
+   V1 segment data to bound the usable span from below at
+   each C27+skew corner, including end effects and loading. Choose one tap
+   count that covers the required span at every corner. For example, at a
+   uniform 35 ps per usable tap, 170 taps cover 5.95 ns. One 150 MHz period
+   requires at least 191 such taps before allowances. For a hybrid, fix
+   the counter width, coarse interval and fine-line length, and bound
+   continuous coverage across coarse/fine rollover at every corner.
+   For that same candidate require an LSB ≤60 ps over C27+skew and
+   extrapolated whole-block power ≤2 mW at every C27 corner. Include
+   leakage and switching of all installed taps, capture and readout, any
+   coarse counter, the running DCO and digital logic at their respective
+   clock rates and loads. Measure or conservatively bound each contribution
+   and record the activity assumptions.
+   If all three tests pass, recommend the TDC provisionally, even with O5
+   open. Carry ring-noise calibration into stage 2.
 2. If the TDC fails that test, propose bang-bang for operator consideration
    if V3 predicts period jitter with ≥20% margin to row 11 (≤40 ps RMS at
    200 MHz), using measured DCO LSB and applicable ring-noise inputs and
-   including limit-cycle jitter.
+   including limit-cycle jitter. Specify the signed early/late codes and
+   update latency. V3 must reproduce the RTL widths, arithmetic right shifts,
+   integrator update, saturation, output clamp and dither. For example, with
+   codes +1/−1 and a proportional shift of 3 the terms are 0/−1. Compare
+   model and RTL code traces on the same sign sequence before using V3's
+   jitter estimate.
 3. If evidence rules out both candidates, ask the operator whether to relax a
-   tier. If a test lacks a required input or corner, report its result as
-   inconclusive, list the gap and retain the placeholder.
+   tier. If the available data cannot bound span, power or LSB, or a bound
+   straddles its limit, the TDC test is inconclusive. Likewise a missing
+   V3 input leaves the bang-bang test inconclusive. List the gap and retain
+   the placeholder whenever the comparison cannot reach a recommendation.
 
 **Stage 2 — binding selection by the operator.** Bring a separate decision
 to the operator with post-layout evidence for both row 11 jitter (≤50 ps RMS)
 and row 13 whole-block power (≤2 mW) at the locked 200 MHz output over C27.
 Resolve the grading grid under O1 and substantiate jitter under §1 F,
 including ring noise for either detector and the ≥20% margin for bang-bang.
-For a TDC, verify the extracted tap delay with the DCO running (row 6a)
+For either detector, verify lock independently of the RTL `lock` flag.
+Before the run, specify the allowable phase excursion and observation
+window. Pair reference edges with divided-feedback edges by cycle count
+and track their unwrapped time difference through settling and the entire
+jitter and power measurement window. Require bounded phase error, the
+claimed frequency ratio and zero cycle slips throughout the measurement.
+Reject a window that fails, even if every sample passes the RTL magnitude
+test (as signed ±1 bang-bang samples would). Use the same check on V3
+windows used to predict locked jitter. Rows 9 and 10 await §1 D.
+
+For a TDC, verify the extracted mean tap delay with the DCO running
+(≤40 ps typical and ≤60 ps over C27+skew, row 6a)
 and the full or hybrid detector’s linear span of at least one DCO period at
-the slowest corner, with DNL ≤1 LSB over C27+skew (row 6b). The operator
-can separately authorize the candidate layout and tests in §5 after the
-stage 1 recommendation. The operator decides binding selection after
-reviewing those results. Any V4 campaign needs its own estimate and approval.
+the slowest corner, with DNL ≤1 LSB over C27+skew (row 6b).
+
+Test the extracted capture and encoder at the controller's sampling edge.
+Declare the signed `pd_err` code map and result latency. Sweep phase through
+tap boundaries, including the hybrid rollover if used. Exercise early and
+late resolution of capture flops within their setup/hold aperture and
+record `pd_err` and `pd_valid` at the consuming reference edge. Outside the
+aperture require one valid result with the expected code. Inside it accept
+one stable `pd_valid = 1` result in either immediately adjacent physical bin,
+with the correct signed encoding, or suppress the sample with a stable
+`pd_valid = 0` if the candidate cannot resolve it in time. On suppression
+the PI code, integrator and lock qualification count must hold. Fail on
+an accepted nonadjacent code, an unresolved valid signal or a duplicate
+update. Report invalid gaps alongside the independent lock measurement.
+[Controller connections](../../rtl/adpll_top.v)
+
+The operator can separately authorize the candidate layout and tests in §5
+after the stage 1 recommendation and chooses the detector after reviewing
+those results. Any V4 campaign needs its own estimate and approval.
 
 **The plan and its cap (0002 §7).**
 
 | Step | Work |
 |---|---|
-| V0 | Map executing PDK corner files and simulator provenance under O1. Flag unsupported points (§1 E). |
+| V0 | Map executing PDK corner files and simulator provenance under O1. Resolve high-rail coverage or obtain the operator’s revised grid before V1 (§1 E). |
 | V1 | Build an exploratory cell-level SPICE bench with one extracted HD delay tap and a 16-tap segment. Measure delay, dynamic and leakage power, and LSB spread on supported C27+skew points in one grid. Extrapolate to O2 and record the DCO switching condition. Row 6a awaits the running-DCO test in stage 2. |
-| V2 | Hybrid (coarse counter + short line) estimate from V1 |
+| V2 | Estimate the fixed hybrid's span across rollover and its counter, fine-line and readout power from V1 and stated activity bounds. |
 | V3 | Behavioural loop model, bang-bang vs TDC, parameterised with V1 and O3 |
 | V4 | Excluded: ngspice transient-noise confirmation needs its own estimate and approval |
 
@@ -336,17 +402,19 @@ here needs a new decision record (0001, Consequences).
 
 ## 5. Downstream
 
-1. **Stage 1.** Approval of option A releases the exploratory tap and
-   16-tap segment bench in V1. It can use test-cell layouts and extraction
-   before a full detector netlist exists. Charge both structures to the one
-   V1 corner grid. The full-detector benches in #52 have their own scope.
+1. **Stage 1.** After option A approval and V0 grid clearance, run the
+   exploratory tap and 16-tap segment bench in V1. It can use test-cell
+   layouts and extraction before a full detector netlist exists. Charge
+   both structures to the one V1 corner grid. The full-detector benches
+   in #52 have their own scope.
 2. **After a provisional recommendation.** The operator can issue a separate
    authorization naming the candidate and the work released to collect
    stage 2 evidence. It can cover integration of that detector with the DCO
    and controller, a candidate placement and route using #29’s constraints,
    the placement checks, O7 extraction, and closed-loop benches for locked
    200 MHz output jitter and whole-block supply power. For a TDC candidate,
-   include extracted resolution with the DCO running, range and DNL (§2).
+   include extracted resolution with the DCO running, range, DNL and the
+   capture-boundary test at the controller (§2).
    Record that scope as exploratory work against a named design revision.
    The operator reviews the results before choosing a detector.
 3. **After binding selection.** The production layout in #29 needs the
@@ -372,9 +440,13 @@ here needs a new decision record (0001, Consequences).
   and O1–O7, including the referenced harness entry for O6. For row 12,
   compare the single-rail wiring requirement and test voltages with the
   actual load, voltage and temperature in the inverter smoke deck and request.
-- Trace the option A sequence from 0002 §6–7 through §§2 and 5. The V1
-  test structures share one grid. The candidate layout and tests require a
-  separate operator authorization before stage 2 selection.
+- Trace the option A sequence from 0002 §6–7 through §§2 and 5. V0 clears
+  the grid before the single V1 sweep. In the stage 1 estimate, match the
+  tap count (and hybrid counter, if used) in the span calculation to the
+  hardware priced at each corner and reference rate. Stage 2 needs separate
+  operator authorization for candidate tests. Check the boundary captures
+  against the code map and correlate each jitter and power window with its
+  independent phase trace.
 
 ### Reproduce the row 4 reference stimulus
 
