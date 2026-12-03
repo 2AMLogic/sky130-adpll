@@ -187,7 +187,7 @@ both elapsed cycles and accepted samples at first assertion.
 | Item | Why it is held |
 |---|---|
 | `spec/spec.md` row `1s` | Binds 400 MHz at every corner; its implementing row `5s` reads "Not designed until integer-N closes" with no evidence column |
-| `spec/spec.md` row `5s` | Held with `1s` until integer-N closes. For release, give the supported reference/output pairs, usable fractional-N range and step (including `k` in `1/2^k`). |
+| `spec/spec.md` row `5s` | Held with `1s` until integer-N closes. For release, give the supported reference/output pairs, the usable fractional-N range, `k` in the ratio step `1/2^k`, and the smallest supported output step in Hz for each reference. |
 | Stretch clauses of rows `11` (≤ 0.5 % jitter) and `13` (≤ 1 mW power) | Both require the locked 400 MHz output. Row 11 also requires the method in §1 F. Row 13 needs a whole-block power measurement at that operating point. |
 | Corner sets C27 / C27+skew / C5 as an STA grading set, and the STA clause of row `15` | The installed `sky130_fd_sc_hd` liberty ships tt/ss/ff at T ∈ {−40, 25, 100} °C, V ∈ {1.28…1.95}: of C27's 27 points one (`tt_025C_1v80`) exists, and there is no SF/FS liberty. O1's answer for STA is therefore a definition change, not a file list |
 | Row `15`, post-layout re-verification | Hold until O7 demonstrates the extraction round trip on a small ring within a stated tolerance. Archive placement checks and rerun the extracted DCO tuning and selected detector benches, then the integrated loop for locked output, acquisition, jitter and whole-block power at each proposed tier and its applicable corners. Jitter grading also requires §1 F. |
@@ -203,8 +203,12 @@ high-rail basis. A revised grid would require an explicit operator decision.
 The sibling sky130 PLL approved 1.62–1.98 V and a five-process grid at
 −40/27/125 °C on open_pdks `c6d73a35`, and recorded cold-start simulations
 at 1.98 V. Those runs establish what that PLL simulated. This ADPLL retains
-its proposed 25 °C nominal point and holds the high endpoint until O1
-establishes model validity for rail-high HD devices.
+its proposed 25 °C nominal point. The sibling adopted ±10% as an input
+tolerance. Here the proposed upper endpoint also sets the voltage for V1.
+The 1.62 V and 1.80 V inputs lie within the cited NMOS bias range. At
+1.98 V, adopting the sibling’s convention would still leave V1 without a
+validated high-rail model. Group E puts that endpoint and its test grid to
+the operator together. The model limit alone establishes no silicon rating.
 [Supply decision](https://github.com/2AMLogic/sky130-pll/blob/f81cf1793a14119f78d0b5d93154cbfa60240e80/spec/decision-records/DR-002-row1-supply-range-ratification.md) ·
 [PVT grid](https://github.com/2AMLogic/sky130-pll/blob/f81cf1793a14119f78d0b5d93154cbfa60240e80/spec/decision-records/DR-003-corner-and-temperature-scope.md) ·
 [Cold-start results](https://github.com/2AMLogic/sky130-pll/blob/f81cf1793a14119f78d0b5d93154cbfa60240e80/spec/decision-records/DR-005-pll-lock-cold-start-initial-conditions.md)
@@ -263,9 +267,12 @@ Preliminary jitter figures must carry their method and provisional status.
 ## 2. The phase-detector fork: the operator's choice
 
 **Stage 1 — provisional recommendation from V0–V3.** Option A starts with
-the multi-bit TDC as a placeholder. Apply 0002 §6 rule 3 to the pre-layout
-comparison at the 200 MHz Target. Record the reference frequency and
-integer N for each result (10 MHz/20, 25 MHz/8 and 50 MHz/4 are examples).
+the multi-bit TDC as a placeholder. At the 200 MHz Target, report the
+0002 §6 rule 3 result (≤60 ps LSB and ≤2 mW whole-block power over C27)
+separately from compatibility with the proposed row 6a and 6b limits below.
+Both must pass to recommend the TDC for the proposed spec. Group B remains
+Proposed. Record the reference frequency and integer N for each result
+(10 MHz/20, 25 MHz/8 and 50 MHz/4 are examples).
 A tier-wide comparison must test or conservatively bound reference-dependent
 activity, power and jitter across every claimed pair.
 
@@ -279,16 +286,23 @@ Use the resulting documented grids for both stages.
    required period and its basis in row 2 or O3. For a full line, use the
    V1 segment data to bound the usable span from below at
    each C27+skew corner, including end effects and loading. Choose one tap
-   count that covers the required span at every corner. For example, at a
-   uniform 35 ps per usable tap, 170 taps cover 5.95 ns. One 150 MHz period
-   requires at least 191 such taps before allowances. For a hybrid, fix
+   count that covers the required span at every corner. For example, if
+   usable taps were 35 ps at typical and 26.6 ps at the fastest point,
+   one 150 MHz period would need 191 and 251 taps respectively before
+   allowances. Use the faster corner's count, plus allowances, for area
+   and power at every point in that example.
+   Use V1's minimum usable delay for the actual sizing. For a hybrid, fix
    the counter width, coarse interval and fine-line length, and bound
    continuous coverage across coarse/fine rollover at every corner.
    Use V1 to estimate row 6a's mean tap delay for that candidate. Check
    ≤40 ps at TT/1.80 V/25 °C and ≤60 ps at every C27+skew corner. A
-   demonstrated miss of either limit fails the screen. If V1 cannot bound
-   the delay with the DCO running, mark that limit inconclusive and carry
-   it to the separately authorized stage 2 running-DCO test.
+   demonstrated miss of either limit fails the row 6a screen. Report the
+   measured worst-to-typical delay ratio. For a ratio of 1.8, for example,
+   meeting 60 ps would require a typical delay of at most 60/1.8 ps.
+   Use the candidate's extracted segment at its actual load for this check.
+   Any change to row 6a or 0001 decision 3 requires an operator amendment.
+   If V1 cannot bound the delay with the DCO running, mark that limit
+   inconclusive and carry it to the separately authorized stage 2 test.
    Require extrapolated whole-block power ≤2 mW at every C27 corner. Include
    leakage and switching of all installed taps, capture and readout, any
    coarse counter, the running DCO and digital logic at their respective
@@ -372,12 +386,17 @@ Sweep across both aperture endpoints. Suppression is allowed only inside
 the derived interval.
 
 For a TDC, verify the extracted mean tap delay with the DCO running
-(≤40 ps typical and ≤60 ps over C27+skew, row 6a)
-and the full or hybrid detector’s linear span of at least one DCO period at
-the slowest corner. For row 6b, declare the intended signed code map across
-the claimed span and the phase-sweep resolution. At each C27+skew corner
-with nominal local devices, sweep the extracted detector and record the
-transition offsets and bin widths. Require a positive, resolved interval
+(≤40 ps typical and ≤60 ps over C27+skew, row 6a). For row 6b, use the
+same slowest-DCO period in ps established in stage 1 as the minimum at
+**every C27+skew corner**. Declare the signed code map and phase-sweep
+resolution. At each corner with nominal local devices, sweep the extracted
+candidate and record the endpoints of its usable linear range, transition
+offsets and bin widths in ps. Compare the continuous span between the
+endpoints with the required period, including continuity through every
+coarse/fine rollover of a hybrid. Exclude saturated tails and count
+overlapping intervals only once. A measured shortfall fails even with
+uniform bins. If the sweep resolution leaves the comparison uncertain,
+record it as inconclusive. Require a positive, resolved interval
 outside the capture apertures for every intended interior code, in monotonic
 order through any coarse/fine rollover. A confirmed missing or out-of-order
 code fails. If the sweep cannot resolve a bin's width, record it as
@@ -406,30 +425,52 @@ recovery sequence, the controller receives for an offset beyond each end,
 and how the candidate counts, saturates or recovers there. Keep row 6b's
 minimum span. Grade phase recovery and frequency acquisition separately.
 
-- **Phase recovery.** Start with matched frequencies (`fDCO/N = fref`).
-  Record the initial PI integrator, DCO code and divider state. From that
-  state run two signed offsets, one beyond each end of the fine range.
-  Declare the offsets, initial edge pairs, recovery deadline and phase
-  bound before the runs. Check the expected sign or recovery sequence at
-  the PI input, trace the code change through its declared latency and use
-  the measured local DCO gain to check the frequency response. Lagging
-  feedback needs a speed-up and leading feedback a slow-down. Track unwrapped
-  phase from the initial pairing. Require zero slips through recovery, entry
-  into the bound by the deadline and sustained, slip-free lock over the
-  declared observation window.
-- **Frequency acquisition.** At fixed `fref` and N, declare the claimed
-  capture range in terms of signed detuning (`fDCO/N − fref`). Use the
-  measured DCO tuning curve to choose the furthest in-range starting code
-  below target and the furthest above. Both initial frequency errors must
-  lie outside the capture tolerance.
-  Before either run, record each starting code, detuning, initial phase,
-  divider and PI state. Declare the capture predicate, deadline, phase
-  bound, frequency tolerance and post-capture observation interval.
-  Trace unwrapped phase continuously. Report capture time and pre-lock
-  slip count for each start. Each run must capture by the deadline, then
-  sustain the claimed frequency ratio within tolerance, bounded phase about
-  its captured edge pairing and zero additional slips throughout the
-  observation interval. Retain each run's cumulative slip count.
+**TDC phase recovery.** Start with matched frequencies (`fDCO/N = fref`).
+Record the initial PI integrator, DCO code and divider state. From that
+state run two signed offsets, one beyond each end of the fine range.
+Declare the offsets, initial edge pairs, recovery deadline and phase
+bound before the runs. Check the expected sign or recovery sequence at
+the PI input, trace the code change through its declared latency and use
+the measured local DCO gain to check the frequency response. Lagging
+feedback needs a speed-up and leading feedback a slow-down. Track unwrapped
+phase from the initial pairing. Require zero slips through recovery, entry
+into the bound by the deadline and sustained, slip-free lock over the
+declared observation window.
+
+**Frequency acquisition for either detector (B1 and B2).** At fixed
+`fref` and N, declare the detuning interval (`fDCO/N − fref`). Use the
+measured DCO tuning curve to select the furthest in-range start on each
+side of target. For each run record the signed detuning measured from
+clock edges, initial edge phase and pairing, divider state, PI code and
+integrator, and dither state. Declare the capture predicate, deadline,
+frequency tolerance, phase bound and post-capture observation interval
+before the run. Both starts must lie outside the frequency tolerance,
+accounting for dither.
+
+Start from a PI state that holds the detuned tuning word on accepted
+zero-error samples. Trace the active detector's accepted errors through
+the PI and DCO codes. Use the measured tuning curve and output edges to
+verify that those corrections drive the divided frequency into tolerance.
+Track unwrapped phase from the initial pairing. For bang-bang, include
+starting phases that exercise early/late decisions across a phase wrap
+during pull-in from each direction. Record capture time and pre-lock slip
+count for each start. Each run must capture by the deadline and sustain the
+frequency ratio and bounded phase about its captured edge pairing with
+zero further slips throughout the observation interval.
+
+Replay each start with the same initial state, reference, noise seed and
+accepted-update timing. At the PI input substitute numerical zero for
+every accepted error, including for bang-bang. Check that the tuning word
+holds and the replay misses the same edge-based capture criterion by the
+deadline. If the replay captures, that start gives no evidence of
+detector-driven pull-in.
+
+Report capture only for the tested combinations of detuning, starting
+code and initial edge phase at each operating point. A continuous range
+claim also needs tests or a conservative bound covering interior DCO gain
+extrema, both sides of coarse carries (including flat or reversed steps),
+and initial edge phases across a divided-feedback period. Identify which
+codes and phases each bound covers. Leave uncovered starts unverified.
 
 [Controller connections](../../rtl/adpll_top.v)
 
@@ -459,7 +500,9 @@ the batch fleet) and zero transient-noise campaigns.
   chooses the detector in a later decision record at stage 2.
 - **B1 — choose the multi-bit TDC now.** An amendment would put group A,
   rows 6, 6a, 6b and 8a, and 0001 decision 3 forward for approval with the
-  stage 2 evidence above. Row 6b requires a resolved positive width for
+  stage 2 evidence above, including detector-driven acquisition from both
+  signs of detuning. Row 6b requires the full stage 1 span in ps at every
+  C27+skew corner as well as a resolved positive width for
   every intended interior code in order through any hybrid rollover, and
   DNL ≤1 LSB, with nominal local devices at each C27+skew corner. An
   inconclusive bin prevents acceptance. Random tap mismatch and yield remain
@@ -470,7 +513,8 @@ the batch fleet) and zero transient-noise campaigns.
   10 stay held for joint approval under §1 D. Groups C through F stay
   **Proposed**, including bandwidth, output tiers, power and jitter.
 - **B2 — choose the bang-bang detector now.** A new decision record must
-  supply the stage 2 evidence and replacement values. Per 0002 §3 it
+  supply the stage 2 evidence, including detector-driven acquisition from
+  both signs of detuning, and replacement values. Per 0002 §3 it
   would rewrite row 6 and decision 3, retire TDC rows 6a/6b and O2, replace
   row 8a’s 9-bit phase error and re-examine the 2-bit dither in decision 2.
   The replacement for row 9’s lock-in-TDC-LSBs predicate would come back
@@ -525,10 +569,11 @@ here needs a new decision record (0001, Consequences).
    and controller, a candidate placement and route using #29’s constraints,
    the placement checks, O7 extraction, and closed-loop benches for locked
    200 MHz output jitter and whole-block supply power. For either candidate,
-   include the reference-frequency step, the settled phase disturbance and
-   the frozen-PI control (§2). For a TDC candidate, include extracted
-   resolution with the DCO running, range, interior code widths and order,
-   systematic DNL, both phase-recovery and frequency-acquisition tests,
+   include two-sided frequency acquisition with its zero-error replays,
+   the reference-frequency step, the settled phase disturbance and the
+   frozen-PI control (§2). For a TDC candidate, include extracted
+   resolution with the DCO running, usable span in ps at every C27+skew
+   corner, interior code widths and order, systematic DNL, phase recovery
    and the capture-boundary test at the controller (§2).
    For a bang-bang candidate, include the extracted coincidence sweep (§2).
    Record that scope as exploratory work against a named design revision.
@@ -570,18 +615,23 @@ here needs a new decision record (0001, Consequences).
   fails. Verify the ratio and bounded, slip-free phase over the measurement.
 - Check both detectors' offset sweeps against the independently derived
   aperture and controller setup/hold at each corner. For row 6b and B1,
-  check that every intended interior code has a resolved positive interval
+  compare each corner's measured continuous span in ps against the one
+  slowest-DCO period from stage 1, including hybrid rollover. Check that
+  every intended interior code has a resolved positive interval
   in monotonic order through any hybrid rollover, and check DNL ≤1 LSB
   with nominal local devices at every C27+skew corner. A missing code
   fails. A sub-resolution width leaves the result inconclusive.
 - Check the TDC phase-only runs for matched initial frequencies, the signed
   starts beyond both fine limits, the PI state and the paired edges. Verify
   the correction against measured DCO gain and slip-free recovery by the
-  deadline. For frequency acquisition, verify starting codes above and below
-  target on the measured tuning curve, both within the claimed capture range.
-  For each start check detuning, capture time against the deadline and the
-  pre-lock slip count. Require the claimed frequency ratio, bounded phase
-  and zero further slips throughout each post-capture window.
+  deadline.
+- For both B1 and B2, check starts above and below target, each outside
+  frequency tolerance. Trace accepted corrections through the tuning curve
+  to measured capture. Verify that each matched zero-error replay holds
+  its starting code and misses capture. Check each active run's deadline,
+  pre-lock slips and sustained, slip-free frequency and phase window.
+  Limit the conclusion to the tested starts unless gain extrema, coarse
+  carries and initial edge phases across the claimed range are covered.
 
 ### Reproduce the row 4 reference stimulus
 
