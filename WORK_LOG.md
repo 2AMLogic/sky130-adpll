@@ -4,6 +4,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-03
+
+- **PR #200**: chore(loom): resync installed Loom to v0.20.69
+
 ### 2026-12-02
 
 - **PR #196**: fix(lint): fail closed on missing or empty rtl/ in lint-rtl.sh
