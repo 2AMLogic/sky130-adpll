@@ -140,7 +140,8 @@ the effect of 2-bit dither against row 3’s 0.1% maximum mean step. Report
 the minimum signed frequency step across each coarse carry, including the
 fractional codes where dither clips at fine code 63. Give V3 the measured
 local gain and usable monotonic code range along with the worst step and DNL.
-If the transfer is unknown, flag the missing V3 input. The topology decision
+Flag missing transfer data. V3 also needs the timing of output edges when
+the tuning banks switch (§2, stage 1). The topology decision
 must reconcile 0001’s tap mux and `ebufn` proposal with the fixed ring and
 inverting banks.
 
@@ -308,24 +309,26 @@ operator decision revising the rail and affected grids. If any required
 point still lacks support, record it, retain the placeholder and pause V1.
 Use the resulting documented grids for both stages.
 
-1. Size one TDC candidate to cover row 6b's slowest DCO period. State the
-   required period and its basis in row 2 or O3. For a full line, use the
-   V1 segment data to bound the usable span from below at
-   each C27+skew corner, including end effects and loading. Choose one tap
-   count that covers the required span at every corner. For example, if
+1. Use the same V1 grid to assess the full delay line and the hybrid
+   (a short fine line with a coarse counter, V2). Size each to cover
+   row 6b's slowest DCO period. State the required period in ps and its
+   basis in row 2 or O3. For the full line, use the V1 segment data to bound
+   the usable span from below at each C27+skew corner, including end effects
+   and loading. Choose one tap count that covers the required span at every
+   corner. For example, if
    usable taps were 35 ps at typical and 26.6 ps at the fastest point,
    one 150 MHz period would need 191 and 251 taps respectively before
    allowances. Use the faster corner's count, plus allowances, for area
    and power at every point in that example.
-   Use V1's minimum usable delay for the actual sizing. For a hybrid, fix
+   Use V1's minimum usable delay for the actual sizing. For the hybrid, fix
    the counter width, coarse interval and fine-line length, and bound
    continuous coverage across coarse/fine rollover at every corner.
-   Use V1 to estimate row 6a's mean tap delay for that candidate. Check
+   For each implementation, use V1 to estimate row 6a's mean tap delay. Check
    ≤40 ps at TT/1.80 V/25 °C and ≤60 ps at every C27+skew corner. A
    demonstrated miss of either limit fails the row 6a screen. Report the
    measured worst-to-typical delay ratio. For a ratio of 1.8, for example,
    meeting 60 ps would require a typical delay of at most 60/1.8 ps.
-   Use the candidate's extracted segment at its actual load for this check.
+   Show that the extracted segment data cover each implementation's tap load.
    Any change to row 6a or 0001 decision 3 requires an operator amendment.
    If V1 cannot bound the delay with the DCO running, mark that limit
    inconclusive and carry it to the separately authorized stage 2 test.
@@ -334,34 +337,60 @@ Use the resulting documented grids for both stages.
    coarse counter, the running DCO and digital logic at their respective
    clock rates and loads. Measure or conservatively bound each contribution
    and record the activity assumptions. For O2, report the HD cell area
-   (µm²) of the sized full line or hybrid from its instance counts and cell
+   (µm²) of each sized implementation from its instance counts and cell
    footprints. Include all installed taps, capture flops, encoder/readout
    and any coarse counter. Report placement and routing allowance separately.
-   O2 has no numeric area limit. If span, both delay limits and power pass,
-   recommend the TDC provisionally, even with O5 open. Carry ring-noise
-   calibration into stage 2.
-2. If the TDC fails that test, propose bang-bang for operator consideration
-   if V3 predicts period jitter with ≥20% margin to row 11 (≤40 ps RMS at
-   200 MHz), using measured DCO LSB and applicable ring-noise inputs and
-   including limit-cycle jitter. Specify the signed early/late codes and
-   update latency. V3 must reproduce the RTL widths, arithmetic right shifts,
-   integrator update, saturation, output clamp and dither. For example, with
-   codes +1/−1 and a proportional shift of 3 the terms are 0/−1. Compare
-   model and RTL code traces on the same sign sequence before using V3's
-   jitter estimate. Qualify the locked-jitter window using the reference
-   step and phase-restoration test below.
-   The code replay checks only the PI. For stage 2 specify an extracted
-   sweep of signed edge offsets from reference-leading to reference-lagging
-   through coincidence. Outside the per-corner aperture derived in stage 2,
-   require one valid correction with the expected sign on each side. Inside
-   it, observe the consuming clock edge and require one stable legal update, or an
-   explicitly suppressed sample that holds the PI code, integrator and
-   lock count. Reject an unstable valid output and a duplicate update.
-3. If evidence rules out both candidates, ask the operator whether to relax a
-   tier. If the available data cannot bound span, power or LSB, or a bound
-   straddles its limit, the TDC test is inconclusive. Likewise a missing
-   V3 input leaves the bang-bang test inconclusive. List the gap and retain
-   the placeholder whenever the comparison cannot reach a recommendation.
+   O2 has no numeric area limit.
+
+   Record span, typical and worst-corner resolution, and whole-block power
+   separately for each implementation. An implementation passes if it meets
+   all four limits and fails if it demonstrably misses any one. Otherwise,
+   mark it inconclusive and name the unresolved limit. If either passes,
+   recommend that implementation provisionally, even with O5 open. Carry
+   ring-noise calibration into stage 2. If neither passes and at least one
+   is inconclusive, retain the TDC placeholder.
+2. Consider bang-bang only if both TDC implementations have a demonstrated
+   failure. A common bound can exclude both if it proves a violation for
+   each. Propose bang-bang to the operator if V3 establishes an upper bound
+   of ≤40 ps RMS on locked period jitter at 200 MHz (≥20% margin to row 11),
+   including limit-cycle jitter and applicable ring noise. V3 must reproduce
+   the RTL widths, arithmetic right shifts, integrator update, saturation, output clamp
+   and dither. For example, codes +1/−1 with a proportional shift of 3
+   give terms of 0/−1. Specify the signed early/late codes and compare the
+   model and RTL traces using the same codes and valid enables to check the PI.
+
+   Use O3's measured gain and fine steps for steady codes. For each bank
+   transition V3 reaches, measure or conservatively bound the displacement
+   of affected output edges relative to the steady-code prediction, over
+   the ring phases at which the banks can switch. Include fine-bank dither
+   toggles in both directions and any coarse carries the loop crosses.
+   Propagate the edge timing into successive output periods. Mean
+   frequencies alone leave this displacement unknown.
+
+   At each corner, state the range of edge offsets at which a sample may
+   resolve early, resolve late or be suppressed, and the possible update
+   latencies at the PI. Justify these ranges from available timing data or
+   use conservative bounds. Bound jitter over the resulting closed-loop
+   sequences jointly with the DCO edge displacements. Each accepted update
+   can change the next edge offset and detector decision.
+   A suppressed sample holds the PI code, integrator and lock count while
+   the dither accumulator continues to clock. Qualify the locked windows
+   with the reference step and phase-restoration test below. Report the
+   upper RMS bound over the admissible cases for each claimed pair and
+   corner. If timing or capture uncertainty can take a passing estimate
+   above 40 ps, mark V3 inconclusive and retain the placeholder. Do the
+   same when a required input or bound is unavailable within the V0–V3 cap.
+
+   For stage 2 specify an extracted sweep of signed edge offsets through
+   coincidence, from reference-leading to reference-lagging. Outside the
+   per-corner aperture derived in stage 2, require one valid correction
+   with the expected sign on each side. Inside it, observe the consuming
+   clock edge and require one stable legal update, or an explicitly
+   suppressed sample that holds the PI code, integrator and lock count.
+   Reject an unstable valid output and a duplicate update.
+3. Ask the operator whether to relax a tier only if the evidence rules out
+   both TDC implementations and demonstrates that bang-bang misses its
+   jitter margin.
 
 **Stage 2 — binding selection by the operator.** Bring a separate decision
 to the operator with post-layout evidence for both row 11 jitter (≤50 ps RMS)
@@ -520,8 +549,8 @@ results. Any V4 campaign needs its own estimate and approval.
 |---|---|
 | V0 | Map executing PDK corner files and simulator provenance under O1. Resolve high-rail coverage or obtain the operator’s revised grid before V1 (§1 E). |
 | V1 | Build an exploratory cell-level SPICE bench with one extracted HD delay tap and a 16-tap segment. Measure delay, dynamic and leakage power, and LSB spread on supported C27+skew points in one grid. Screen both row 6a limits and record the DCO switching condition. For a sized full line, extrapolate span and power and report its O2 area as in stage 1. Confirm row 6a with the DCO running in stage 2. |
-| V2 | Use V1 and the stated activity bounds to estimate the fixed hybrid's span across rollover and its power. Report its O2 area on the same basis as the full line. |
-| V3 | Behavioural loop model, bang-bang vs TDC, parameterised with V1 and O3 |
+| V2 | Use the same V1 grid at the hybrid's tap load to check both row 6a limits and span across rollover. Estimate whole-block power with the hybrid's activity bounds and report O2 area on the same basis as the full line. |
+| V3 | Compare bang-bang and TDC in the behavioural loop model using V1 and O3. Apply the stage 1 bounds on DCO edge displacement and detector outcomes and latency to the bang-bang jitter screen. |
 | V4 | Excluded: ngspice transient-noise confirmation needs its own estimate and approval |
 
 Cap: V0–V3 only — at most one corner grid of V1 (`klt sim` corners request on
@@ -641,11 +670,19 @@ here needs a new decision record (0001, Consequences).
   compare the single-rail wiring requirement and test voltages with the
   actual load, voltage and temperature in the inverter smoke deck and request.
 - Trace the option A sequence from 0002 §6–7 through §§2 and 5. V0 clears
-  the grid before the single V1 sweep. In the stage 1 estimate, match the
-  tap count (and hybrid counter, if used) in the span calculation to the
-  hardware priced at each corner and reference rate. Check both row 6a
-  limits and the O2 cell-area breakdown for the sized candidate. Stage 2
-  needs separate operator authorization for candidate tests.
+  the grid before the single V1 sweep. For each of the full line and the
+  hybrid, match the hardware used for span (including hybrid rollover) to
+  the tap load, both row 6a limits, whole-block power and O2 area. Check
+  the required corners and reference rates. A passing implementation keeps
+  the TDC viable. A failed full line with an unresolved hybrid retains the
+  placeholder, as does the converse. Only demonstrated failure of both
+  opens the bang-bang branch.
+- For V3, trace the dither and coarse/fine transitions to bounds on output
+  edge timing at the phases reached. Check the closed-loop jitter bound
+  across admissible early, late and suppressed samples and update latencies.
+  Verify that an unresolved bound crossing 40 ps RMS at 200 MHz leaves the
+  comparison inconclusive. Stage 2 candidate tests need separate operator
+  authorization.
 - For either detector, trace the §2 reference step through accepted corrections,
   PI code and measured mean DCO frequency at fixed N. For each stage 2 jitter
   and power window and each V3 locked-jitter window, check that the active
