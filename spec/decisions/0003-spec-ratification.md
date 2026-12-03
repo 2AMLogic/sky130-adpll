@@ -286,6 +286,13 @@ Use the resulting documented grids for both stages.
    codes +1/−1 and a proportional shift of 3 the terms are 0/−1. Compare
    model and RTL code traces on the same sign sequence before using V3's
    jitter estimate.
+   The code replay checks only the PI. For stage 2 specify an extracted
+   sweep of signed edge offsets from reference-leading to reference-lagging
+   through coincidence. Outside the sampling aperture check the correction
+   sign on each side, which catches reversed polarity. Inside it, observe
+   the consuming clock edge and require one stable legal update, or an
+   explicitly suppressed sample that holds the PI code, integrator and
+   lock count. Reject an unstable valid output and a duplicate update.
 3. If evidence rules out both candidates, ask the operator whether to relax a
    tier. If the available data cannot bound span, power or LSB, or a bound
    straddles its limit, the TDC test is inconclusive. Likewise a missing
@@ -324,6 +331,18 @@ with the correct signed encoding, or suppress the sample with a stable
 the PI code, integrator and lock qualification count must hold. Fail on
 an accepted nonadjacent code, an unresolved valid signal or a duplicate
 update. Report invalid gaps alongside the independent lock measurement.
+
+Specify acquisition outside the line's fine range. With a 200 MHz DCO
+(5 ns period) and `N=8`, successive divided-feedback rising edges are
+40 ns apart (measured in the RTL divider), so a reference-to-feedback
+offset can lie beyond either end of a line that passes row 6b. State which
+edge launches and which captures, and which signed `pd_err` code, or
+recovery sequence, the controller receives for an offset beyond each end,
+and how the candidate counts, saturates or recovers there. Keep row 6b's
+minimum span. Start the candidate test from initial offsets on both
+sides outside the fine range, in extracted form, and require each
+correction to drive the phase toward lock (the opposite sign fails) and
+to reach lock without a cycle slip, before binding the choice.
 [Controller connections](../../rtl/adpll_top.v)
 
 The operator can separately authorize the candidate layout and tests in §5
@@ -336,7 +355,7 @@ those results. Any V4 campaign needs its own estimate and approval.
 |---|---|
 | V0 | Map executing PDK corner files and simulator provenance under O1. Resolve high-rail coverage or obtain the operator’s revised grid before V1 (§1 E). |
 | V1 | Build an exploratory cell-level SPICE bench with one extracted HD delay tap and a 16-tap segment. Measure delay, dynamic and leakage power, and LSB spread on supported C27+skew points in one grid. Extrapolate to O2 and record the DCO switching condition. Row 6a awaits the running-DCO test in stage 2. |
-| V2 | Estimate the fixed hybrid's span across rollover and its counter, fine-line and readout power from V1 and stated activity bounds. |
+| V2 | Estimate the fixed hybrid's span across rollover and its counter, fine-line and readout power and area from V1 and stated activity bounds. Carry over decision 0002's area estimate for the same hardware, so O2 gets both parts. |
 | V3 | Behavioural loop model, bang-bang vs TDC, parameterised with V1 and O3 |
 | V4 | Excluded: ngspice transient-noise confirmation needs its own estimate and approval |
 
@@ -413,8 +432,10 @@ here needs a new decision record (0001, Consequences).
    and controller, a candidate placement and route using #29’s constraints,
    the placement checks, O7 extraction, and closed-loop benches for locked
    200 MHz output jitter and whole-block supply power. For a TDC candidate,
-   include extracted resolution with the DCO running, range, DNL and the
-   capture-boundary test at the controller (§2).
+   include extracted resolution with the DCO running, range, DNL, the
+   out-of-range acquisition test and the capture-boundary test at the
+   controller (§2). For a bang-bang candidate, include the extracted
+   coincidence sweep (§2).
    Record that scope as exploratory work against a named design revision.
    The operator reviews the results before choosing a detector.
 3. **After binding selection.** The production layout in #29 needs the
