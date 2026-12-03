@@ -51,6 +51,8 @@ Option A puts group A forward as written and authorizes the bounded plan in
 
 For row 4 the testbench supplies a 10–50 MHz reference at the on-chip
 boundary, typically 25 MHz, at 50% duty and ≤1 ps RMS source jitter.
+For example, a host SoC could supply 25 MHz with N = 8 or 50 MHz with
+N = 4 for the proposed 200 MHz output.
 Section 6 checks the ideal stimulus at `ref_clk`. Duty-cycle tolerance and
 the jitter a locked loop can tolerate from a real source are open. A source
 compatibility claim needs a duty range, a jitter statistic and observation
@@ -285,7 +287,8 @@ Use the resulting documented grids for both stages.
    integrator update, saturation, output clamp and dither. For example, with
    codes +1/−1 and a proportional shift of 3 the terms are 0/−1. Compare
    model and RTL code traces on the same sign sequence before using V3's
-   jitter estimate.
+   jitter estimate. Qualify the locked-jitter window using the reference
+   step in §2 stage 2.
    The code replay checks only the PI. For stage 2 specify an extracted
    sweep of signed edge offsets from reference-leading to reference-lagging
    through coincidence. Outside the sampling aperture check the correction
@@ -304,15 +307,27 @@ to the operator with post-layout evidence for both row 11 jitter (≤50 ps RMS)
 and row 13 whole-block power (≤2 mW) at the locked 200 MHz output over C27.
 Resolve the grading grid under O1 and substantiate jitter under §1 F,
 including ring noise for either detector and the ≥20% margin for bang-bang.
-For either detector, verify lock independently of the RTL `lock` flag.
-Before the run, specify the allowable phase excursion and observation
-window. Pair reference edges with divided-feedback edges by cycle count
-and track their unwrapped time difference through settling and the entire
-jitter and power measurement window. Require bounded phase error, the
-claimed frequency ratio and zero cycle slips throughout the measurement.
-Reject a window that fails, even if every sample passes the RTL magnitude
-test (as signed ±1 bang-bang samples would). Use the same check on V3
-windows used to predict locked jitter. Rows 9 and 10 await §1 D.
+For either detector, qualify each stage 2 jitter and power window and each
+V3 locked-jitter window with a reference-frequency step. Start the loop
+settled at a nearby reference frequency. With N fixed, change only the
+reference frequency in one small, phase-continuous step and hold it at the
+claimed measurement point. Keep both references within row 4 and both DCO
+frequencies within the characterized tuning range. Before the run, declare
+the two reference frequencies, settling allowance, phase-error bound,
+frequency tolerance and observation window. Choose a step and measurement
+resolution that distinguish the two expected mean DCO frequencies within
+that tolerance.
+
+Trace the detector corrections accepted by the PI after the step and the
+resulting tuning-code response. Measure mean DCO frequency from output edges
+before the step and after settling. Require it to move from N times the old
+reference frequency to N times the new one within the declared tolerance.
+Pair reference and divided-feedback edges by cycle count and track their
+unwrapped time difference through the step, settling and the entire measurement.
+Use the measurement window only if the loop responded to accepted
+corrections and holds bounded phase error, the claimed ratio and zero cycle
+slips throughout that window. An asserted RTL `lock` flag with a free-running
+DCO fails this test. Rows 9 and 10 await §1 D.
 
 For a TDC, verify the extracted mean tap delay with the DCO running
 (≤40 ps typical and ≤60 ps over C27+skew, row 6a)
@@ -339,10 +354,21 @@ offset can lie beyond either end of a line that passes row 6b. State which
 edge launches and which captures, and which signed `pd_err` code, or
 recovery sequence, the controller receives for an offset beyond each end,
 and how the candidate counts, saturates or recovers there. Keep row 6b's
-minimum span. Start the candidate test from initial offsets on both
-sides outside the fine range, in extracted form, and require each
-correction to drive the phase toward lock (the opposite sign fails) and
-to reach lock without a cycle slip, before binding the choice.
+minimum span. Start the extracted candidate once beyond each end of the fine
+range. For each start, use the declared edge convention to predict the
+detector sign or recovery sequence and check it at the PI input. Trace the
+resulting code change through the declared latency. Compare the observed
+frequency response with the direction predicted by the code change and the
+measured local DCO gain (frequency change per code). At matched initial
+frequencies, lagging feedback calls for a speed-up and leading feedback for
+a slow-down. During pull-in, a speed-up can reduce a frequency deficit
+while the next edge still falls later relative to the reference.
+
+Before each run, declare the acquisition interval and phase bound. Track
+unwrapped phase and count cycle slips from the initial edge pairing. Require
+the loop to recover into the phase bound by the end of the interval without
+a slip during acquisition, then sustain lock over the observation window
+defined above.
 [Controller connections](../../rtl/adpll_top.v)
 
 The operator can separately authorize the candidate layout and tests in §5
@@ -355,7 +381,7 @@ those results. Any V4 campaign needs its own estimate and approval.
 |---|---|
 | V0 | Map executing PDK corner files and simulator provenance under O1. Resolve high-rail coverage or obtain the operator’s revised grid before V1 (§1 E). |
 | V1 | Build an exploratory cell-level SPICE bench with one extracted HD delay tap and a 16-tap segment. Measure delay, dynamic and leakage power, and LSB spread on supported C27+skew points in one grid. Extrapolate to O2 and record the DCO switching condition. Row 6a awaits the running-DCO test in stage 2. |
-| V2 | Estimate the fixed hybrid's span across rollover and its counter, fine-line and readout power and area from V1 and stated activity bounds. Carry over decision 0002's area estimate for the same hardware, so O2 gets both parts. |
+| V2 | Estimate the fixed hybrid's span across rollover and its counter, fine-line and readout power and area from V1 and stated activity bounds. |
 | V3 | Behavioural loop model, bang-bang vs TDC, parameterised with V1 and O3 |
 | V4 | Excluded: ngspice transient-noise confirmation needs its own estimate and approval |
 
@@ -431,9 +457,10 @@ here needs a new decision record (0001, Consequences).
    stage 2 evidence. It can cover integration of that detector with the DCO
    and controller, a candidate placement and route using #29’s constraints,
    the placement checks, O7 extraction, and closed-loop benches for locked
-   200 MHz output jitter and whole-block supply power. For a TDC candidate,
-   include extracted resolution with the DCO running, range, DNL, the
-   out-of-range acquisition test and the capture-boundary test at the
+   200 MHz output jitter and whole-block supply power. For either candidate,
+   include the reference step into the claimed operating point (§2). For a
+   TDC candidate, include extracted resolution with the DCO running, range,
+   DNL, the out-of-range acquisition test and the capture-boundary test at the
    controller (§2). For a bang-bang candidate, include the extracted
    coincidence sweep (§2).
    Record that scope as exploratory work against a named design revision.
@@ -465,9 +492,15 @@ here needs a new decision record (0001, Consequences).
   the grid before the single V1 sweep. In the stage 1 estimate, match the
   tap count (and hybrid counter, if used) in the span calculation to the
   hardware priced at each corner and reference rate. Stage 2 needs separate
-  operator authorization for candidate tests. Check the boundary captures
-  against the code map and correlate each jitter and power window with its
-  independent phase trace.
+  operator authorization for candidate tests.
+- For either detector, trace the §2 reference step through accepted corrections,
+  PI code and measured mean DCO frequency at fixed N. For each stage 2 jitter
+  and power window and each V3 locked-jitter window, verify the new ratio and
+  bounded, slip-free phase over the entire measurement.
+- For a TDC, check boundary captures against the code map. For starts beyond
+  each end of the fine range, check detector sign and frequency response
+  against the measured local gain. Check phase recovery by the declared
+  acquisition deadline and count slips over the whole acquisition trace.
 
 ### Reproduce the row 4 reference stimulus
 
