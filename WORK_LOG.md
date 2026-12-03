@@ -2,9 +2,36 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide role (newest first).
 
+## Entries
+
+### 2026-12-03
+
+- **PR #200**: chore(loom): resync installed Loom to v0.20.69
+
+### 2026-12-02
+
+- **PR #196**: fix(lint): fail closed on missing or empty rtl/ in lint-rtl.sh
+- **Issue #169** (closed): Remove obsolete empty-rtl/ vacuous pass in scripts/lint-rtl.sh
+- **Issue #162** (closed): Compile each DUT once for the smoke tests and negative control
+- **PR #193**: test(verification): reuse committed gate record in wrapper tests
+- **Issue #192** (closed): Reuse the committed gate record in the PDK-root wrapper tests
+- **PR #187**: chore(package): remove dangling worktree:return npm script
+- **Issue #186** (closed): Remove dangling worktree:return script from package.json
+
+### 2026-12-01
+
+- **PR #183**: chore(gitignore): drop shadowed .loom/account-ranking.codex stopgap
+- **Issue #182** (closed): Remove superseded account-ranking.codex stopgap in .gitignore
+- **PR #172**: chore(loom): resync installed Loom to v0.20.59
+- **Issue #156** (closed): Installed Loom scripts exit 126 on this worker: config-resolver jq "Argument list too long"
+
 ### 2026-11-30
 
+- **PR #177**: fix(signoff): declare the block manifest mixed-signal with a partition boundary
+- **Issue #178** (closed): Issue #174's condition still holds at main: judge.md references two sibling role files the resync never installed
+- **Issue #175** (closed): Block manifests declare kind: "digital" for a mixed-signal block
 - **PR #170**: chore: resync installed Loom surfaces
+- **Issue #174** (closed): Installed Loom surfaces are 10 patch releases behind (0.20.51 vs 0.20.61), so sibling role files referenced by dispatched prompts are absent
 
 ### 2026-11-27
 

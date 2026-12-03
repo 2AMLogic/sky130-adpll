@@ -6,10 +6,20 @@ The committed record is the verdict of record; it is graded, not hand-read.
 
 ## Files
 
-- `sky130-adpll.json`: block manifest (`block: sky130-adpll`, `kind: digital`).
-  It cites items 1, 9 and 10; every other item stays uncited until its evidence lands.
+- `sky130-adpll.json`: block manifest (`block: sky130-adpll`, `kind: mixed-signal`
+  with a `partition_boundary`: analog = the DCO and TDC cells, graded by SPICE
+  over PVT; digital = the synthesizable loop under `rtl/`). A `digital` kind
+  would satisfy the Digital column only and never ask for the analog-column
+  evidence (PVT corner SPICE, post-layout `pex`) the DCO and TDC are graded by,
+  so the manifest declares the block as `CLAUDE.md` classifies it. The boundary
+  text is reported, not graded. It cites item 1 under `1.digital` (the digital
+  partition only) and items 9 and 10 under their bare keys, which apply to both
+  partitions' rows; every other item stays uncited
+  until its evidence lands.
 - `sky130-adpll.signoff.json`: tool-produced verdict of record (`--format json`).
-  All items except 1, 9 and 10 are unmet. CI gates drift, not tier.
+  Each T1 item renders once per partition (22 rows). Items 9 and 10 are met in both
+  partitions, item 1 only in the digital partition (5/22 met); every other item
+  is unmet in both partitions. CI gates drift, not tier.
 - `item1.inventory.json`: item 1 (design sources) attestation inventory. It lists
   the RTL under `rtl/`, `design/dco.v` (structural, cells only), the
   `flow/adpll/synthesize.json` request, and the synthesized netlist
@@ -21,7 +31,11 @@ The committed record is the verdict of record; it is graded, not hand-read.
   and carries the committed outcome; re-run it locally when you regenerate. It
   attests design sources and a pre-layout synthesized netlist only. It does not
   claim DCO frequency, tuning, timing or any post-layout behaviour, and the phase
-  detector is not inventoried (its choice waits on decision 0002).
+  detector is not inventoried (its choice waits on decision 0002). It is cited
+  only for the digital partition (`1.digital`): `design/dco.v` is inventoried as a
+  source, but the only derived netlist is the synthesized digital `adpll_top`, so
+  the analog partition's item 1 stays unmet until a DCO/TDC netlist derived from
+  its sources exists (the TDC has no netlist yet).
 - `item9.inventory.json`: item 9 (testbenches shipped) attestation inventory. It
   lists the five RTL cocotb suites, the runner/checker and `sim/pdk-smoke/`, the
   cold-start command, and the PDK revision and tool versions. DCO and TDC benches

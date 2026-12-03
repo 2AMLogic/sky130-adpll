@@ -43,7 +43,7 @@ uploads them as the `verification-result` artifact.
 | `requirements.txt` | pinned Python deps |
 | `test_<block>.py` | per-block cocotb tests (loop filter, divider, lock detect, DCO code, top) |
 | `gate-level/` | re-runs `test_top` on the synthesized netlist (`run-gate-level.sh`, sim defines, committed record); pre-layout zero-delay functional, no SDF |
-| `../scripts/lint-rtl.sh` | `verilator --lint-only -Wall` over `rtl/`; prints "vacuous pass" only if `rtl/` is empty |
+| `../scripts/lint-rtl.sh` | `verilator --lint-only -Wall` over `rtl/`; a missing or empty `rtl/` is an error (exit 2) |
 
 ## Negative control
 

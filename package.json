@@ -3,7 +3,6 @@
   "description": "Loom-managed workspace with AI development orchestration",
   "private": true,
   "scripts": {
-    "worktree:return": "./.loom/scripts/worktree-return.sh",
     "lint": "scripts/lint-rtl.sh",
     "test": ".venv/bin/python verification/run_tests.py",
     "check:records": ".venv/bin/python verification/check_records.py && .venv/bin/python verification/check_records.py verification/gate-level/records/result-gate.json",
