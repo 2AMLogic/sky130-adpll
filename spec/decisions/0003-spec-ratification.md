@@ -156,9 +156,14 @@ The proposed frequencies, ratios and power limits stay available for design
 comparisons. The operator can release each tier in a subsequent decision
 record citing its implementation, supported reference/output pairs and
 provisional results. Give the use-case basis for allowing 5 mW at the
-100 MHz Fallback against 2 mW at the 200 MHz Target. State the output
-load and rail alongside each locked-power result so comparisons use
-matched operating points. Each tier’s jitter clause remains subject to §1 F.
+100 MHz Fallback against 2 mW at the 200 MHz Target. Before V1, specify
+the external capacitance at `clk_out` in fF from the intended receiver and
+interconnect, or declare a numerical range if the tier covers several loads.
+Use the same load for every detector in V1/V2 estimates and stage 2
+measurements. For a range, test or bound power across that range. Report
+the external load and rail with each result. Account separately for the
+on-die feedback divider and internal wiring so each load is counted once.
+Each tier’s jitter clause remains subject to §1 F.
 
 ### D. Closed-loop bandwidth and lock timing (held)
 
@@ -332,8 +337,9 @@ Use the resulting documented grids for both stages.
    one 150 MHz period would need 191 and 251 taps respectively before
    allowances. Use the faster corner's count, plus allowances, for area
    and power at every point in that example.
-   Use V1's minimum usable delay for the actual sizing. For the hybrid, fix
-   the counter width, coarse interval and fine-line length, and bound
+   Record whether V1 establishes the minimum usable delay or only a lower
+   bound. Sizing from a lower bound gives a sufficient tap count. For the
+   hybrid, fix the counter width, coarse interval and fine-line length, and bound
    continuous coverage across coarse/fine rollover at every corner.
    For each implementation, use V1 to estimate row 6a's mean tap delay. Check
    ≤40 ps at TT/1.80 V/25 °C and ≤60 ps at every C27+skew corner. A
@@ -347,7 +353,8 @@ Use the resulting documented grids for both stages.
    Require extrapolated whole-block power ≤2 mW at every C27 corner. Include
    leakage and switching of all installed taps, capture and readout, any
    coarse counter, the running DCO and digital logic at their respective
-   clock rates and loads. Measure or conservatively bound each contribution
+   clock rates and loads, including the output driver's supply power at the
+   external load fixed in §1 C. Measure or conservatively bound each contribution
    and record the activity assumptions. For O2, report the HD cell area
    (µm²) of each sized implementation from its instance counts and cell
    footprints. Include all installed taps, capture flops, encoder/readout
@@ -356,16 +363,31 @@ Use the resulting documented grids for both stages.
 
    Record span, typical and worst-corner resolution, and whole-block power
    separately for each implementation. An implementation passes if it meets
-   all four limits and fails if it demonstrably misses any one. Otherwise,
-   mark it inconclusive and name the unresolved limit. If either passes,
+   all four limits and fails if it demonstrably misses any one. For power,
+   an upper bound ≤2 mW passes and a lower bound >2 mW fails. An interval
+   spanning the limit is inconclusive. If none fails and any limit is
+   unresolved, name it and mark the implementation inconclusive. If either passes,
    recommend that implementation provisionally, even with O5 open. Carry
-   ring-noise calibration into stage 2. If neither passes and at least one
-   is inconclusive, retain the TDC placeholder.
-2. Consider bang-bang only if both TDC implementations have a demonstrated
-   failure. A common bound can exclude both if it proves a violation for
-   each. Propose bang-bang to the operator if V3 establishes an upper bound
-   of ≤40 ps RMS on locked period jitter at 200 MHz (≥20% margin to row 11),
-   including limit-cycle jitter and applicable ring noise. V3 must reproduce
+   ring-noise calibration into stage 2. A miss applies to the sizing tested.
+   To exclude the full line or hybrid, show that every permitted sizing
+   of that architecture misses at least one limit. For example, bound the
+   minimum hardware necessary for span and show that even this hardware puts
+   whole-block power above 2 mW. If neither candidate passes and a tap
+   count or coarse/fine split remains unresolved, retain the placeholder.
+2. Consider bang-bang once the full line and hybrid are both excluded.
+   At each claimed 200 MHz clock pair, load and corner, carry forward any
+   power lower bounds that also apply to bang-bang. Justify shared DCO and
+   controller activity at that point and add any known bang-bang contributions
+   without double counting. If the whole-block lower bound exceeds 2 mW
+   anywhere required, report the power miss to the operator and withhold
+   the recommendation regardless of jitter.
+
+   Otherwise, propose bang-bang provisionally if V3 establishes an upper
+   bound of ≤40 ps RMS on locked period jitter at 200 MHz (≥20% margin to
+   row 11), including limit-cycle jitter and applicable ring noise. State
+   the maximum remaining power budget and the contributions still to be
+   bounded. Make the recommendation conditional on stage 2
+   confirming whole-block power at the same load. V3 must reproduce
    the RTL widths, arithmetic right shifts, integrator update, saturation, output clamp
    and dither. For example, codes +1/−1 with a proportional shift of 3
    give terms of 0/−1. Specify the signed early/late codes and compare the
@@ -416,15 +438,38 @@ Use the resulting documented grids for both stages.
    clock edge and require one stable legal update, or an explicitly
    suppressed sample that holds the PI code, integrator and lock count.
    Reject an unstable valid output and a duplicate update.
-3. After both TDC implementations demonstrably fail, apply the final branch
-   of 0002 §6 rule 3 in two steps. First compare bang-bang against the 40 ps
-   selection screen, then against the Target row 11 limit of 50 ps RMS at
-   200 MHz. For demonstrated jitter above 40 ps and at or below 50 ps, keep
-   the tier target and ask the operator to revise the selection margin or
-   request further design work. Propose relaxing row 11 only for a
+3. When both TDC architectures are excluded and bang-bang has no demonstrated
+   power miss, apply the jitter branch of 0002 §6 rule 3 in two steps.
+   First compare bang-bang against the 40 ps selection screen, then against
+   the Target row 11 limit of 50 ps RMS at 200 MHz. For demonstrated jitter
+   above 40 ps and at or below 50 ps, keep the tier target and ask the
+   operator to revise the selection margin or request further design work.
+   Propose relaxing row 11 only for a
    demonstrated miss of 50 ps under the grading method in §1 F. If the
    evidence cannot decide a comparison, report it as inconclusive and retain
    the placeholder pending evidence or an operator decision.
+
+**V3 reset-to-lock comparison (pre-layout).** Run both detector models
+from reset at the same reference and divider ratio (25 MHz and N = 8 for
+the nominal Target). For each paired run, use the same corner, load, O3
+curve, noise seed and initial DCO phase relative to the reference. Apply
+the RTL reset on both clock domains to establish the same PI mid-code,
+zero integrator and dither accumulator, and divider count and phase. Release
+reset at the same point in the clock sequence. Include an initially
+out-of-window case so the comparison exercises acquisition.
+
+Before the runs, set a common physical phase window in ps, divided-frequency
+tolerance and timeout. Start the timer at reset release. Qualify lock at
+the end of the first 64 consecutive reference cycles with one accepted
+result per cycle, one-to-one pairing of reference and divided-feedback rising
+edges without slips, edge separation inside the phase window and measured
+divided frequency within tolerance of the reference.
+A missing update, missing edge or excursion restarts qualification. Report
+elapsed time at the 64th qualifying edge for each detector and starting
+condition, or report a timeout. Give the worst observed result and identify
+untested starts or unresolved model inputs. This behavioural comparison
+precedes the settled tracking test and the separately authorized stage 2
+acquisition tests. Rows 9 and 10 await the joint decision in §1 D.
 
 **Stage 2 — binding selection by the operator.** Bring a separate decision
 to the operator with post-layout evidence for both row 11 jitter (≤50 ps RMS)
@@ -475,9 +520,10 @@ Require a positive accepted count, a longest gap within the limit, the
 claimed frequency ratio, bounded phase and zero slips. An unsupported gap
 limit leaves the window unqualified.
 
-For stage 2 power, integrate the power delivered by the common supply,
-`∫ VDD(t) × IDD(t) dt`, over the undisturbed locked window and divide by
-elapsed time. Cover complete cycles of the combined detector, PI, DCO-bank
+For stage 2 power, apply the §1 C external load or range used in V1/V2
+with the candidate’s internal divider connected. Integrate the power delivered
+by the common supply, `∫ VDD(t) × IDD(t) dt`, over the undisturbed locked window
+and divide by elapsed time. Cover complete cycles of the combined detector, PI, DCO-bank
 and dither activity. For example, a held fractional code of 1 produces a
 carry every four reference edges. Away from fine-code saturation, a shorter
 window can miss the bank switch.
@@ -644,7 +690,7 @@ results. Any V4 campaign needs its own estimate and approval.
 | V0 | Map executing PDK corner files and simulator provenance under O1. Resolve high-rail coverage or obtain the operator’s revised grid before V1 (§1 E). |
 | V1 | Build an exploratory cell-level SPICE bench with one extracted HD delay tap and a 16-tap segment. Measure delay, dynamic and leakage power, and LSB spread on supported C27+skew points in one grid. Screen both row 6a limits and record the DCO switching condition. For a sized full line, extrapolate span and power and report its O2 area as in stage 1. Confirm row 6a with the DCO running in stage 2. |
 | V2 | Use the same V1 grid at the hybrid's tap load to check both row 6a limits and span across rollover. Estimate whole-block power with the hybrid's activity bounds and report O2 area on the same basis as the full line. |
-| V3 | Compare bang-bang and TDC in the behavioural loop using V1 and O3. Model bank skew and glitches. Check pulse widths and edge counts at the loaded divider. Propagate edge timing, count uncertainty and detector outcomes and latencies through the loop. Check feedback activity in each locked-jitter window and apply the 40 ps RMS screen to bang-bang. |
+| V3 | Compare pre-layout reset-to-lock time and locked jitter for bang-bang and TDC using V1 and O3. Use the common reset and edge criterion above. Model bank skew and glitches. Check pulse widths and edge counts at the loaded divider. Propagate edge timing, count uncertainty and detector outcomes and latencies through the loop. Check feedback activity in each locked-jitter window and apply the 40 ps RMS screen to bang-bang. |
 | V4 | Excluded: ngspice transient-noise confirmation needs its own estimate and approval |
 
 Cap: V0–V3 only — at most one corner grid of V1 (`klt sim` corners request on
@@ -769,10 +815,18 @@ here needs a new decision record (0001, Consequences).
   the grid before the single V1 sweep. For each of the full line and the
   hybrid, match the hardware used for span (including hybrid rollover) to
   the tap load, both row 6a limits, whole-block power and O2 area. Check
-  the required corners and reference rates. A passing implementation keeps
-  the TDC viable. A failed full line with an unresolved hybrid retains the
-  placeholder, as does the converse. Only demonstrated failure of both
-  opens the bang-bang branch.
+  the required corners, reference rates and the external load fixed before
+  V1 against the stage 2 conditions. A passing implementation keeps the TDC
+  viable. If a 26.6 ps lower bound suggests 251 taps for a 150 MHz period
+  but a 35 ps minimum would need only 191 (before allowances), a power
+  miss at 251 alone leaves the full line unresolved. Apply the same sizing
+  check to the hybrid. Only exclusion of both opens the bang-bang branch.
+  At a required point, a shared 2.05 mW lower bound rules out a bang-bang
+  recommendation even with a 39 ps jitter bound.
+- For V3 lock time, compare the two traces from the same reset release,
+  starting state, reference and N. Check the physical edge criterion in
+  both traces, including that a gap at cycle 64 restarts qualification.
+  Record a timeout if the run ends before qualification.
 - For V3, trace reachable fine, dither and coarse transitions through per-bit
   skew and tuning-logic glitches. Check legal pulse widths at the loaded
   divider and one-to-one edge counts. Where counts can differ, follow every
@@ -780,7 +834,8 @@ here needs a new decision record (0001, Consequences).
   periods. Check the jitter bound across admissible detector decisions,
   suppression and update latencies.
   Apply rule 3 to a hypothetical demonstrated 45 ps RMS at 200 MHz after
-  both TDCs fail. The 5,000 ps period makes 45 ps equal to 0.9%. It misses
+  both TDC architectures are excluded and there is no known bang-bang
+  power miss. The 5,000 ps period makes 45 ps equal to 0.9%. It misses
   the 40 ps screen and meets the 50 ps tier limit. Verify that only the
   margin or further design work goes to the operator. If 45 ps is only an
   upper bound, the screen is inconclusive. For stage 2, check the §1 F
