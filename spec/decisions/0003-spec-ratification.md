@@ -92,10 +92,16 @@ controller and structural DCO. Whole-block conformance awaits a leaf-cell
 audit of the integrated netlist, including the selected detector, against the
 pinned HD library.
 
-For row 15, cite the DRC deck hash and disclose its scope, drawn layers
-without rules and skipped rules. Cite the passing LVS report for each
-partition. For digital partitions include the row 12 intended-net map and
-pin-coverage check. For analog partitions include the rail correspondence.
+For row 15, run `klt drc` on the assembled routed ADPLL top, including its
+partition boundaries. Require a fresh JSON report with `status: clean`.
+Match `provenance.input.content_hash` to the layout being graded. From
+that same report cite `provenance.deck.content_hash` and disclose
+`coverage.deck_scope`, `coverage.layers_in_stream_without_rules` and
+`coverage.rules_skipped`. [Signoff manifest, T1 item 3](../../manifests/sky130-adpll.signoff.json)
+
+Cite the passing LVS report for each partition. For digital partitions include
+the row 12 intended-net map and pin-coverage check. For analog partitions
+include the rail correspondence.
 Require top-level LVS or an equivalent hierarchical comparison
 that matches every extracted interpartition signal net to the pins in the
 integrated reference. Check bus bit order, including each controller tuning
@@ -290,13 +296,16 @@ A subsequent decision record must close O5 with a reproducible sky130
 ring bench on a named ngspice build and PDK revision. Document the injection
 sites and amplitudes, their calibration against the reference in O5, the
 error from approximating time-varying device noise, and independent,
-repeatable noise seeds. For an RMS estimate, predeclare the confidence level
-and method for a one-sided upper confidence limit on the pooled RMS. Use
-independent seed runs as replicates, preserving correlations among periods
-within each run. The 5% seed-halving check remains a convergence check.
-Alternatively, justify a conservative physical upper bound and its transfer
-to the locked block. In either case cover deterministic period variation,
-random jitter and model uncertainty at each claimed pair and corner.
+repeatable noise seeds. Before collecting data, specify the confidence level
+and method for each statistical decision on pooled RMS jitter. Use a
+one-sided upper confidence limit for a pass and a one-sided lower confidence
+limit for a miss. Treat independent seed runs as replicates, preserving
+correlations among periods within each run. The 5% seed-halving check
+remains a convergence check. Either endpoint may instead come from an
+independently justified physical bound that transfers to the locked block.
+For each claimed pair and corner, carry deterministic period variation,
+random jitter, model uncertainty and the measurement uncertainty below
+through the endpoint used for the decision.
 
 Include edge-time measurement error in both V3 and stage 2. For transient
 waveforms, record the maximum timestep and bracket each linearly interpolated
@@ -320,7 +329,9 @@ RMS period jitter and the separate informational row 11l result in ps with
 its 100-cycle observation interval. Grading row 11 awaits operator approval
 of the method and evidence at the corresponding locked output (§1 C or E).
 Before release, identify the clock consumer’s timing requirement that the
-tier’s jitter limit serves.
+tier’s jitter limit serves. For the 100 MHz Fallback, show how its proposed
+200 ps RMS allowance fits the receiver timing budget or propose a tighter
+limit. Compare period jitter at matched output frequency, load and temperature.
 Preliminary jitter figures must carry their method and provisional status.
 
 ## 2. The phase-detector fork: the operator's choice
@@ -413,7 +424,7 @@ Use the resulting documented grids for both stages.
 
    For each sizing that passes all four limits and the mandatory V3
    acquisition tests, check locked-period jitter at every required 200 MHz
-   operating point. A credible lower bound above 50 ps RMS at any one
+   operating point. A §1 F lower bound above 50 ps RMS at any one
    point rules out recommending that sizing,
    even if it passes 0002 rule 3. State what the lower bound includes and why
    it holds across the remaining model uncertainty. If the total upper bound
@@ -499,12 +510,11 @@ Use the resulting documented grids for both stages.
    Reject an unstable valid output and a duplicate update.
 3. When both TDC architectures are excluded and bang-bang has no demonstrated
    power miss, apply the jitter branch of 0002 §6 rule 3 in two steps.
-   First compare bang-bang against the 40 ps selection screen, then against
-   the Target row 11 limit of 50 ps RMS at 200 MHz. For demonstrated jitter
-   above 40 ps and at or below 50 ps, keep the tier target and ask the
-   operator to revise the selection margin or request further design work.
-   Propose relaxing row 11 only for a
-   demonstrated miss of 50 ps under the grading method in §1 F. If the
+   Apply the §1 F endpoints first to the 40 ps selection screen, then to
+   the Target row 11 limit of 50 ps RMS at 200 MHz. With a lower bound
+   above 40 ps and an upper bound at or below 50 ps, keep the tier target.
+   Ask the operator to revise the selection margin or request further design work.
+   Propose relaxing row 11 only when the lower bound exceeds 50 ps. If the
    evidence cannot decide a comparison, report it as inconclusive and retain
    the placeholder pending evidence or an operator decision.
 
@@ -564,6 +574,19 @@ Resolve the grading grid under O1. At each claimed reference/output pair and
 corner, require the §1 F upper endpoint for locked jitter, including ring
 noise, to be ≤50 ps RMS for the TDC or ≤40 ps RMS for bang-bang under the
 proposed selection margin.
+
+Before binding either B1 or B2, repeat the V3 reset-to-lock protocol on the
+integrated extracted candidate at each claimed clock pair, load and corner.
+Use every mandatory start, the same predeclared phase and frequency bounds,
+64-cycle qualification and timeout, and the matched zero-error controls for
+out-of-window starts. Verify PI mid-code and zero integrator on reset, the
+running divider's reset edge with `count = 0, fb_clk = 1`, and the detector
+and pending pipeline state at release. Trace the first accepted result to its
+source edges. Record release-to-qualification time including pipeline fill
+for every pass and elapsed time for every timeout. A missing or timed-out
+mandatory start or an unresolved control withholds binding selection, even
+if the candidate passes the detuned and settled trials below.
+
 For either detector, qualify each stage 2 jitter and power window and each
 V3 locked-jitter window with a reference-frequency step. Start the loop
 settled at a nearby reference frequency. With N fixed, change only the
@@ -644,14 +667,18 @@ Replay from the same measurement-boundary state for each predeclared lead
 and lag, applying the step at the same point inside the window. For each
 direction record the live detector’s valid timing and trace its signed
 corrections through the PI to slip-free recovery within the original bound
-and deadline. Repeat from the same state with the same step and noise seed.
-Drive the PI with
-the recorded valid timing and substitute numerical zero for every accepted
-error. Only the live path may restore and sustain phase by the deadline.
-If the zero-error control recovers or the live path fails in either direction,
-the window is unqualified. Use only the undisturbed run for the reported
-jitter and power. An unqualified window in an admissible V3 trajectory precludes a
-passing locked-jitter bound for that operating point. Rows 9 and 10 await §1 D.
+and deadline. For each direction, branch two controls from the live state
+immediately before the perturbation edge, with identical stimulus and noise.
+In one, replay the recorded valid timing and supply zero for each accepted
+error. A valid zero recomputes the PI word and can remove its proportional
+term. In the other, suppress PI updates from that edge and verify that the
+pre-step PI word and integrator hold while the dither accumulator continues
+to clock. Apply the same phase bound, slip check and deadline to all three
+traces. Only the live trace may restore and sustain phase. If either control
+recovers or the live trace fails for either sign, the window is unqualified.
+Use only the undisturbed run for the reported jitter and power. An unqualified
+window in an admissible V3 trajectory precludes a passing locked-jitter bound
+for that operating point. Rows 9 and 10 await §1 D.
 
 For both extracted offset sweeps, establish setup and hold limits for the
 selected detector capture flops and the controller’s receiving flops at
@@ -819,8 +846,9 @@ the batch fleet) and zero transient-noise campaigns.
   chooses the detector in a later decision record at stage 2.
 - **B1 — choose the multi-bit TDC now.** An amendment would put group A,
   rows 6, 6a, 6b and 8a, and 0001 decision 3 forward for approval with the
-  stage 2 evidence above, including detector-driven acquisition from both
-  signs of detuning. Row 6b requires the full stage 1 span in ps at every
+  stage 2 evidence above, including acquisition from the mandatory reset
+  starts and detector-driven pull-in from both signs of detuning. Row 6b
+  requires the full stage 1 span in ps at every
   C27+skew corner as well as a resolved positive width for
   every intended interior code in order through any hybrid rollover, and
   each bin’s DNL interval within ±1 LSB after propagating transition
@@ -833,8 +861,9 @@ the batch fleet) and zero transient-noise campaigns.
   10 stay held for joint approval under §1 D. Groups C through F stay
   **Proposed**, including bandwidth, output tiers, power and jitter.
 - **B2 — choose the bang-bang detector now.** A new decision record must
-  supply the stage 2 evidence, including detector-driven acquisition from
-  both signs of detuning, and replacement values. Per 0002 §3 it
+  supply replacement values and the stage 2 evidence, including acquisition
+  from the mandatory reset starts and detector-driven pull-in from both signs
+  of detuning. Per 0002 §3 it
   would rewrite row 6 and decision 3, retire TDC rows 6a/6b and O2, replace
   row 8a’s 9-bit phase error and re-examine the 2-bit dither in decision 2.
   The replacement for row 9’s lock-in-TDC-LSBs predicate would come back
@@ -889,11 +918,13 @@ here needs a new decision record (0001, Consequences).
    and controller, a candidate placement and route using #29’s constraints,
    the placement checks, O7 extraction, and closed-loop benches for locked
    200 MHz output jitter and whole-block supply power. For either candidate,
-   include two-sided frequency acquisition with its zero-error replays,
-   the reference-frequency step, settled lead and lag with their frozen-PI
-   controls, and the update-activity and two-sided phase-restoration replays
-   for each graded window (§2). For a TDC candidate, include extracted
-   resolution with the DCO running, usable span in ps at every C27+skew
+   require the extracted reset-to-lock starts and controls in §2 before
+   binding selection. Include two-sided frequency acquisition with its
+   zero-error replays, the reference-frequency step, settled lead and lag
+   with their frozen-PI controls, and the update-activity check. For each
+   in-window lead and lag include both controls (zero error and held PI).
+   For a TDC candidate, include extracted resolution with the DCO running,
+   usable span in ps at every C27+skew
    corner, interior code widths and order, systematic DNL, phase recovery
    and the capture-boundary test at the controller (§2).
    For a bang-bang candidate, include the extracted coincidence sweep (§2).
@@ -916,9 +947,12 @@ here needs a new decision record (0001, Consequences).
   group gives A (5), B (5), C (7), D (2), E (2), F (2). Check that B1 holds
   row 9 with row 10, and row 7 with decision 4’s bandwidth clause in D.
   Check the tier clauses of 11 and 13 against their output conditions.
-  For row 15 trace DRC and LVS to A, including the extracted signal pin
-  and bus-bit comparison against the integrated reference. Verify the row 12
-  digital pin-to-rail map and its coverage in the row 15 and item 11 evidence.
+  For row 15, re-hash the assembled routed layout and match it to the fresh
+  clean DRC report for its top. Check the deck hash and all three coverage
+  disclosures against that report. Two individually clean cells can violate
+  spacing at their boundary. Check LVS signal pins and bus bits against
+  the integrated reference. Verify the row 12 digital pin-to-rail map
+  and its coverage in the row 15 and item 11 evidence.
   In E, check the STA hold and the post-layout requirements for LVS body
   coverage, body bias in each graded deck, matched per-row and per-corner
   analog `klt pex` deltas, and a passing bit-exact routed controller run
@@ -935,7 +969,15 @@ here needs a new decision record (0001, Consequences).
   V1 against the stage 2 conditions. For a TDC sizing passing all four
   hardware limits, try a V3 lower bound of 55 ps RMS at one required point.
   The 0002 rule 3 result still passes, but the sizing cannot be recommended.
-  A 55 ps upper bound alone leaves the jitter verdict open. Check any
+  A 55 ps upper bound alone leaves the jitter verdict open.
+  For a statistical check, consider independent, equal-length seed runs
+  with equal mean periods and two possible within-run RMS values. Nine
+  runs at 54 ps and seven at 46 ps give 50.66 ps when their variances are
+  pooled. The exact one-sided 95% binomial lower limit on the fraction of
+  54 ps runs is 0.3334, giving a lower RMS bound of 48.81 ps before model
+  and measurement uncertainty. This sample leaves the 50 ps comparison
+  inconclusive for both the TDC veto and a proposed tier relaxation.
+  Apply the same lower-bound test at the 40 ps bang-bang screen. Check any
   recommendation conditional on O5 against the qualified V3 windows and the
   stage 2 confirmation requirement. If a 26.6 ps lower bound suggests 251 taps
   for a 150 MHz period but a 35 ps minimum would need only 191 (before allowances), a power
@@ -958,6 +1000,10 @@ here needs a new decision record (0001, Consequences).
   Consider a candidate that meets its settled jitter limit but times out at
   one mandatory start. Verify that the acquisition result names the start
   and elapsed time and withholds the recommendation, including under O5.
+  At stage 2 check the same starts, first accepted result, controls and
+  release-to-qualification times on the extracted candidate at every claimed
+  point. A timeout there blocks selection even if V3 and the extracted
+  preloaded frequency trials pass.
 - For V3, trace reachable fine, dither and coarse transitions through per-bit
   skew and tuning-logic glitches. Check legal pulse widths at the loaded
   divider and one-to-one edge counts. Where counts can differ, follow every
@@ -991,8 +1037,11 @@ here needs a new decision record (0001, Consequences).
   the justified activity limit. Verify that suppressing updates from the
   measurement boundary rejects each replay even when its clocks stay aligned.
   Inside each window check both signs again. For each sign, verify that the
-  live loop recovers and the zero-error replay with identical valid timing
-  fails to recover. Exclude disturbed samples from jitter and power. For power
+  live loop recovers, the zero-error replay with identical valid timing
+  misses recovery, and the replay holding the pre-step PI word and integrator
+  with dither running also misses. A held word that passively restores phase
+  invalidates the window even if the zero-error replay fails. Exclude
+  disturbed samples from jitter and power. For power
   check integrated supply energy divided by window duration and coverage of
   combined activity cycles, or the bias bound against 2 mW.
 - Match the reference driver, corner and input waveform in the common-driver
