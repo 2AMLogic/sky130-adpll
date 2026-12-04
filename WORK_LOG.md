@@ -6,6 +6,7 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-04
 
+- **PR #214**: chore(loom): resync installed Loom to v0.20.87
 - **PR #149**: docs(spec): add proposed ratification record 0003 and index 0002/0003
 - **Issue #19** (closed): Open the spec ratification PR for the numeric and architecture targets, and get both key reviews
 - **PR #208**: chore(loom): resync installed Loom to v0.20.84
