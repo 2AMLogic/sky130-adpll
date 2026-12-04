@@ -314,11 +314,24 @@ Preliminary jitter figures must carry their method and provisional status.
 the multi-bit TDC as a placeholder. At the 200 MHz Target, report the
 0002 §6 rule 3 result (≤60 ps LSB and ≤2 mW whole-block power over C27)
 separately from compatibility with the proposed row 6a and 6b limits below.
-Both must pass to recommend the TDC for the proposed spec. Group B remains
-Proposed. Record the reference frequency and integer N for each result
+Both must pass and the V3 jitter evidence below must support a provisional
+recommendation. Group B remains Proposed. Record the reference frequency
+and integer N for each result
 (10 MHz/20, 25 MHz/8 and 50 MHz/4 are examples).
 A tier-wide comparison must test or conservatively bound reference-dependent
 activity, power and jitter across every claimed pair.
+
+Use one reference driver for both detectors at each operating point. Drive
+the same `sky130_fd_sc_hd__buf_1` model at that corner with a rail-to-rail
+trapezoid. Use the 100 ps full-swing linear rise and fall times from the
+inverter smoke deck and the row 4 period and duty at the input midrail
+crossings. Record the driver model revision and use
+the same input edge times, including any applied jitter. Connect its output
+to each candidate's own reference network. Propagate the resulting loaded
+clock and data pin slews into the aperture, readout timing and on-chip power
+estimates, then use the extracted loads in stage 2. Exclude the external
+driver's own supply current from row 13. This driver defines the comparison
+stimulus only (§1 A).
 
 Before spending the V1 grid, V0 must establish model coverage under O1,
 including validity at the actual 1.98 V device biases (§1 E), or cite an
@@ -366,9 +379,23 @@ Use the resulting documented grids for both stages.
    all four limits and fails if it demonstrably misses any one. For power,
    an upper bound ≤2 mW passes and a lower bound >2 mW fails. An interval
    spanning the limit is inconclusive. If none fails and any limit is
-   unresolved, name it and mark the implementation inconclusive. If either passes,
-   recommend that implementation provisionally, even with O5 open. Carry
-   ring-noise calibration into stage 2. A miss applies to the sizing tested.
+   unresolved, name it and mark the implementation inconclusive.
+
+   For each sizing that passes all four limits, check its V3 locked-period
+   jitter at every required 200 MHz operating point. A credible lower bound
+   above 50 ps RMS at any one point rules out recommending that sizing,
+   even if it passes 0002 rule 3. State what the lower bound includes and why
+   it holds across the remaining model uncertainty. If the total upper bound
+   is ≤50 ps RMS everywhere required, recommend the sizing provisionally.
+   An upper bound above 50 ps alone leaves jitter unresolved. A sizing
+   whose qualified V3 windows meet 50 ps for the modeled contributions can
+   receive a conditional recommendation if only ring noise remains unbounded.
+   Record that gap under O5 and require stage 2 to confirm total jitter
+   ≤50 ps RMS.
+   Keep the placeholder if no sizing qualifies. Stage 2 confirmation is
+   required for binding selection in every case.
+
+   A miss applies to the sizing tested.
    To exclude the full line or hybrid, show that every permitted sizing
    of that architecture misses at least one limit. For example, bound the
    minimum hardware necessary for span and show that even this hardware puts
@@ -451,15 +478,21 @@ Use the resulting documented grids for both stages.
 
 **V3 reset-to-lock comparison (pre-layout).** Run both detector models
 from reset at the same reference and divider ratio (25 MHz and N = 8 for
-the nominal Target). For each paired run, use the same corner, load, O3
-curve, noise seed and initial DCO phase relative to the reference. Apply
-the RTL reset on both clock domains to establish the same PI mid-code,
-zero integrator and dither accumulator, and divider count and phase. Release
-reset at the same point in the clock sequence. Include an initially
-out-of-window case so the comparison exercises acquisition.
+the nominal Target). For each pair use the same corner, load, O3 curve and
+noise seed. Start with `rst_n = 0`, the reference running, N stable and
+the DCO disabled. After a rising reference edge establishes PI mid-code,
+zero integrator, dither accumulator and lock count, enable the DCO while
+holding reset low. With the ring running, verify in each trace a rising
+edge at the divider clock pin that samples reset low and produces
+`count = 0, fb_clk = 1`. A missing edge invalidates the start. Keep the
+DCO enabled and release reset away from either active edge at the same
+reference and DCO phases in the paired runs. Include an initially
+out-of-window case.
 
 Before the runs, set a common physical phase window in ps, divided-frequency
-tolerance and timeout. Start the timer at reset release. Qualify lock at
+tolerance and timeout. Time acquisition from reset release with the DCO
+already running. Record enable-to-release time separately so oscillator
+startup is excluded from the acquisition interval. Qualify lock at
 the end of the first 64 consecutive reference cycles with one accepted
 result per cycle, one-to-one pairing of reference and divided-feedback rising
 edges without slips, edge separation inside the phase window and measured
@@ -495,22 +528,23 @@ before the step and after settling. Require it to move from N times the old
 reference frequency to N times the new one within the declared tolerance.
 Pair reference and divided-feedback edges by cycle count and track their
 unwrapped time difference through the step, settling and the entire measurement.
-Once settled at the new frequency, shift the reference edges by a fixed time
-offset, then continue at the same period and N. Choose a small offset that
-takes the paired-edge error measurably outside its declared lock bound while
-preserving the edge pairing. Declare the offset and recovery deadline before
-the run. Trace accepted corrections and the resulting PI code change. Require
-the unwrapped error to return inside the original bound by the deadline
-without a slip. Replay from the same settled state with the same stimulus
-and noise seed, forcing `pd_valid = 0` from just before the phase step.
-Verify that the PI code and integrator hold. The frozen replay must fail
-to restore and sustain the same phase bound by the same deadline. If both
-runs recover, the disturbance cannot qualify the window.
+At the new frequency, save the settled state. In separate trials from this
+state, advance the reference edges in one trial and delay them in the other,
+then continue at the same period and N. Predeclare both offsets and a common
+recovery deadline. Each offset must take the unwrapped error measurably
+outside its lock bound while preserving edge pairing. For each direction,
+trace accepted corrections and PI code changes. Require the live loop to
+restore and sustain the original phase bound by the deadline without a slip.
+Replay that direction from the same state, stimulus and noise seed, forcing
+`pd_valid = 0` from just before the step. Verify that PI code and integrator
+hold and that this frozen replay fails the same recovery criterion. Both
+directions must qualify for either detector.
 
-Begin measurement after the active loop recovers. For every V3 locked-jitter
-window and each stage 2 jitter or power window, record the number of reference
-edges at which the PI accepts a coherent detector result, including a valid
-zero error. Also record the longest run of reference edges without an accepted
+Predeclare which recovered live trial supplies the undisturbed measurement
+window. For every V3 locked-jitter window and each stage 2 jitter or power
+window, record the number of reference edges at which the PI accepts a
+coherent detector result, including a valid zero error. Also record the
+longest run of reference edges without an accepted
 update, including the runs before the first update and after the last. Before
 the run, specify the maximum permissible gap in cycles for that operating
 point. Justify it from the detector cadence and the loop's ability to keep
@@ -519,6 +553,19 @@ Choose a window long enough to require repeated updates under that limit.
 Require a positive accepted count, a longest gap within the limit, the
 claimed frequency ratio, bounded phase and zero slips. An unsupported gap
 limit leaves the window unqualified.
+
+For both V3 and stage 2 locked-period jitter, cover an integer number of
+complete cycles of combined detector, PI, DCO-code and dither activity in
+the undisturbed output periods. At N = 8 a four-reference-cycle dither
+pattern spans 32 output periods in lock. Even if all other activity repeats
+in those four cycles, 2,000 periods end halfway through a repeat. Extend
+the window to cover whole repeats while meeting the applicable minimum
+length. If a joint cycle cannot be established or fully observed, bound
+the omitted phases' contribution to period variance across start phases
+and window lengths, including differences in their mean periods. Propagate
+that uncertainty into the RMS interval before declaring a pass or miss at
+40 or 50 ps (§1 F). Independent noise seeds can share the same activity
+phase. Without coverage or a decisive bound, report jitter as inconclusive.
 
 For stage 2 power, apply the §1 C external load or range used in V1/V2
 with the candidate’s internal divider connected. Integrate the power delivered
@@ -539,16 +586,17 @@ accepted updates even if the clocks coast at the claimed ratio and `lock`
 stays high.
 
 Check that accepted errors can still restore phase inside each window.
-In a separate replay from the measurement boundary, apply the same
-predeclared phase step after measurement has begun. Record the live
-detector’s valid timing and trace its signed corrections through the PI
-to slip-free recovery within the original bound and deadline. Repeat
-from the same state with the same step and noise seed. Drive the PI with
+Replay from the same measurement-boundary state for each predeclared lead
+and lag, applying the step at the same point inside the window. For each
+direction record the live detector’s valid timing and trace its signed
+corrections through the PI to slip-free recovery within the original bound
+and deadline. Repeat from the same state with the same step and noise seed.
+Drive the PI with
 the recorded valid timing and substitute numerical zero for every accepted
 error. Only the live path may restore and sustain phase by the deadline.
-If the two replays both recover or the live path fails, the window is
-unqualified. Use only the undisturbed run for the reported jitter and
-power. An unqualified window in an admissible V3 trajectory precludes a
+If the zero-error control recovers or the live path fails in either direction,
+the window is unqualified. Use only the undisturbed run for the reported
+jitter and power. An unqualified window in an admissible V3 trajectory precludes a
 passing locked-jitter bound for that operating point. Rows 9 and 10 await §1 D.
 
 For both extracted offset sweeps, establish setup and hold limits for the
@@ -690,7 +738,7 @@ results. Any V4 campaign needs its own estimate and approval.
 | V0 | Map executing PDK corner files and simulator provenance under O1. Resolve high-rail coverage or obtain the operator’s revised grid before V1 (§1 E). |
 | V1 | Build an exploratory cell-level SPICE bench with one extracted HD delay tap and a 16-tap segment. Measure delay, dynamic and leakage power, and LSB spread on supported C27+skew points in one grid. Screen both row 6a limits and record the DCO switching condition. For a sized full line, extrapolate span and power and report its O2 area as in stage 1. Confirm row 6a with the DCO running in stage 2. |
 | V2 | Use the same V1 grid at the hybrid's tap load to check both row 6a limits and span across rollover. Estimate whole-block power with the hybrid's activity bounds and report O2 area on the same basis as the full line. |
-| V3 | Compare pre-layout reset-to-lock time and locked jitter for bang-bang and TDC using V1 and O3. Use the common reset and edge criterion above. Model bank skew and glitches. Check pulse widths and edge counts at the loaded divider. Propagate edge timing, count uncertainty and detector outcomes and latencies through the loop. Check feedback activity in each locked-jitter window and apply the 40 ps RMS screen to bang-bang. |
+| V3 | Compare pre-layout acquisition from running-DCO reset release and locked jitter for bang-bang and TDC using V1 and O3. Use the common driver, reset sequence and edge criterion above. Model bank skew and glitches. Check pulse widths and edge counts at the loaded divider. Propagate edge timing, count uncertainty and detector outcomes and latencies through the loop. Qualify tracking in both directions and cover or bound joint activity. Apply the 50 ps TDC miss criterion and the 40 ps bang-bang selection screen. |
 | V4 | Excluded: ngspice transient-noise confirmation needs its own estimate and approval |
 
 Cap: V0–V3 only — at most one corner grid of V1 (`klt sim` corners request on
@@ -774,8 +822,8 @@ here needs a new decision record (0001, Consequences).
    the placement checks, O7 extraction, and closed-loop benches for locked
    200 MHz output jitter and whole-block supply power. For either candidate,
    include two-sided frequency acquisition with its zero-error replays,
-   the reference-frequency step, the settled phase disturbance and the
-   frozen-PI control, and the update-activity and phase-restoration replays
+   the reference-frequency step, settled lead and lag with their frozen-PI
+   controls, and the update-activity and two-sided phase-restoration replays
    for each graded window (§2). For a TDC candidate, include extracted
    resolution with the DCO running, usable span in ps at every C27+skew
    corner, interior code widths and order, systematic DNL, phase recovery
@@ -816,16 +864,24 @@ here needs a new decision record (0001, Consequences).
   hybrid, match the hardware used for span (including hybrid rollover) to
   the tap load, both row 6a limits, whole-block power and O2 area. Check
   the required corners, reference rates and the external load fixed before
-  V1 against the stage 2 conditions. A passing implementation keeps the TDC
-  viable. If a 26.6 ps lower bound suggests 251 taps for a 150 MHz period
-  but a 35 ps minimum would need only 191 (before allowances), a power
+  V1 against the stage 2 conditions. For a TDC sizing passing all four
+  hardware limits, try a V3 lower bound of 55 ps RMS at one required point.
+  The 0002 rule 3 result still passes, but the sizing cannot be recommended.
+  A 55 ps upper bound alone leaves the jitter verdict open. Check any
+  recommendation conditional on O5 against the qualified V3 windows and the
+  stage 2 confirmation requirement. If a 26.6 ps lower bound suggests 251 taps
+  for a 150 MHz period but a 35 ps minimum would need only 191 (before allowances), a power
   miss at 251 alone leaves the full line unresolved. Apply the same sizing
   check to the hybrid. Only exclusion of both opens the bang-bang branch.
   At a required point, a shared 2.05 mW lower bound rules out a bang-bang
   recommendation even with a 39 ps jitter bound.
-- For V3 lock time, compare the two traces from the same reset release,
-  starting state, reference and N. Check the physical edge criterion in
-  both traces, including that a gap at cycle 64 restarts qualification.
+- For V3 lock time, verify a rising reference edge and a rising divider
+  clock edge with reset low in both traces, including divider count zero
+  and feedback high after the latter. A static disabled DCO cannot supply
+  that edge. Compare acquisition times from the matched running-DCO reset
+  release and report the preceding enable interval separately. Check the
+  physical edge criterion in both traces, including that a gap at cycle 64
+  restarts qualification.
   Record a timeout if the run ends before qualification.
 - For V3, trace reachable fine, dither and coarse transitions through per-bit
   skew and tuning-logic glitches. Check legal pulse widths at the loaded
@@ -840,20 +896,28 @@ here needs a new decision record (0001, Consequences).
   margin or further design work goes to the operator. If 45 ps is only an
   upper bound, the screen is inconclusive. For stage 2, check the §1 F
   uncertainty method and the 40 ps or 50 ps upper endpoint at every claimed
-  point. Stage 2 candidate tests need separate operator authorization.
+  point. For V3 and stage 2, check complete joint activity cycles or a bound
+  on period variance over omitted phases. For example, 2,000 periods at
+  5,000 ps followed by 1,000 pairs at 4,920 and 5,080 ps repeat with
+  about 56.6 ps RMS jitter. Sampling only the first half cannot establish a
+  pass. Stage 2 candidate tests need separate operator authorization.
 - For either detector, trace the §2 reference step through accepted corrections,
   PI code and measured mean DCO frequency at fixed N. For each stage 2 jitter
   and power window and each V3 locked-jitter window, check that the active
-  loop restores phase after the settled phase step and the frozen-PI replay
-  fails. Verify the ratio and bounded, slip-free phase over the measurement.
+  loop restores a lead and a lag from the same settled state, slip-free
+  by the deadline, and both matched frozen-PI replays fail to recover.
+  Verify the ratio and bounded, slip-free phase over the measurement.
   Check the accepted update count and longest gap including both ends against
   the justified activity limit. Verify that suppressing updates from the
   measurement boundary rejects each replay even when its clocks stay aligned.
-  In the disturbed replays, verify identical valid timing and recovery only
-  with live errors. Exclude their samples from jitter and power. For power
+  Inside each window check both signs again. For each sign, verify that the
+  live loop recovers and the zero-error replay with identical valid timing
+  fails to recover. Exclude disturbed samples from jitter and power. For power
   check integrated supply energy divided by window duration and coverage of
   combined activity cycles, or the bias bound against 2 mW.
-- Check the timing source or bound for both detectors’ offset sweeps at
+- Match the reference driver, corner and input waveform across candidates.
+  Trace each candidate’s loaded pin slews into aperture and on-chip power.
+  Check the timing source or bound for both detectors’ offset sweeps at
   each corner and actual flop pin slew. Verify the derived aperture and
   controller setup/hold. Trace settling time through each candidate's capture
   and readout to coherent error and valid at acceptance or timely suppression.
