@@ -5,7 +5,10 @@ The --record/--suite-all guard in run_tests.main() is positional: it must sit
 after the --sources early return (so the documented gate-level invocation
 still reaches run_one) and before the registry loop (so five suites are not
 collapsed into one record). Nothing else exercises either property, so this
-module pins the four argv shapes that matter, with run_one stubbed.
+module pins the argv shapes that matter, with run_one stubbed -- among them
+the shape run-gate-level.sh uses (#227): --sources with a named --suite, which
+must take toplevel/test module/test dir/tests from the suite's registry entry
+and leave the ordered sources as given.
 
 The GateRecordSources cases pin dut.sources portability (#143): sources under
 the caller's PDK_ROOT are recorded as '$PDK_ROOT/...' tokens identically at
@@ -160,39 +163,100 @@ def _write_record(mod, sources, pdk_root=None, level="gate", netlist=None,
 
 class CliGating(unittest.TestCase):
     def dispatch(self, argv):
-        """Run main() with run_one stubbed; return [(suite, record), ...]."""
+        """Run main() with run_one stubbed; return [(suite, args), ...] --
+        the label and the Namespace each stubbed run was handed -- leaving
+        argparse's stderr in self.stderr."""
         seen = []
         orig_run_one, orig_argv = run_tests.run_one, sys.argv
-        run_tests.run_one = lambda a, name: (seen.append((name, a.record)), 0)[1]
+        run_tests.run_one = lambda a, name: (seen.append((name, a)), 0)[1]
         sys.argv = ["run_tests.py"] + argv
+        self.stderr = io.StringIO()
         try:
-            with contextlib.redirect_stderr(io.StringIO()):
+            with contextlib.redirect_stderr(self.stderr):
                 run_tests.main()
         finally:
             run_tests.run_one, sys.argv = orig_run_one, orig_argv
         return seen
 
-    def test_record_with_default_suite_all_is_rejected(self):
+    def _assert_rejected(self, argv, *diagnostics):
         with self.assertRaises(SystemExit) as cm:
-            self.dispatch(["--record", "/tmp/one.json"])
+            self.dispatch(argv)
         self.assertEqual(cm.exception.code, 2)
+        for fragment in diagnostics:
+            self.assertIn(fragment, self.stderr.getvalue())
+
+    def test_record_with_default_suite_all_is_rejected(self):
+        self._assert_rejected(["--record", "/tmp/one.json"])
 
     def test_default_run_gives_each_suite_its_own_record(self):
         seen = self.dispatch([])
         self.assertEqual(len(seen), len(run_tests.SUITES))
-        self.assertEqual(len({r for _, r in seen}), len(run_tests.SUITES))
+        self.assertEqual(len({a.record for _, a in seen}), len(run_tests.SUITES))
 
     def test_record_with_explicit_single_suite_is_honoured(self):
-        self.assertEqual(
-            self.dispatch(["--suite", "top", "--record", "/tmp/one.json"]),
+        self.assertEqual([(n, a.record) for n, a in self.dispatch(
+            ["--suite", "top", "--record", "/tmp/one.json"])],
             [("top", "/tmp/one.json")])
 
     def test_gate_level_sources_invocation_still_reaches_run_one(self):
-        self.assertEqual(self.dispatch([
+        self.assertEqual([(n, a.record) for n, a in self.dispatch([
             "--level", "gate", "--sources", str(RTL / "adpll_top.v"),
             "--toplevel", "adpll_top", "--test-module", "test_top",
             "--test-dir", str(VERIF), "--tests", "test_x",
-            "--record", "/tmp/gate.json"]), [("custom", "/tmp/gate.json")])
+            "--record", "/tmp/gate.json"])], [("custom", "/tmp/gate.json")])
+
+    def test_sources_with_a_named_suite_take_the_selection_from_the_suite(self):
+        # the shape run-gate-level.sh uses: ordered custom sources, and the
+        # `top` suite's own tests on them. None of the four selections is on
+        # the command line, so they must all come from the registry entry.
+        netlist = run_tests.REPO / GATE_SOURCES[3]
+        sources = [str(RTL / "adpll_top.v"), str(VERIF / GATE_SOURCES[0]),
+                   str(netlist)]
+        (name, a), = self.dispatch([
+            "--level", "gate", "--sources", *sources, "--netlist", str(netlist),
+            "--suite", "top", "--seed", "7", "--build-dir", "/tmp/gate-build",
+            "--record", "/tmp/gate.json"])
+        _, top, mod, tests, tdir = run_tests.SUITES["top"]
+        self.assertEqual(name, "custom")
+        self.assertEqual((a.toplevel, a.test_module, a.test_dir, a.tests),
+                         (top, mod, str(tdir), tests))
+        # everything else stays the caller's, sources in the order given
+        self.assertEqual(a.sources, sources)
+        self.assertEqual((a.level, a.netlist, a.seed), ("gate", str(netlist), 7))
+        self.assertEqual((a.build_dir, a.record), ("/tmp/gate-build", "/tmp/gate.json"))
+
+    def test_sources_with_all_four_dut_arguments_stay_fully_custom(self):
+        sources = [str(RTL / "adpll_top.v")]
+        (name, a), = self.dispatch([
+            "--sources", *sources, "--toplevel", "other_top",
+            "--test-module", "test_other", "--test-dir", "/tmp/elsewhere",
+            "--tests", "test_x", "--record", "/tmp/custom.json"])
+        self.assertEqual(name, "custom")
+        self.assertEqual((a.toplevel, a.test_module, a.test_dir, a.tests),
+                         ("other_top", "test_other", "/tmp/elsewhere", "test_x"))
+        self.assertEqual(a.sources, sources)
+
+    def test_sources_with_a_partial_selection_is_rejected(self):
+        # all four from the command line or none: with a suite named, a
+        # partial selection is the same error as without one
+        sources = ["--sources", str(RTL / "adpll_top.v")]
+        self._assert_rejected(
+            sources + ["--toplevel", "adpll_top"],
+            "missing: --test-module, --test-dir, --tests")
+        self._assert_rejected(
+            sources + ["--suite", "top", "--test-module", "test_top"],
+            "missing: --toplevel, --test-dir, --tests")
+        self._assert_rejected(
+            sources + ["--test-dir", str(VERIF), "--tests", "test_x"],
+            "missing: --toplevel, --test-module")
+
+    def test_sources_with_no_suite_and_no_selection_is_rejected(self):
+        # the default `all` names no single suite, so it supplies nothing
+        sources = ["--sources", str(RTL / "adpll_top.v"), "--record", "/tmp/x.json"]
+        for extra in ([], ["--suite", "all"]):
+            with self.subTest(extra=extra):
+                self._assert_rejected(
+                    sources + extra, "--suite NAME", "all four of")
 
 
 class GateRecordSources(unittest.TestCase):
@@ -525,6 +589,16 @@ class WrapperPdkRoot(unittest.TestCase):
                                        pdk_root=self.home / ".ciel")
         self.assertEqual(root, str(self.alt))
         self._assert_sources_built_from(argv, root)
+
+    def test_wrapper_names_the_suite_and_passes_no_test_selection(self):
+        # the wrapper's only DUT inputs are the ordered sources and the
+        # netlist: the toplevel, test module, directory and smoke testcase
+        # come from the `top` suite's registry entry in run_tests.py (#227)
+        _, argv = self._run_wrapper()
+        self.assertEqual(argv[argv.index("--suite") + 1], "top")
+        self.assertEqual(argv[argv.index("--netlist") + 1], GATE_SOURCES[3])
+        for flag in ("--toplevel", "--test-module", "--test-dir", "--tests"):
+            self.assertNotIn(flag, argv)
 
 
 if __name__ == "__main__":

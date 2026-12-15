@@ -38,7 +38,7 @@
         "role": "testbench",
         "path": "verification/run_tests.py",
         "passed": true,
-        "content_hash": "sha256:66bc842635c3c22011c14b0ebd4552e34849f664a430b19b2e457563fe8cbb17"
+        "content_hash": "sha256:5b5cfb45bb1b969042a25f0f9cb851de45663a204d2a20104a52218d3769edf1"
       },
       {
         "check": "present",

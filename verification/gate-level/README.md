@@ -88,24 +88,42 @@ Two more measured details behind `sky130_fd_sc_hd_sim_defines.v`:
 ## DUT-swap mechanism
 
 `run_tests.py` takes the DUT as arguments, so the RTL and gate-level runs share
-one test module:
+one test module. `run-gate-level.sh` names the `top` suite and passes only its
+ordered gate source list: the suite's registry entry in `run_tests.py` supplies
+the toplevel, test module, its directory and the smoke testcase, so the wrapper
+carries no second copy of them to drift from the registry.
 
 ```bash
 .venv/bin/python verification/run_tests.py \
   --level gate \
+  --suite top \
   --sources <sim_defines.v> <cell models...> <netlist.v> \
   --netlist <netlist.v, as listed on --sources> \
-  --toplevel <top> \
-  --test-module <same test module as the RTL run> \
-  --test-dir <its directory> \
-  --tests <comma-separated smoke testcases> \
   --build-dir <absolute path> \
   --record <record.json>
 ```
 
-- `--sources` requires **all four** of `--toplevel`, `--test-module`,
-  `--test-dir` and `--tests`; omitting any one is an argparse error before the
-  simulator starts.
+- With `--sources`, the DUT's test selection comes from **either** an
+  explicitly named `--suite NAME` — which supplies its toplevel, test module,
+  directory and smoke testcase while the sources stay as given, in order —
+  **or** all four of `--toplevel`, `--test-module`, `--test-dir` and `--tests`
+  for an ad-hoc DUT:
+
+  ```bash
+  .venv/bin/python verification/run_tests.py \
+    --level gate \
+    --sources <sim_defines.v> <cell models...> <netlist.v> \
+    --netlist <netlist.v, as listed on --sources> \
+    --toplevel <top> \
+    --test-module <same test module as the RTL run> \
+    --test-dir <its directory> \
+    --tests <comma-separated smoke testcases> \
+    --build-dir <absolute path> \
+    --record <record.json>
+  ```
+
+  Naming no suite (`--suite all` is the default and names none), or giving
+  some but not all four, is an argparse error before the simulator starts.
 - `--netlist` names the netlist that was graded and must be one of the files
   on `--sources`: the record's `dut.netlist` and `dut.netlist_sha256` are
   written from it. A gate-level run that omits it, or names a file the
