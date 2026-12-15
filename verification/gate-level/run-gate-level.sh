@@ -13,13 +13,15 @@
 #   2. Verifies every source file on the list exists -- a missing PDK or model
 #      file is a hard error with the path, never a skip and never a Python
 #      traceback.
-#   3. Runs verification/run_tests.py (--level gate) on the netlist with the
-#      RTL suite's own test module, test_top. run_tests.py itself captures the
-#      compile log, derives the cell-model arm from it, records the arm in the
-#      record and fails a gate-level run that selected the timing arm -- so
-#      this wrapper carries no duplicate of that check. It also records the
-#      netlist's path and sha256 into the record (--netlist), which
-#      check_records.py re-derives against the tree.
+#   3. Runs verification/run_tests.py (--level gate --suite top) on the
+#      netlist. The suite's registry entry supplies the test module, its
+#      directory and the smoke testcase, so this wrapper carries no second
+#      copy of them: a rename there cannot leave a rerun on a stale name.
+#      run_tests.py itself captures the compile log, derives the cell-model
+#      arm from it, records the arm in the record and fails a gate-level run
+#      that selected the timing arm -- so this wrapper carries no duplicate
+#      of that check. It also records the netlist's path and sha256 into the
+#      record (--netlist), which check_records.py re-derives against the tree.
 #   4. Writes a companion method note beside the record naming the defines
 #      and the PDK revision -- fields the record schema does not carry.
 #      (The netlist path and its sha256 moved into the record itself:
@@ -51,10 +53,6 @@ DEFINES="${HERE}/sky130_fd_sc_hd_sim_defines.v"
 NETLIST="flow/adpll/records/adpll_top_synth.v"
 RECORD="${HERE}/records/result-gate.json"
 NOTE="${HERE}/records/result-gate.method.md"
-TOPLEVEL="adpll_top"
-TEST_MODULE="test_top"
-TEST_DIR="verification"
-TESTS="test_integrates_and_locks"
 SETUP_ENV="scripts/setup-env.sh"
 
 PDK_ROOT="${PDK_ROOT:-${HOME}/.ciel}"
@@ -73,7 +71,7 @@ for arg in "$@"; do
     --record=*)   RECORD="${arg#--record=}"; NOTE="${RECORD%.json}.method.md" ;;
     --pdk-root|--seed|--record)
       die "${arg} requires a value, e.g. ${arg}=<value>" ;;
-    -h|--help)    sed -n '2,40p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help)    awk 'NR > 1 && /^#/ { print; next } NR > 1 { exit }' "${BASH_SOURCE[0]}"; exit 0 ;;
     *)            die "unknown option: ${arg}" ;;
   esac
 done
@@ -141,20 +139,21 @@ command -v iverilog >/dev/null 2>&1 ||
 # derives the cell-model arm from it and fails a gate-level run that selected
 # the timing arm. This wrapper carries no duplicate of that check.
 echo
-echo "== 3/3 cocotb run (test_top on the netlist, --level gate) =="
+echo "== 3/3 cocotb run (suite top on the netlist, --level gate) =="
 # --build-dir must be ABSOLUTE: cocotb's runner resolves results_xml relative
 # to --test-dir (it chdir's there to run the simulator), so a relative build
 # dir sends the xml to verification/<build-dir>/... while the simulator writes
 # to <repo>/<build-dir>/..., and the run reports "simulator produced no
 # results" even though every test passed.
+# The test selection is not repeated here: --suite top has run_tests.py take
+# the toplevel, test module, directory and smoke testcase from the suite's
+# registry entry, so this wrapper's only DUT inputs are the ordered sources
+# and the designated netlist.
 RUN=("${PYTHON}" verification/run_tests.py
      --level gate
+     --suite top
      --sources "${SOURCES[@]}"
      --netlist "${NETLIST}"
-     --toplevel "${TOPLEVEL}"
-     --test-module "${TEST_MODULE}"
-     --test-dir "${TEST_DIR}"
-     --tests "${TESTS}"
      --build-dir "${REPO_ROOT}/sim/build/gate-level"
      --record "${RECORD}")
 [ -n "${SEED}" ] && RUN+=(--seed "${SEED}")

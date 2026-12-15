@@ -3,8 +3,10 @@
 cocotb + Icarus testbench harness. `run_tests.py` runs the registered suites
 (`SUITES` in the script), one suite per ADPLL block in `rtl/`. Each suite has
 its own `negative_control` and writes `sim/build/verification/<suite>.json`.
-`--suite NAME` runs one; `--sources` runs an ad-hoc DUT and also requires
-`--toplevel`, `--test-module`, `--test-dir` and `--tests`.
+`--suite NAME` runs one; `--sources` runs a custom, ordered source list (the
+gate-level re-run) and takes the DUT's toplevel, test module, directory and
+smoke testcases from an explicitly named `--suite NAME`, or from all four of
+`--toplevel`, `--test-module`, `--test-dir` and `--tests` for an ad-hoc DUT.
 
 ## Cold start
 

@@ -29,7 +29,8 @@ Cold start (from the repo root):
     uv venv .venv && uv pip install --python .venv/bin/python -r verification/requirements.txt
     .venv/bin/python verification/run_tests.py
 
-Gate-level re-run: see verification/gate-level/README.md (--sources/--toplevel).
+Gate-level re-run: see verification/gate-level/README.md (--sources with a
+named --suite supplying the DUT's test selection).
 """
 
 import argparse
@@ -102,7 +103,8 @@ def pdk_root_source(source, pdk_root):
     return f"$PDK_ROOT/{suffix.as_posix()}"
 
 
-# DUT registry: name -> (sources, toplevel, test module, smoke testcases).
+# DUT registry: name -> (sources, toplevel, test module, smoke testcases,
+# test directory).
 # Every module also carries a `negative_control`.
 SUITES = {
     "loop_filter": ([RTL / "adpll_loop_filter.v"], "adpll_loop_filter", "test_loop_filter",
@@ -117,6 +119,13 @@ SUITES = {
              ("top", "divider", "loop_filter", "lock_detect", "dco_code")],
             "adpll_top", "test_top", "test_integrates_and_locks", HERE),
 }
+
+# The four selections a --sources run needs besides its source list. They come
+# all from the command line (an ad-hoc DUT) or all from an explicitly named
+# suite (a registered DUT's own tests on other sources, e.g. the gate-level
+# netlist) -- never from both, and never from a second copy a caller keeps.
+DUT_SELECTION = ("toplevel", "test_module", "test_dir", "tests")
+DUT_FLAGS = ", ".join(f"--{f.replace('_', '-')}" for f in DUT_SELECTION)
 
 
 def sh(*cmd):
@@ -210,13 +219,19 @@ def simulate(args, build_dir, testcase, seed):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--sources", nargs="+", default=None)
-    ap.add_argument("--toplevel", default=None, help="required with --sources")
-    ap.add_argument("--test-module", default=None, help="required with --sources")
-    ap.add_argument("--test-dir", default=None, help="required with --sources")
+    ap.add_argument("--toplevel", default=None,
+                    help="with --sources: all four DUT arguments, or --suite NAME")
+    ap.add_argument("--test-module", default=None,
+                    help="with --sources: all four DUT arguments, or --suite NAME")
+    ap.add_argument("--test-dir", default=None,
+                    help="with --sources: all four DUT arguments, or --suite NAME")
     ap.add_argument("--tests", default=None,
-                    help="comma-separated smoke testcases (required with --sources)")
+                    help="comma-separated smoke testcases (with --sources: all "
+                         "four DUT arguments, or --suite NAME)")
     ap.add_argument("--suite", choices=sorted(SUITES) + ["all"], default="all",
-                    help="registered DUT to run (default: all; ignored with --sources)")
+                    help="registered DUT to run (default: all). With --sources and "
+                         "none of the four DUT arguments, NAME supplies them and "
+                         "the sources stay as given")
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--build-dir", default=str(REPO / "sim/build/verification"))
     ap.add_argument("--record", default=None,
@@ -232,9 +247,21 @@ def main():
     args = ap.parse_args()
 
     if args.sources is not None:
-        for flag in ("toplevel", "test_module", "test_dir", "tests"):
-            if getattr(args, flag) is None:
-                ap.error(f"--sources requires --{flag.replace('_', '-')}")
+        given = [f for f in DUT_SELECTION if getattr(args, f) is not None]
+        if 0 < len(given) < len(DUT_SELECTION):
+            missing = ", ".join(f"--{f.replace('_', '-')}" for f in DUT_SELECTION
+                                if getattr(args, f) is None)
+            ap.error(f"--sources takes the DUT's test selection from --suite NAME "
+                     f"or from all four of {DUT_FLAGS}; missing: {missing}")
+        if not given:
+            if args.suite not in SUITES:
+                ap.error(f"--sources takes the DUT's test selection from --suite "
+                         f"NAME or from all four of {DUT_FLAGS}")
+            # Only the four selections come from the registry; the sources,
+            # build dir and record stay the caller's, in the order given.
+            _, args.toplevel, args.test_module, args.tests, args.test_dir = \
+                SUITES[args.suite]
+            args.test_dir = str(args.test_dir)
         return run_one(args, "custom")
     if args.record is not None and args.suite == "all":
         # One path cannot hold five suites' records; the registry loop would
