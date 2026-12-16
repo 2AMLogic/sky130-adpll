@@ -4,6 +4,15 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-15
+
+- **PR #228**: refactor(verification): select gate-level tests via --suite top
+- **Issue #227** (closed): Remove the duplicate top suite definition from the gate-level wrapper
+
+### 2026-12-13
+
+- **PR #225**: chore(loom): resync installed Loom to v0.20.125
+
 ### 2026-12-08
 
 - **PR #223**: chore(loom): resync installed Loom to v0.20.112
