@@ -18,6 +18,13 @@ run-gate-level.sh itself over stubbed tooling (a PATH stub covers iverilog,
 which CI has not installed when this self-test runs) and check the runner
 process receives the root the wrapper built its source list from.
 
+The PdkPinFile and OpenroadDockerPin cases cover the one home of the open_pdks
+revision, scripts/pdk-pin.sh (#231): sourced, it yields a 40-hex commit or
+refuses; and scripts/openroad-docker.sh, run through both of its entry points
+(directly, and as the .venv/bin/openroad symlink scripts/setup-env.sh installs)
+from a working directory outside the checkout, mounts only that revision.
+Docker is a PATH stub that logs its arguments; no container is launched.
+
 The GateRecordGrading cases pin where run_one's verdict comes from (#163):
 the record checker's content checks, the same ones the standalone checker
 runs over the file on disk, so a record the checker rejects is failed by the
@@ -52,6 +59,7 @@ import run_tests
 
 RTL = run_tests.REPO / "rtl"
 VERIF = run_tests.REPO / "verification"
+SCRIPTS = run_tests.REPO / "scripts"
 
 # The four dut.sources entries a gate-level record must carry, in the
 # wrapper's order, at any checkout depth (#143 acceptance criteria).
@@ -502,7 +510,9 @@ class WrapperPdkRoot(unittest.TestCase):
             f = self.checkout / rel
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text("// selftest fixture\n")
-        pin = self.checkout / "scripts" / "setup-env.sh"
+        # a pin file holding only the assignment: what the wrapper must
+        # accept as the revision, with no guard of its own to lean on
+        pin = self.checkout / "scripts" / "pdk-pin.sh"
         pin.parent.mkdir(parents=True, exist_ok=True)
         pin.write_text(f'CIEL_SKY130_VERSION="{self.PIN}"\n')
         shutil.copyfile(Path(run_tests.__file__),
@@ -599,6 +609,238 @@ class WrapperPdkRoot(unittest.TestCase):
         self.assertEqual(argv[argv.index("--netlist") + 1], GATE_SOURCES[3])
         for flag in ("--toplevel", "--test-module", "--test-dir", "--tests"):
             self.assertNotIn(flag, argv)
+
+    def _run_wrapper_raw(self, *args):
+        """The wrapper's own outcome, whatever it is: its process, with the
+        runner's capture removed first so a later check can tell whether the
+        runner was reached."""
+        self.root_file.unlink(missing_ok=True)
+        return subprocess.run(
+            ["bash", str(self.checkout / "verification" / "gate-level" / "run-gate-level.sh"),
+             *args], env=self.env, capture_output=True, text=True)
+
+    def _assert_refused(self, r, *diagnostics):
+        self.assertEqual(r.returncode, 1, r.stdout)
+        for fragment in diagnostics:
+            self.assertIn(fragment, r.stderr)
+        self.assertFalse(self.root_file.exists(), "the runner was invoked")
+
+    def test_wrapper_refuses_without_a_usable_pin(self):
+        # fail closed: with no pin file to source, or one that refuses its own
+        # value, the wrapper stops before the runner rather than grade against
+        # whatever PDK_ROOT holds
+        pin = self.checkout / "scripts" / "pdk-pin.sh"
+        for content, why in ((None, "no pin file"),
+                             ('echo "FATAL: rejected pin" >&2; return 1\n',
+                              "a pin file that refuses its value")):
+            with self.subTest(case=why):
+                if content is None:
+                    pin.unlink()
+                else:
+                    pin.write_text(content)
+                self._assert_refused(self._run_wrapper_raw(),
+                                     "FATAL", "scripts/pdk-pin.sh")
+
+    def test_wrapper_refuses_a_tree_at_another_revision(self):
+        # a stray tree must not stand in for the pin: the run stops before
+        # the runner, so no record is minted on another revision's models
+        stray = self.base / "pdk-stray"
+        self._pdk_tree(stray)
+        other = ("0" if self.PIN[0] != "0" else "1") + self.PIN[1:]
+        (stray / "sky130A" / "SOURCES").write_text(f"open_pdks {other}\n")
+        self._assert_refused(self._run_wrapper_raw(f"--pdk-root={stray}"),
+                             "FATAL: PDK revision mismatch", self.PIN, other)
+
+
+def _source_pin(pin_file, text=None):
+    """Source a pin file the way a consumer does -- with `text`, a stand-in
+    carrying that content -- and return the completed bash process: exit
+    status, the pin on stdout, diagnostics on stderr."""
+    with tempfile.TemporaryDirectory() as tmp:
+        if text is not None:
+            pin_file = Path(tmp) / "pdk-pin.sh"
+            pin_file.write_text(text)
+        return subprocess.run(
+            ["bash", "-c", "set -euo pipefail; "
+             f"if ! . {shlex.quote(str(pin_file))}; then exit 1; fi; "
+             'printf %s "$CIEL_SKY130_VERSION"'],
+            capture_output=True, text=True)
+
+
+class PdkPinFile(unittest.TestCase):
+    """scripts/pdk-pin.sh is the one home of the open_pdks revision that
+    scripts/setup-env.sh, run-gate-level.sh and scripts/openroad-docker.sh
+    read (#231). Sourced, it yields a 40-hex commit or returns non-zero, so
+    no consumer can grade against an empty or partial pin: `grep -q ""`
+    matches any SOURCES file."""
+
+    PIN_FILE = SCRIPTS / "pdk-pin.sh"
+
+    def test_yields_a_lowercase_40_hex_open_pdks_commit(self):
+        r = _source_pin(self.PIN_FILE)
+        self.assertEqual((r.returncode, r.stderr), (0, ""), r.stderr)
+        self.assertRegex(r.stdout, r"^[0-9a-f]{40}$")
+
+    def test_a_malformed_pin_is_refused(self):
+        pin = _source_pin(self.PIN_FILE).stdout
+        for bad, why in (("", "empty"), (pin[:-1], "truncated"),
+                         (f"{pin}0", "too long"), (pin.upper(), "uppercase"),
+                         (f"{pin[:39]}g", "not hex")):
+            with self.subTest(case=why):
+                r = _source_pin(self.PIN_FILE, self.PIN_FILE.read_text().replace(pin, bad))
+                self.assertEqual((r.returncode, r.stdout), (1, ""), bad)
+                self.assertIn("FATAL", r.stderr)
+
+
+class OpenroadDockerPin(unittest.TestCase):
+    """scripts/openroad-docker.sh mounts only the pinned open_pdks revision.
+    It reads the pin from scripts/pdk-pin.sh beside the real script, so its
+    two entry points -- run directly, and as the .venv/bin/openroad symlink
+    scripts/setup-env.sh installs -- behave the same from a working directory
+    outside the checkout (#231). Docker is a PATH stub that logs its
+    arguments; no container is launched."""
+
+    ARGS = ["-version"]
+    IMAGE = "openroad/orfs:selftest"
+    DIGEST = "sha256:" + "0" * 64
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.checkout = self.base / "checkout"
+        # the caller's working directory, outside the checkout root
+        self.elsewhere = self.base / "elsewhere"
+        self._provision()
+        r = _source_pin(self.checkout / "scripts" / "pdk-pin.sh")
+        self.assertEqual((r.returncode, r.stderr), (0, ""), r.stderr)
+        self.pin = r.stdout
+
+    def _pdk_root(self, name, revision=None):
+        """A PDK root under `name`; its sky130A/SOURCES names `revision`,
+        or is absent with None."""
+        sky130a = self.base / name / "sky130A"
+        sky130a.mkdir(parents=True)
+        if revision is not None:
+            (sky130a / "SOURCES").write_text(f"open_pdks {revision}\n")
+        return self.base / name
+
+    def _provision(self):
+        scripts = self.checkout / "scripts"
+        scripts.mkdir(parents=True)
+        # copy, not copyfile: the launcher runs by its shebang, which needs
+        # the executable bit the checkout carries
+        for name in ("openroad-docker.sh", "pdk-pin.sh"):
+            shutil.copy(SCRIPTS / name, scripts / name)
+        self.elsewhere.mkdir()
+        # the installed entry point, linked the way setup-env.sh links it
+        venv_bin = self.checkout / ".venv" / "bin"
+        venv_bin.mkdir(parents=True)
+        (venv_bin / "openroad").symlink_to("../../scripts/openroad-docker.sh")
+        # docker: a stub that only logs its arguments, one per line -- `docker
+        # info` succeeds, and `docker run` reaching the log is the claim under
+        # test. klt: a stub that answers nothing, so the PDK root comes from
+        # the launcher's existence-only ladder (PDK_ROOT, then ~/.ciel).
+        stubbin = self.base / "bin"
+        stubbin.mkdir()
+        docker = stubbin / "docker"
+        docker.write_text('#!/bin/sh\nprintf \'%s\\n\' "$@" >> "$DOCKER_STUB_LOG"\n')
+        docker.chmod(0o755)
+        klt = stubbin / "klt"
+        klt.write_text("#!/bin/sh\nexit 1\n")
+        klt.chmod(0o755)
+        self.env = {
+            # the venv's bin leads $PATH, as `source .venv/bin/activate` makes it
+            "PATH": f"{venv_bin}{os.pathsep}{stubbin}{os.pathsep}{os.environ['PATH']}",
+            "HOME": str(self.base / "home"),  # neither ~/.ciel nor ~/.volare
+            "OPENROAD_DOCKER_IMAGE": self.IMAGE,
+            "OPENROAD_DOCKER_DIGEST": self.DIGEST,
+        }
+
+    def _entry_points(self):
+        """(label, argv) for each way the launcher is reached -- the venv
+        link spelled both ways -- none of them from inside the checkout."""
+        return [
+            ("direct", [str(self.checkout / "scripts" / "openroad-docker.sh"), *self.ARGS]),
+            ("venv link on PATH", ["openroad", *self.ARGS]),
+            ("venv link by relative path",
+             [f"../{self.checkout.name}/.venv/bin/openroad", *self.ARGS]),
+        ]
+
+    def _launch(self, argv, pdk_root=None):
+        """One invocation from the caller's directory: the completed process
+        and the arguments of every docker call it made, one per line."""
+        log = self.base / "docker.log"
+        log.write_text("")
+        env = dict(self.env, DOCKER_STUB_LOG=str(log))
+        if pdk_root is not None:
+            env["PDK_ROOT"] = str(pdk_root)
+        r = subprocess.run(argv, env=env, cwd=self.elsewhere,
+                           capture_output=True, text=True)
+        return r, log.read_text().splitlines()
+
+    def _mounts(self, calls):
+        """the -v arguments: each a host path mounted at its own path"""
+        return [calls[i + 1] for i, arg in enumerate(calls) if arg == "-v"]
+
+    def _assert_reached_docker_run(self, r, calls):
+        """`docker info` (the daemon probe) then `docker run`: the caller's
+        directory mounted at its own path -- the launcher mounts $(pwd), the
+        physical path -- and the caller's arguments forwarded."""
+        self.assertEqual(r.returncode, 0, f"launcher failed:\n{r.stdout}\n{r.stderr}")
+        self.assertEqual(calls[:2], ["info", "run"])
+        self.assertIn(f"{self.elsewhere.resolve()}:{self.elsewhere.resolve()}",
+                      self._mounts(calls))
+        self.assertEqual(calls[-len(self.ARGS):], self.ARGS)
+
+    def test_the_pinned_revision_is_mounted_from_each_entry_point(self):
+        pdk = self._pdk_root("pdk", self.pin)
+        for label, argv in self._entry_points():
+            with self.subTest(entry_point=label):
+                r, calls = self._launch(argv, pdk)
+                self._assert_reached_docker_run(r, calls)
+                self.assertIn(f"{pdk}:{pdk}", self._mounts(calls))
+
+    def test_another_revision_stops_before_docker_run(self):
+        other = ("0" if self.pin[0] != "0" else "1") + self.pin[1:]
+        stray = self._pdk_root("pdk-stray", other)
+        for label, argv in self._entry_points():
+            with self.subTest(entry_point=label):
+                r, calls = self._launch(argv, stray)
+                self.assertEqual(calls, ["info"])  # the daemon probe, nothing more
+                self.assertEqual(r.returncode, 1, r.stdout)
+                self.assertIn("FATAL: PDK revision mismatch", r.stderr)
+                self.assertIn(other, r.stderr)
+
+    def test_a_resolved_pdk_without_a_sources_file_warns_and_still_runs(self):
+        pdk = self._pdk_root("pdk-no-sources")
+        for label, argv in self._entry_points():
+            with self.subTest(entry_point=label):
+                r, calls = self._launch(argv, pdk)
+                self._assert_reached_docker_run(r, calls)
+                self.assertIn(f"WARNING: {pdk}/sky130A/SOURCES not found; cannot verify"
+                              f" the PDK revision against the pin {self.pin}.", r.stderr)
+
+    def test_no_pdk_resolved_runs_with_no_pdk_mount_and_no_complaint(self):
+        for label, argv in self._entry_points():
+            with self.subTest(entry_point=label):
+                r, calls = self._launch(argv)
+                self._assert_reached_docker_run(r, calls)
+                self.assertEqual(self._mounts(calls),
+                                 [f"{self.elsewhere.resolve()}:{self.elsewhere.resolve()}"])
+                for noise in ("WARNING", "FATAL"):
+                    self.assertNotIn(noise, r.stderr)
+
+    def test_a_refused_pin_stops_before_any_docker_call(self):
+        pin_file = self.checkout / "scripts" / "pdk-pin.sh"
+        pin_file.write_text(pin_file.read_text().replace(self.pin, ""))
+        pdk = self._pdk_root("pdk", self.pin)
+        for label, argv in self._entry_points():
+            with self.subTest(entry_point=label):
+                r, calls = self._launch(argv, pdk)
+                self.assertEqual(calls, [])
+                self.assertEqual(r.returncode, 1, r.stdout)
+                self.assertIn("pdk-pin.sh", r.stderr)
 
 
 if __name__ == "__main__":

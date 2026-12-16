@@ -9,7 +9,8 @@
 #
 # What it does, in order:
 #   1. Resolves the sky130 cell models under $PDK_ROOT and verifies the tree
-#      IS the open_pdks revision scripts/setup-env.sh pins (its SOURCES file).
+#      IS the pinned open_pdks revision (scripts/pdk-pin.sh, via its SOURCES
+#      file).
 #   2. Verifies every source file on the list exists -- a missing PDK or model
 #      file is a hard error with the path, never a skip and never a Python
 #      traceback.
@@ -53,6 +54,7 @@ DEFINES="${HERE}/sky130_fd_sc_hd_sim_defines.v"
 NETLIST="flow/adpll/records/adpll_top_synth.v"
 RECORD="${HERE}/records/result-gate.json"
 NOTE="${HERE}/records/result-gate.method.md"
+PDK_PIN="scripts/pdk-pin.sh"
 SETUP_ENV="scripts/setup-env.sh"
 
 PDK_ROOT="${PDK_ROOT:-${HOME}/.ciel}"
@@ -77,16 +79,19 @@ for arg in "$@"; do
 done
 
 # --- 1/3 PDK revision ------------------------------------------------------
-# The pin lives in exactly one place: scripts/setup-env.sh. Parse it rather
-# than duplicating it, so a re-pin there cannot leave this script grading a
-# different PDK than the one the environment provisions.
+# The pin lives in exactly one place: scripts/pdk-pin.sh, sourced here (the
+# same file scripts/setup-env.sh provisions and scripts/openroad-docker.sh
+# mounts) rather than parsed out of a consumer, so a re-pin there cannot
+# leave this script grading a different PDK than the one the environment
+# provisions. The file refuses a malformed pin itself; any non-zero return
+# stops this run before a record can be minted.
 echo "== 1/3 sky130A PDK under ${PDK_ROOT} =="
-[ -f "${SETUP_ENV}" ] || die "${SETUP_ENV} not found; cannot read the PDK pin."
-PINNED_PDK="$(sed -n 's/^CIEL_SKY130_VERSION="\([0-9a-f]\{40\}\)"$/\1/p' "${SETUP_ENV}" | head -1)"
-[ -n "${PINNED_PDK}" ] ||
-  die "could not parse CIEL_SKY130_VERSION from ${SETUP_ENV}
-  -> that pin is this script's only source of truth for the PDK revision; if
-     its assignment form changed, update the sed expression here too."
+[ -f "${PDK_PIN}" ] || die "${PDK_PIN} not found; cannot read the PDK pin."
+# shellcheck source=scripts/pdk-pin.sh
+. "${PDK_PIN}" ||
+  die "${PDK_PIN} did not provide a well-formed open_pdks revision (see its message above).
+  -> that file is this script's only source of truth for the PDK revision."
+PINNED_PDK="${CIEL_SKY130_VERSION}"
 
 SOURCES_FILE="${PDK_ROOT}/sky130A/SOURCES"
 [ -f "${SOURCES_FILE}" ] ||
@@ -95,7 +100,7 @@ SOURCES_FILE="${PDK_ROOT}/sky130A/SOURCES"
      --pdk-root=<path> / set PDK_ROOT to the tree you mean."
 if ! grep -q "${PINNED_PDK}" "${SOURCES_FILE}"; then
   die "PDK revision mismatch under ${PDK_ROOT}.
-  expected (${SETUP_ENV} pin): open_pdks ${PINNED_PDK}
+  expected (${PDK_PIN} pin): open_pdks ${PINNED_PDK}
   installed (${SOURCES_FILE}): $(tr '\n' ' ' < "${SOURCES_FILE}" | sed 's/ *$//')
   -> a stray tree must not stand in for the pin: cell models differ between
      open_pdks revisions, so a record minted here would not be the pinned

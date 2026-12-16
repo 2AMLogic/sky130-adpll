@@ -43,7 +43,6 @@ cd "${REPO_ROOT}" || exit 1
 KLT_VERSION="0.9.2"
 CIEL_VERSION="2.6.1"
 CIEL_PDK_FAMILY="sky130"
-CIEL_SKY130_VERSION="f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
 # Yosys is pinned as a YoWASP PyPI wheel, not as a host package. The wheel is
 # `py3-none-any` and ships a single WebAssembly module,
 # `yowasp_yosys/yosys.wasm`, which contains Yosys *and* the `abc` mapper
@@ -56,6 +55,16 @@ CIEL_SKY130_VERSION="f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
 # version string.
 YOWASP_YOSYS_VERSION="0.68.0.0.post1208"
 YOWASP_YOSYS_WASM_SHA256="e37a7e65e3fa4efbbd64a9c1b0e906be16cdc6c4d5273109d17537f78449f38c"
+# The open_pdks revision (CIEL_SKY130_VERSION) is the one pin not assigned
+# here: scripts/pdk-pin.sh owns it because verification/gate-level/
+# run-gate-level.sh and scripts/openroad-docker.sh pin the same PDK from that
+# file, so a re-pin is a single edit shared by all three.
+# shellcheck source=scripts/pdk-pin.sh
+if ! . "${REPO_ROOT}/scripts/pdk-pin.sh"; then
+  echo "FATAL: scripts/pdk-pin.sh did not provide a usable open_pdks revision"
+  echo "  (see its message above); the sky130A PDK cannot be provisioned without it."
+  exit 1
+fi
 # ----------------------------------------------------------------------------
 
 PDK_ROOT="${PDK_ROOT:-${HOME}/.ciel}"

@@ -27,7 +27,7 @@ without one):
 | what it is not | not a timing result — **no SDF**, no static timing, no frequency/delay/jitter claim |
 | netlist | `flow/adpll/records/adpll_top_synth.v` — the sha256 it graded is recorded in `records/result-gate.json` (`dut.netlist_sha256`) and re-derived against the tree by `check_records.py` |
 | cell models | `$PDK_ROOT/sky130A/libs.ref/sky130_fd_sc_hd/verilog/{primitives,sky130_fd_sc_hd}.v` |
-| open_pdks | `f6eeac7dad08` (the `CIEL_SKY130_VERSION` pin in `scripts/setup-env.sh`) |
+| open_pdks | `f6eeac7dad08` (the `CIEL_SKY130_VERSION` pin in `scripts/pdk-pin.sh`, which the wrapper sources and `scripts/setup-env.sh` provisions) |
 | sim defines | `FUNCTIONAL` and `UNIT_DELAY` (empty replacement → zero delay); `USE_POWER_PINS` **not** defined |
 | DUT | `adpll_top`, driven by `verification/test_top.py` — byte-identical to the RTL run's test module |
 | tools | Icarus Verilog 13.0, cocotb 1.9.2 |
