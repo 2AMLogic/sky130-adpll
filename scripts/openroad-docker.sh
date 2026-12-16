@@ -67,7 +67,7 @@ while [ -L "${SELF}" ]; do
     *) SELF="$(dirname "${SELF}")/${TARGET}" ;;
   esac
 done
-SCRIPT_DIR="$(cd "$(dirname "${SELF}")" && pwd)"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname "${SELF}")" && pwd)"
 
 # The open_pdks revision this launcher may mount is the one every consumer
 # shares: scripts/pdk-pin.sh, sourced rather than scraped out of a consumer,

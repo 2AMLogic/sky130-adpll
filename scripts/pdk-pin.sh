@@ -14,8 +14,8 @@
 #
 # Sourcing either sets CIEL_SKY130_VERSION to a 40-hex commit and returns 0,
 # or prints a FATAL line and returns non-zero. A consumer treats any non-zero
-# return as fatal: an empty or partial pin would otherwise match any SOURCES
-# file (`grep -q ""` succeeds).
+# return as fatal: an empty pin or an empty line in the pin would match any
+# SOURCES file, and a partial pin could match a different revision.
 #
 # Re-pin by changing the one assignment below. The same revision is recorded
 # by hand in flow/smoke/records/environment.json,
@@ -24,7 +24,7 @@
 
 CIEL_SKY130_VERSION="f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
 
-if ! printf '%s\n' "${CIEL_SKY130_VERSION:-}" | grep -Eq '^[0-9a-f]{40}$'; then
+if [[ ! ${CIEL_SKY130_VERSION} =~ ^[0-9a-f]{40}$ ]]; then
   echo "FATAL: scripts/pdk-pin.sh: CIEL_SKY130_VERSION must be a 40-hex open_pdks" >&2
   echo "  commit; found '${CIEL_SKY130_VERSION:-}' (empty or malformed)." >&2
   # `return`, never `exit`: this file is only ever sourced.

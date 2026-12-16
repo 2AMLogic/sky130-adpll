@@ -685,7 +685,7 @@ class PdkPinFile(unittest.TestCase):
         pin = _source_pin(self.PIN_FILE).stdout
         for bad, why in (("", "empty"), (pin[:-1], "truncated"),
                          (f"{pin}0", "too long"), (pin.upper(), "uppercase"),
-                         (f"{pin[:39]}g", "not hex")):
+                         (f"{pin[:39]}g", "not hex"), (f"{pin}\n", "trailing newline")):
             with self.subTest(case=why):
                 r = _source_pin(self.PIN_FILE, self.PIN_FILE.read_text().replace(pin, bad))
                 self.assertEqual((r.returncode, r.stdout), (1, ""), bad)
@@ -709,8 +709,6 @@ class OpenroadDockerPin(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.base = Path(tmp.name)
         self.checkout = self.base / "checkout"
-        # the caller's working directory, outside the checkout root
-        self.elsewhere = self.base / "elsewhere"
         self._provision()
         r = _source_pin(self.checkout / "scripts" / "pdk-pin.sh")
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stderr)
@@ -732,7 +730,6 @@ class OpenroadDockerPin(unittest.TestCase):
         # the executable bit the checkout carries
         for name in ("openroad-docker.sh", "pdk-pin.sh"):
             shutil.copy(SCRIPTS / name, scripts / name)
-        self.elsewhere.mkdir()
         # the installed entry point, linked the way setup-env.sh links it
         venv_bin = self.checkout / ".venv" / "bin"
         venv_bin.mkdir(parents=True)
@@ -764,7 +761,7 @@ class OpenroadDockerPin(unittest.TestCase):
             ("direct", [str(self.checkout / "scripts" / "openroad-docker.sh"), *self.ARGS]),
             ("venv link on PATH", ["openroad", *self.ARGS]),
             ("venv link by relative path",
-             [f"../{self.checkout.name}/.venv/bin/openroad", *self.ARGS]),
+             [f"{self.checkout.name}/.venv/bin/openroad", *self.ARGS]),
         ]
 
     def _launch(self, argv, pdk_root=None):
@@ -775,7 +772,7 @@ class OpenroadDockerPin(unittest.TestCase):
         env = dict(self.env, DOCKER_STUB_LOG=str(log))
         if pdk_root is not None:
             env["PDK_ROOT"] = str(pdk_root)
-        r = subprocess.run(argv, env=env, cwd=self.elsewhere,
+        r = subprocess.run(argv, env=env, cwd=self.base,
                            capture_output=True, text=True)
         return r, log.read_text().splitlines()
 
@@ -789,7 +786,7 @@ class OpenroadDockerPin(unittest.TestCase):
         physical path -- and the caller's arguments forwarded."""
         self.assertEqual(r.returncode, 0, f"launcher failed:\n{r.stdout}\n{r.stderr}")
         self.assertEqual(calls[:2], ["info", "run"])
-        self.assertIn(f"{self.elsewhere.resolve()}:{self.elsewhere.resolve()}",
+        self.assertIn(f"{self.base.resolve()}:{self.base.resolve()}",
                       self._mounts(calls))
         self.assertEqual(calls[-len(self.ARGS):], self.ARGS)
 
@@ -797,6 +794,16 @@ class OpenroadDockerPin(unittest.TestCase):
         pdk = self._pdk_root("pdk", self.pin)
         for label, argv in self._entry_points():
             with self.subTest(entry_point=label):
+                r, calls = self._launch(argv, pdk)
+                self._assert_reached_docker_run(r, calls)
+                self.assertIn(f"{pdk}:{pdk}", self._mounts(calls))
+
+    def test_relative_entry_points_work_with_cdpath(self):
+        self.env["CDPATH"] = "."
+        pdk = self._pdk_root("pdk", self.pin)
+        for entry in ("scripts/openroad-docker.sh", ".venv/bin/openroad"):
+            with self.subTest(entry_point=entry):
+                argv = [f"{self.checkout.name}/{entry}", *self.ARGS]
                 r, calls = self._launch(argv, pdk)
                 self._assert_reached_docker_run(r, calls)
                 self.assertIn(f"{pdk}:{pdk}", self._mounts(calls))
@@ -827,7 +834,7 @@ class OpenroadDockerPin(unittest.TestCase):
                 r, calls = self._launch(argv)
                 self._assert_reached_docker_run(r, calls)
                 self.assertEqual(self._mounts(calls),
-                                 [f"{self.elsewhere.resolve()}:{self.elsewhere.resolve()}"])
+                                 [f"{self.base.resolve()}:{self.base.resolve()}"])
                 for noise in ("WARNING", "FATAL"):
                     self.assertNotIn(noise, r.stderr)
 

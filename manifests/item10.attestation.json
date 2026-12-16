@@ -59,7 +59,7 @@
         "role": "hygiene",
         "path": "reuse.lock.json",
         "passed": true,
-        "content_hash": "sha256:05ff10fdefa2445f7dbf876d51012c5584eb8d1fe22d65696b915c76ff20bece"
+        "content_hash": "sha256:1fc01d401c47b3298cac927d156e1c9dfcd885b77aa1482527008928cbc24ac8"
       },
       {
         "check": "present",
