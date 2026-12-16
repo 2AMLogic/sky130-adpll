@@ -808,6 +808,20 @@ class OpenroadDockerPin(unittest.TestCase):
                 self._assert_reached_docker_run(r, calls)
                 self.assertIn(f"{pdk}:{pdk}", self._mounts(calls))
 
+    def test_installed_launcher_works_through_a_symlinked_venv(self):
+        # A logical cd would land in the caller's scripts directory when
+        # it collapses the installed link's ../.. before following .venv.
+        (self.base / "scripts").mkdir()
+        venv = self.base / ".venv"
+        venv.symlink_to(self.checkout / ".venv", target_is_directory=True)
+        self.env["PATH"] = f"{venv / 'bin'}{os.pathsep}{self.env['PATH']}"
+        pdk = self._pdk_root("pdk", self.pin)
+        for entry in ("./.venv/bin/openroad", "openroad"):
+            with self.subTest(entry_point=entry):
+                r, calls = self._launch([entry, *self.ARGS], pdk)
+                self._assert_reached_docker_run(r, calls)
+                self.assertIn(f"{pdk}:{pdk}", self._mounts(calls))
+
     def test_another_revision_stops_before_docker_run(self):
         other = ("0" if self.pin[0] != "0" else "1") + self.pin[1:]
         stray = self._pdk_root("pdk-stray", other)
