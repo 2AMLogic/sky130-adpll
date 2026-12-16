@@ -41,7 +41,7 @@ uploads them as the `verification-result` artifact.
 |---|---|
 | `run_tests.py` | runner: smoke group + negative-control group, writes the record |
 | `check_records.py` | validates a record (versions present, control failed on an assertion, gate provenance); its content checks also grade the runner's own record before `ok` is assigned |
-| `selftest_run_tests.py` | self-test of `run_tests.py`'s CLI gating and record grading (stdlib only; `python3 verification/selftest_run_tests.py`) |
+| `selftest_run_tests.py` | self-test of `run_tests.py`'s CLI gating and record grading, and of the PDK-pin plumbing of the gate-level and OpenROAD Docker launchers (stdlib only; `python3 verification/selftest_run_tests.py`) |
 | `requirements.txt` | pinned Python deps |
 | `test_<block>.py` | per-block cocotb tests (loop filter, divider, lock detect, DCO code, top) |
 | `gate-level/` | re-runs `test_top` on the synthesized netlist (`run-gate-level.sh`, sim defines, committed record); pre-layout zero-delay functional, no SDF |
@@ -57,8 +57,11 @@ runner reports a failure: a harness that cannot fail proves nothing.
 
 Python deps are pinned in `requirements.txt` — the pin of record for cocotb;
 `scripts/setup-env.sh` installs from it (`-r verification/requirements.txt`)
-rather than pinning in parallel. That script additionally pins `klt`, Yosys
-and the sky130A PDK (open_pdks `f6eeac7d…`); `iverilog` and
+rather than pinning in parallel. That script additionally pins `klt` and
+Yosys, and sources the sky130A PDK pin (open_pdks `f6eeac7d…`) from
+`../scripts/pdk-pin.sh` -- the one file `gate-level/run-gate-level.sh` and
+`../scripts/openroad-docker.sh` read it from too, so all three grade the same
+revision; `iverilog` and
 `verilator` still come from the host, and their versions are read from each
 tool's own `--version` output into every record. The T1 item 9 inventory
 (`../manifests/item9.inventory.json`) pins the PDK revision and the tool

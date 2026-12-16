@@ -17,6 +17,8 @@
 # whenever a native `openroad` is not already on $PATH and `docker` is
 # available, so `source .venv/bin/activate` makes `openroad` resolve the
 # same way it does for `iverilog`/`yosys`. It can also be run directly.
+# Either way, and from any working directory, it reads the open_pdks pin
+# from `scripts/pdk-pin.sh` beside this file (the link is followed first).
 #
 # Usage (identical to a native `openroad` binary):
 #   ./scripts/openroad-docker.sh -version
@@ -49,6 +51,37 @@ OPENROAD_DOCKER_DIGEST="${OPENROAD_DOCKER_DIGEST:-sha256:ebc8142da6d65d1a1e9a528
 # ------------------------------------------------------------------------------
 
 set -euo pipefail
+
+# Where this script really lives. setup-env.sh installs it as the relative
+# link .venv/bin/openroad -> ../../scripts/openroad-docker.sh, so an activated
+# venv runs it with BASH_SOURCE[0] inside .venv/bin, where the pin file beside
+# the real script is not. Following the link to an absolute path first makes
+# that lookup independent of the caller's working directory too. No
+# `readlink -f` / `realpath`: older macOS has neither, and a plain readlink
+# is all POSIX guarantees.
+SELF="${BASH_SOURCE[0]}"
+while [ -L "${SELF}" ]; do
+  TARGET="$(readlink "${SELF}")"
+  case "${TARGET}" in
+    /*) SELF="${TARGET}" ;;
+    *) SELF="$(dirname "${SELF}")/${TARGET}" ;;
+  esac
+done
+# Follow directory symlinks before collapsing .. in a relative link target.
+SCRIPT_DIR="$(CDPATH='' cd -P -- "$(dirname "${SELF}")" && pwd)"
+
+# The open_pdks revision this launcher may mount is the one every consumer
+# shares: scripts/pdk-pin.sh, sourced rather than scraped out of a consumer,
+# so a re-pin there is one edit for setup-env.sh, the gate-level rerun and
+# this script. The file refuses a malformed pin itself, and the PDK check
+# below relies on that: a non-zero return is fatal whether or not a PDK
+# resolves.
+# shellcheck source=scripts/pdk-pin.sh
+if ! . "${SCRIPT_DIR}/pdk-pin.sh"; then
+  echo "FATAL: ${SCRIPT_DIR}/pdk-pin.sh did not provide a usable open_pdks pin" >&2
+  echo "  (see its message above); refusing to mount a PDK against no pin." >&2
+  exit 1
+fi
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "FATAL: docker not found on \$PATH." >&2
@@ -103,17 +136,17 @@ fi
 # Check the resolved PDK tree is the pinned open_pdks revision (its
 # sky130A/SOURCES file names the revision it was built from) before mounting
 # it, so a stray tree -- e.g. a leftover ~/.volare at a previous pin -- cannot
-# be used silently. The pin is read from scripts/setup-env.sh, its one home.
-PIN_REV="$(sed -n 's/^CIEL_SKY130_VERSION="\([0-9a-f]*\)".*/\1/p' \
-  "$(dirname "${BASH_SOURCE[0]}")/setup-env.sh" 2>/dev/null | head -1)"
-if [ -n "${PDK_MOUNT_DIR}" ] && [ -n "${PIN_REV}" ]; then
+# be used silently. A resolved tree with no SOURCES file is mounted with a
+# warning (the revision cannot be known), a known mismatch is refused.
+PIN_REV="${CIEL_SKY130_VERSION}"
+if [ -n "${PDK_MOUNT_DIR}" ]; then
   SOURCES_FILE="${PDK_MOUNT_DIR}/${PDK:-sky130A}/SOURCES"
   if [ ! -f "${SOURCES_FILE}" ]; then
     echo "WARNING: ${SOURCES_FILE} not found; cannot verify the PDK revision" \
          "against the pin ${PIN_REV}." >&2
   elif ! grep -q "${PIN_REV}" "${SOURCES_FILE}"; then
     echo "FATAL: PDK revision mismatch: the resolved PDK root ${PDK_MOUNT_DIR}" >&2
-    echo "  is not open_pdks ${PIN_REV} (the pin in scripts/setup-env.sh)." >&2
+    echo "  is not open_pdks ${PIN_REV} (the pin in scripts/pdk-pin.sh)." >&2
     echo "  Its SOURCES says:" >&2
     sed 's/^/    /' "${SOURCES_FILE}" >&2
     echo "  Set PDK_ROOT to a ciel tree at the pinned revision (~/.ciel)." >&2
