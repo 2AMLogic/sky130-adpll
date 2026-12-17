@@ -2,7 +2,22 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide role (newest first).
 
+## Archives
+
+- [2026-10](work_log/WORK_LOG_2026-10.md)
+
 ## Entries
+
+### 2026-12-17
+
+- **PR #233**: Bump Repo Skills 0.26.1 -> 0.29.20
+
+### 2026-12-16
+
+- **PR #232**: fix(scripts): share one open_pdks pin and follow the openroad symlink
+- **PR #230**: chore(loom): resync installed Loom to v0.20.144
+- **PR #226**: chore(loom): resync installed Loom to v0.20.136
+- **Issue #231** (closed): Remove duplicate open_pdks pin parsing from the verification launchers
 
 ### 2026-12-15
 
@@ -239,12 +254,3 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 - **PR #14**: docs: drop stale sibling-repo references from vendored smoke scripts
 - **Issue #13** (closed): Remove stale sibling-repo references from smoke scripts (missing environment doc, modexp RTL)
-
-### 2026-10-17
-
-- **PR #10**: feat: pin toolchain and add digital and cell-SPICE smoke records
-- **PR #9**: docs(spec): propose target spec, decision record and placement approach
-- **PR #8**: feat: add cocotb/Icarus harness with negative control, RTL lint gate and CI job
-- **PR #1**: chore(loom): Install Loom 0.19.1181
-- **Issue #4** (closed): Testbench harness and RTL lint skeleton: cocotb + Icarus runner, negative control, CI (T1 item 9)
-- **Issue #3** (closed): Pin the sky130 environment (adopt sky130-modexp's setup) and commit digital and cell-level SPICE smoke runs
