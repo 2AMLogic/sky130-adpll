@@ -14,6 +14,7 @@ PDK build -- is driven through the real script on a mutated copy of the
 committed reports and must fail the run with a message naming it.
 """
 
+import copy
 import json
 import subprocess
 import sys
@@ -59,6 +60,22 @@ def a_passing_corner(docs):
             if corner["status"] == "pass":
                 return doc, corner
     raise AssertionError("no passing corner")
+
+
+def crossing_measurement(corner):
+    return next(m for m in corner["measurements"] if m["name"] == XING)
+
+
+def set_rising_crossings(corner, times):
+    measurement = crossing_measurement(corner)
+    measurement["value"] = len(times)
+    trace = measurement["crossings"]
+    trace["times"] = times
+    trace["edges"] = ["rise"] * len(times)
+    trace["reductions"]["period"] = {
+        "n": max(0, len(times) - 1),
+        "mean": (times[-1] - times[0]) / (len(times) - 1) if len(times) > 1 else None,
+    }
 
 
 class CommittedReports(unittest.TestCase):
@@ -186,14 +203,75 @@ class Gate(unittest.TestCase):
         self.assertIn(f"**Excluded unit** `{corner['corner_id']}`: status=error [engine_exit]", out)
         self.assertIn("usable: 239; missing: 1; excluded: 1", out)
 
-    def test_non_oscillating_pass_is_excluded(self):
+    def test_empty_and_short_traces_have_distinct_diagnostics(self):
+        for times, reason in (([], "no rising crossings observed"),
+                              ([15e-9, 25e-9], "too few settled crossings"),
+                              ([15e-9, 25e-9, 35e-9], "too few settled crossings")):
+            with self.subTest(times=times):
+                docs = load_reports()
+                _, corner = a_passing_corner(docs)
+                set_rising_crossings(corner, times)
+                code, out = run_gate(docs)
+                self.assertEqual(code, 1)
+                self.assertIn(reason, out)
+                self.assertIn("usable: 239; missing: 1; excluded: 1", out)
+
+    def test_fallback_and_low_margin_frequencies_are_measurable(self):
+        request = json.loads((DCO / "request.json").read_text())
+        spec = next(m for m in request["measurements"] if m["name"] == XING)
+        self.assertEqual((spec["crossings"]["from"], spec["crossings"]["to"]), ("10n", "60n"))
+        self.assertEqual(spec["limits"]["min"], 4)
+        for mhz in (100, 160):
+            with self.subTest(mhz=mhz):
+                docs = load_reports()
+                _, corner = a_passing_corner(docs)
+                times = [12e-9 + i * 1e-6 / mhz for i in range(mhz // 20)]
+                self.assertGreaterEqual(len(times), spec["limits"]["min"])
+                set_rising_crossings(corner, times)
+                code, out = run_gate(docs)
+                self.assertEqual(code, 0, out)
+                self.assertIn(f"Sampled minimum {mhz:.1f} MHz", out)
+
+    def test_invalid_timestamps_or_edges_are_excluded(self):
+        for field, index, value in (("times", 0, 9e-9), ("times", -1, 61e-9),
+                                    ("times", 1, 11e-9), ("times", 2, float("nan")),
+                                    ("edges", 2, "fall")):
+            with self.subTest(field=field, index=index, value=value):
+                docs = load_reports()
+                _, corner = a_passing_corner(docs)
+                set_rising_crossings(corner, [11e-9, 21e-9, 31e-9, 41e-9, 51e-9])
+                crossing_measurement(corner)["crossings"][field][index] = value
+                code, out = run_gate(docs)
+                self.assertEqual(code, 1)
+                self.assertIn("usable: 239; missing: 1; excluded: 1", out)
+
+    def test_stored_period_must_agree_with_timestamps(self):
+        for field, value in (("mean", None), ("mean", -1e-9), ("mean", float("inf")),
+                             ("mean", 1e-15), ("n", 1)):
+            with self.subTest(field=field, value=value):
+                docs = load_reports()
+                _, corner = a_passing_corner(docs)
+                crossing_measurement(corner)["crossings"]["reductions"]["period"][field] = value
+                code, out = run_gate(docs)
+                self.assertEqual(code, 1)
+                self.assertIn("stored period", out)
+                self.assertIn("usable: 239; missing: 1; excluded: 1", out)
+
+    def test_unrequested_coordinates_fail_the_standalone_gate(self):
         docs = load_reports()
-        _, corner = a_passing_corner(docs)
-        xing = next(m for m in corner["measurements"] if m["name"] == XING)
-        xing["crossings"]["reductions"]["period"]["mean"] = None
+        doc, corner = a_passing_corner(docs)
+        extra = copy.deepcopy(corner)
+        extra.update(supply_v={"vdd": 1.98}, corner_id="synthetic-held-rail")
+        for measurement in extra["measurements"]:
+            if measurement["name"] in ("vdd_mean", "en_max"):
+                measurement["value"] = 1.98
+        crossing_measurement(extra)["crossings"]["level"] = 0.99
+        doc["corners"].append(extra)
         code, out = run_gate(docs)
         self.assertEqual(code, 1)
-        self.assertIn(f"**Excluded unit** `{corner['corner_id']}`: no settled period", out)
+        self.assertIn("**Unexpected unit** `synthetic-held-rail`", out)
+        self.assertIn("1.98", out)
+        self.assertIn("usable: 240; missing: 0; excluded: 1", out)
 
     def test_wrong_rail_or_enable_readback_is_excluded(self):
         for name in ("vdd_mean", "en_max"):
@@ -285,6 +363,40 @@ class Gate(unittest.TestCase):
         code, out = run_gate(docs)
         self.assertEqual(code, 1)
         self.assertIn("one model library: **FAIL**", out)
+
+    def test_identical_missing_or_invalid_worker_identities_fail(self):
+        for field, value in (("runner_models_lib_sha256", None), ("binary_sha256", None),
+                             ("binary_sha256", "z" * 64), ("ami_id", None), ("ami_id", "ami-")):
+            with self.subTest(field=field, value=value):
+                docs = load_reports()
+                for doc in docs:
+                    remote = doc["environment"]["remote"]
+                    for job in remote.get("fleet") or [remote]:
+                        if job:
+                            identity = job["worker_environment"]["simulator"] if field == "binary_sha256" else job
+                            identity[field] = value
+                code, out = run_gate(docs)
+                self.assertEqual(code, 1)
+                self.assertIn("**FAIL**", out)
+                self.assertNotIn("Traceback", out)
+
+    def test_worker_model_library_requires_reported_and_actual_match(self):
+        for field, value in (("models_lib_comparison", {"status": "mismatch"}),
+                             ("models_lib_comparison", None), ("runner_models_lib_sha256", "e" * 64)):
+            with self.subTest(field=field, value=value):
+                docs = load_reports()
+                first_job(docs[-1])[field] = value
+                code, out = run_gate(docs)
+                self.assertEqual(code, 1)
+                self.assertIn("model library", out)
+                self.assertIn("**FAIL**", out)
+
+    def test_a_launched_job_cannot_lose_its_worker_provenance(self):
+        docs = load_reports()
+        docs[0]["environment"]["remote"]["fleet"][0] = None
+        code, out = run_gate(docs)
+        self.assertEqual(code, 1)
+        self.assertIn("**FAIL**: fleet provenance disagrees with the launched job IDs", out)
 
     def test_a_job_that_did_not_finish_fails_the_combining_gate(self):
         docs = load_reports()

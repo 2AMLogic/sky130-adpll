@@ -18,7 +18,7 @@
        "signal": "v(clk)", "level": {"frac_of": "vdd", "fraction": 0.5},
        "edge": "rise", "from": "10n", "to": "60n", "max": 1000,
        "reduce": ["period", "cycle_to_cycle", "tie"]},
-     "limits": {"min": 10}},
+     "limits": {"min": 4}},
     {"name": "vdd_mean", "expr": "mean(v(vdd))", "unit": "V"},
     {"name": "en_max", "expr": "maximum(v(en))", "unit": "V"},
     {"name": "cc_pins", "expr": "(mean(v(c0)) + 2*mean(v(c1)) + 4*mean(v(c2)) + 8*mean(v(c3)) + 16*mean(v(c4)) + 32*mean(v(c5))) / mean(v(vdd))"},

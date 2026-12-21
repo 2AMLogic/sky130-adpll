@@ -20,6 +20,8 @@ partial coverage.
 """
 
 import json
+import math
+import re
 import sys
 from pathlib import Path
 
@@ -33,7 +35,8 @@ ROW3_MAX_PCT = 0.1
 MARGIN_WINDOW_MHZ = (160.0, 240.0)
 FALLBACK_MHZ = 100.0
 TARGET_MHZ = 200.0
-MIN_CROSSINGS = 10
+MIN_CROSSINGS = 4
+WINDOW_S = (10e-9, 60e-9)
 PIN = "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
 XING = "clk_rise_xings"
 
@@ -46,9 +49,8 @@ def measurement(corner, name):
 
 
 def unit_key(corner):
-    return (corner["process"], round(corner["supply_v"]["vdd"], 3),
-            round(corner["temperature_c"], 1),
-            int(corner["params"]["cc"]), int(corner["params"]["fc"]))
+    return (corner["process"], corner["supply_v"]["vdd"], corner["temperature_c"],
+            corner["params"]["cc"], corner["params"]["fc"])
 
 
 def expected_keys():
@@ -56,34 +58,56 @@ def expected_keys():
             for p in PROCESSES for v in SUPPLIES for t in TEMPS for cc, fc in CODES}
 
 
-def problems(corner):
+def finite(value):
+    return type(value) in (float, int) and math.isfinite(value)
+
+
+def settled_period(measure):
+    trace = measure.get("crossings") or {}
+    times = trace.get("times")
+    if not isinstance(times, list):
+        raise ValueError("crossing timestamps unavailable")
+    if not times:
+        raise ValueError("no rising crossings observed in the settled window")
+    if len(times) < MIN_CROSSINGS:
+        raise ValueError(f"too few settled crossings ({len(times)} of {MIN_CROSSINGS} required)")
+    if trace.get("edges") != ["rise"] * len(times) or trace.get("truncated") is not False:
+        raise ValueError("expected a complete rising-edge trace")
+    if any(not finite(t) or not WINDOW_S[0] <= t <= WINDOW_S[1] for t in times):
+        raise ValueError("invalid crossing timestamp in the 10–60 ns window")
+    if any(b <= a for a, b in zip(times, times[1:])):
+        raise ValueError("crossing timestamps must be strictly increasing")
+    periods = len(times) - 1
+    mean = (times[-1] - times[0]) / periods
+    stored = (trace.get("reductions") or {}).get("period") or {}
+    if (measure.get("value") != len(times) or stored.get("n") != periods
+            or not finite(stored.get("mean")) or not math.isclose(stored["mean"], mean, rel_tol=1e-12)):
+        raise ValueError("stored period or count disagrees with rising crossings")
+    return mean
+
+
+def assess_unit(corner):
     out = []
+    frequency = None
     if corner["status"] != "pass":
         codes = ",".join(d.get("code", "?") for d in corner.get("diagnostics", []))
         out.append(f"status={corner['status']} [{codes}]")
     x = measurement(corner, XING)
-    per = ((x.get("crossings") or {}).get("reductions") or {}).get("period") or {}
-    if not per.get("mean"):
-        out.append("no settled period (non-oscillating or below the crossing floor)")
+    try:
+        frequency = 1e-6 / settled_period(x)
+    except ValueError as error:
+        out.append(str(error))
     vdd = corner["supply_v"]["vdd"]
     checks = (("vdd_mean", vdd), ("en_max", vdd),
               ("cc_pins", corner["params"]["cc"]), ("fc_pins", corner["params"]["fc"]))
     for name, want in checks:
         got = measurement(corner, name).get("value")
-        if got is None or abs(got - want) > 1e-6 * max(1.0, abs(want)):
+        if not finite(got) or abs(got - want) > 1e-6 * max(1.0, abs(want)):
             out.append(f"{name}={got} != {want}")
     level = (x.get("crossings") or {}).get("level")
-    if level is None or abs(level - vdd / 2) > 1e-9:
+    if not finite(level) or abs(level - vdd / 2) > 1e-9:
         out.append(f"crossing level {level} != vdd/2")
-    return out
-
-
-def freq_mhz(corner):
-    per = ((measurement(corner, XING).get("crossings") or {}).get("reductions")
-           or {}).get("period") or {}
-    if not per.get("mean"):
-        return None
-    return 1e-6 / per["mean"]
+    return out, frequency
 
 
 def pct(delta, f):
@@ -91,10 +115,12 @@ def pct(delta, f):
 
 
 def provenance(report):
-    remote = report["environment"].get("remote", {})
-    fleet = [job for job in (remote.get("fleet") or [remote]) if job]
+    remote = report["environment"].get("remote") or {}
+    fleet = remote.get("fleet") or [remote]
     lines = []
     for job in fleet:
+        if job is None:
+            continue  # Unlaunched shard. Launched IDs are reconciled below.
         we = job.get("worker_environment") or {}
         sim = we.get("simulator") or {}
         pdk = we.get("pdk") or {}
@@ -111,6 +137,7 @@ def provenance(report):
             "pdk_stamp": pdk.get("stamp_text"),
             "pdk_cmp": (we.get("pdk_stamp_comparison") or {}).get("status"),
             "models_cmp": (job.get("models_lib_comparison") or {}).get("status"),
+            "client_models_sha": report["environment"].get("models_lib_sha256"),
             "models_sha": job.get("runner_models_lib_sha256"),
             "ngspice": version, "ngspice_path": sim.get("selected_path"),
             "ngspice_sha": sim.get("binary_sha256"), "ngspice_created": created,
@@ -122,9 +149,42 @@ def provenance(report):
     return lines
 
 
-def provenance_section(docs, ok):
-    prov = [j for r in docs for j in provenance(r)]
+def valid_sha256(value):
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def provenance_section(docs):
     print("## Executing provenance\n")
+    prov = []
+    for report in docs:
+        jobs = provenance(report)
+        remote = report["environment"].get("remote") or {}
+        if remote.get("fleet") is not None and {j["job_id"] for j in jobs} != set(remote.get("job_ids") or []):
+            print("**FAIL**: fleet provenance disagrees with the launched job IDs.")
+            return False
+        env = report["environment"]
+        if (not valid_sha256(env.get("models_lib_sha256")) or not valid_sha256(env.get("netlist_sha256"))
+                or not report["provenance"].get("klt_version")):
+            print("**FAIL**: missing or invalid client model library, bench or klt identity.")
+            return False
+        for j in jobs:
+            for field in ("models_sha", "ngspice_sha"):
+                if not valid_sha256(j[field]):
+                    print(f"**FAIL**: job {j['job_id']} has missing or invalid {field}.")
+                    return False
+            if not isinstance(j["ami"], str) or not re.fullmatch(r"ami-(?:[0-9a-f]{8}|[0-9a-f]{17})", j["ami"]):
+                print(f"**FAIL**: job {j['job_id']} has a missing or invalid AMI.")
+                return False
+            if not j["job_id"] or j["ngspice"] == "?" or not j["ngspice_path"]:
+                print(f"**FAIL**: missing job ID or executing simulator identity for {j['job_id']}.")
+                return False
+        if not jobs and any(c["status"] == "pass" for c in report["corners"]):
+            print("**FAIL**: usable results have no executing worker identity.")
+            return False
+        prov.extend(jobs)
+    if not prov:
+        print("**FAIL**: no launched jobs with executing worker identities.")
+        return False
     print("Per shard job, as the worker reported it (`environment.remote.*.worker_environment`):\n")
     print("| job | state/exit | runner = client | PDK stamp (cmp) | models lib (cmp) | ngspice | instance, cores, AMI |")
     print("|---|---|---|---|---|---|---|")
@@ -144,20 +204,22 @@ def provenance_section(docs, ok):
     paths = {j["ngspice_path"] for j in prov}
     amis = {j["ami"] for j in prov}
     profiles = {j["profile"] for j in prov}
-    compat = {j["compat"] for j in prov}
-    cpus = sorted({j["cpu"] for j in prov})
-    instances = sorted({j["instance"] for j in prov})
-    manifests = {j["image_manifest"] for j in prov}
+    runner_match = all(j["compat"] == "match" and j["runner"] and j["runner"] == j["client"] for j in prov)
+    pdk_match = stamps == {PIN} and all(j["pdk_cmp"] == "match" for j in prov)
+    models_match = all(j["models_cmp"] == "match" and j["models_sha"] == j["client_models_sha"] for j in prov)
+    cpus = sorted({j["cpu"] or "unknown" for j in prov})
+    instances = sorted({j["instance"] or "unknown" for j in prov})
+    has_manifest = any(j["image_manifest"] is not None for j in prov)
     print(f"\n- **Jobs:** {len(prov)} launched shard jobs, all `done` with exit 0: {launched_ok}; "
           f"shards the fleet never launched (`batch_no_capacity`, reported as `lost_shard` and re-run by "
           f"the set): {unlaunched}. Runner klt version = client klt version on every job: "
-          f"{compat == {'match'}} ({sorted(compat)}).")
-    print(f"- **PDK (executed):** worker stamp `{next(iter(stamps))}` on `/opt/pdk`, "
+          f"{runner_match}.")
+    print(f"- **PDK (executed):** worker stamp `{', '.join(sorted(str(s) for s in stamps))}` on `/opt/pdk`, "
           f"`pdk_stamp_comparison: match` with the `scripts/pdk-pin.sh` revision on every job: "
-          f"{stamps == {PIN}}; distinct worker stamps: {len(stamps)}. "
-          f"Worker model-library sha256 `{next(iter(shas))}` (`models_lib_comparison: match`); "
-          f"distinct: {len(shas)}.")
-    for sha, created in sorted(builds):
+          f"{pdk_match}; distinct worker stamps: {len(stamps)}. "
+          f"Worker model-library sha256 `{', '.join(sorted(shas))}`; "
+          f"client digest and reported comparison match on every job: {models_match}; distinct: {len(shas)}.")
+    for sha, created in sorted(builds, key=str):
         print(f"- **Simulator (executed):** {next(iter(versions))} at `{next(iter(paths))}`, binary sha256 "
               f"`{sha}`, banner creation date {created}.")
     print(f"  Distinct worker ngspice builds (binary hash, creation date): {len(builds)}. "
@@ -166,32 +228,36 @@ def provenance_section(docs, ok):
           f"worker-vs-submit-host comparison, not a worker-vs-worker one.")
     print(f"- **Worker image:** AMI `{next(iter(amis))}` (image profile `{next(iter(profiles))}`, spot); "
           f"distinct AMIs: {len(amis)}; image manifest reported by the worker: "
-          f"{'yes' if manifests != {None} else '**no** (`image_manifest: null`)'}; "
+          f"{'yes' if has_manifest else '**no** (`image_manifest: null`)'}; "
           f"instances {', '.join(instances)}; CPUs {', '.join(cpus)}.")
     envs = {(r["provenance"]["klt_version"], r["environment"].get("models_lib_sha256"),
              r["environment"].get("netlist_sha256")) for r in docs}
     for klt_v, lib_sha, deck_sha in sorted(envs):
         print(f"- **Client side:** klt {klt_v}, model library sha256 `{lib_sha}`, bench sha256 `{deck_sha}`.")
-    gates = {"jobs done": launched_ok, "pinned PDK stamp": stamps == {PIN}, "one model library": len(shas) == 1,
-             "one ngspice build": len(builds) == 1, "one AMI": len(amis) == 1, "runner match": compat == {"match"},
+    gates = {"jobs done": launched_ok, "pinned PDK stamp": pdk_match, "one model library": len(shas) == 1 and models_match,
+             "one ngspice build": len(builds) == 1, "one AMI": len(amis) == 1, "runner match": runner_match,
              "one client env": len(envs) == 1}
     print("- **Combining gate (0003 §1 E overlap check):** " + "; ".join(
         f"{k}: {'ok' if v else '**FAIL**'}" for k, v in gates.items()) + ".")
-    return ok and all(gates.values())
+    return all(gates.values())
 
 
 def main(paths):
-    ok = True
     docs = [json.loads(Path(path).read_text()) for path in paths]
-    ok = provenance_section(docs, ok)
+    ok = provenance_section(docs)
 
     units = {}
+    expected = expected_keys()
     total = 0
     for report in docs:
         total += len(report["corners"])
         for c in report["corners"]:
             k = unit_key(c)
-            p = problems(c)
+            if k not in expected:
+                ok = False
+                print(f"\n**Unexpected unit** `{c['corner_id']}` at {k}")
+                continue
+            p, frequency = assess_unit(c)
             # A lost_shard entry is a unit the fleet never launched: it is neither a
             # result nor a duplicate of the set's result for the same unit.
             if p:
@@ -202,8 +268,7 @@ def main(paths):
                 ok = False
                 print(f"\n**Duplicate unit** `{c['corner_id']}`")
             else:
-                units[k] = c
-    expected = expected_keys()
+                units[k] = frequency
     missing = sorted(expected - set(units))
     if missing:
         ok = False
@@ -231,7 +296,7 @@ def main(paths):
     for p in PROCESSES:
         for v in SUPPLIES:
             for t in TEMPS:
-                fs = {cf: freq_mhz(units[(p, v, t, cf[0], cf[1])]) for cf in CODES
+                fs = {cf: units[(p, v, t, cf[0], cf[1])] for cf in CODES
                       if (p, v, t, cf[0], cf[1]) in units}
                 if len(fs) != len(CODES):
                     continue
@@ -271,6 +336,8 @@ def main(paths):
               f"{sum(1 for fs in rows.values() if min(fs.values()) <= FALLBACK_MHZ)}).")
 
     print("\n## Row 3 screen: fine step and coarse carry at each point\n")
+    print("Each percentage divides the signed MHz step by the midpoint of the two endpoint "
+          "frequencies. The endpoint mean step divides the full span by 63 first.\n")
     print("| process | VDD (V) | T (°C) | adjacent step (32,31)→(32,32) | endpoint mean step at cc=0 (0,0)→(0,63) | "
           "endpoint mean step at cc=63 (63,0)→(63,63) | coarse carry (32,63)→(33,0) |")
     print("|---|---|---|---|---|---|---|")
@@ -304,7 +371,7 @@ def main(paths):
               f"the same 63 cells, and the fine bank's whole span exceeds the coarse bank's.")
 
     print("\nVerdict: " + ("every requested unit is a usable settled result."
-                           if ok else "**incomplete or mismatched -- see the excluded/missing units above.**"))
+                           if ok else "**incomplete or mismatched -- see provenance and unit diagnostics above.**"))
     return 0 if ok else 1
 
 

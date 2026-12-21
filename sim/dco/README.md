@@ -16,10 +16,14 @@ decision under #2, not a grade: row 2 is graded post-layout and O3 stays open.
 the tuning bits are `v(vdd) * bit` (a VCVS gain read from the `.param` word),
 the enable is `v(vdd) * ramp` (held low for 1 ns, released over 1.0–1.1 ns),
 and the period-crossing threshold is `{"frac_of": "vdd", "fraction": 0.5}`,
-resolved per corner. Window: `.tran 20p 60n`. Frequency is 1 / mean period
-between consecutive rising VDD/2 crossings of `clk` from 10 ns to 60 ns, so
-the startup is excluded; a unit needs at least 10 settled crossings or it is
-reported `fail` (non-oscillation is never a result). Each unit also records
+resolved per corner. The transient runs with `.tran 20p 60n`. Frequency is
+the reciprocal of the mean interval between consecutive rising VDD/2
+crossings of `clk` from 10 ns to 60 ns. The request requires four crossings
+(three complete periods). This allows a steady 100 MHz or 160 MHz output to
+pass at any phase in the 50 ns window. The summary checks edge direction,
+order, window, count and period against the recorded timestamps. Zero rising
+crossings means no rising edge was observed in the window. One to three
+crossings give too few periods for this measurement. Each unit also records
 `vdd_mean`, `en_max`, `cc_pins` and `fc_pins` — the word read back at the bank
 inputs divided by the rail — so the rail, enable level and codes the deck
 actually applied are in the record rather than assumed.
@@ -32,6 +36,10 @@ code pairs (`corners.params` zips `cc`/`fc` by index, so there is no Cartesian
 duplication): the four endpoints (0,0) (0,63) (63,0) (63,63), the midpoint
 neighbours (32,31) (32,32), and one coarse carry (32,63) (33,0). 240 units.
 `klt sim request.json --dry-run` expands to 240 unique ids and no 1.98 V point.
+
+The archived batch used a ten-crossing minimum in the same window.
+All 240 passing traces contain 12–67 rising crossings. The four-crossing
+minimum in the current request therefore preserves every archived result.
 
 **Deferred — held under 0003 §1 E, not run:** the 15 points at VDD 1.98 V,
 {tt ss ff sf fs} x {−40, 25, 125} °C, which include both FF/1.98 V points of
@@ -120,8 +128,8 @@ Per shard job, as the worker reported it (`environment.remote.*.worker_environme
 | `klt-sim-4f2949d5ff3f` | done/0 | 0.10.0 = 0.10.0 (match) | `f6eeac7dad08` (match) | `48de7c677e2c` (match) | ngspice-47 `b53a1e335ff2` | m6i.4xlarge, 8 cores, `ami-001472b34c8e75632` |
 | `klt-sim-d59e7e7ab0e4` | done/0 | 0.10.0 = 0.10.0 (match) | `f6eeac7dad08` (match) | `48de7c677e2c` (match) | ngspice-47 `b53a1e335ff2` | m6i.4xlarge, 8 cores, `ami-001472b34c8e75632` |
 
-- **Jobs:** 30 launched shard jobs, all `done` with exit 0: True; shards the fleet never launched (`batch_no_capacity`, reported as `lost_shard` and re-run by the set): 13. Runner klt version = client klt version on every job: True (['match']).
-- **PDK (executed):** worker stamp `open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7` on `/opt/pdk`, `pdk_stamp_comparison: match` with the `scripts/pdk-pin.sh` revision on every job: True; distinct worker stamps: 1. Worker model-library sha256 `48de7c677e2c6e7d09b2559279de9f818be71010a4aa933d728eb4db3b133c84` (`models_lib_comparison: match`); distinct: 1.
+- **Jobs:** 30 launched shard jobs, all `done` with exit 0: True; shards the fleet never launched (`batch_no_capacity`, reported as `lost_shard` and re-run by the set): 13. Runner klt version = client klt version on every job: True.
+- **PDK (executed):** worker stamp `open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7` on `/opt/pdk`, `pdk_stamp_comparison: match` with the `scripts/pdk-pin.sh` revision on every job: True; distinct worker stamps: 1. Worker model-library sha256 `48de7c677e2c6e7d09b2559279de9f818be71010a4aa933d728eb4db3b133c84`; client digest and reported comparison match on every job: True; distinct: 1.
 - **Simulator (executed):** ngspice-47 at `/usr/local/bin/ngspice`, binary sha256 `b53a1e335ff21d2f323fcc433dc74e6d3f28f8e1004ed3525c8511c3cf784c9e`, banner creation date Mon Dec  7 11:16:27 UTC 2026.
   Distinct worker ngspice builds (binary hash, creation date): 1. The worker's banner differs from the submitter's local ngspice (same version, built 2026-11-13, sha256 `39ca1adb…`): `engine_build_comparison: mismatch` on every job is that worker-vs-submit-host comparison, not a worker-vs-worker one.
 - **Worker image:** AMI `ami-001472b34c8e75632` (image profile `sim`, spot); distinct AMIs: 1; image manifest reported by the worker: **no** (`image_manifest: null`); instances c7i.4xlarge, c7i.8xlarge, m6i.4xlarge, m7i.4xlarge; CPUs Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz, Intel(R) Xeon(R) Platinum 8488C.
@@ -208,6 +216,8 @@ Proposed 200 MHz margin window 160–240 MHz inside the sampled range at every s
 
 ### Row 3 screen: fine step and coarse carry at each point
 
+Each percentage divides the signed MHz step by the midpoint of the two endpoint frequencies. The endpoint mean step divides the full span by 63 first.
+
 | process | VDD (V) | T (°C) | adjacent step (32,31)→(32,32) | endpoint mean step at cc=0 (0,0)→(0,63) | endpoint mean step at cc=63 (63,0)→(63,63) | coarse carry (32,63)→(33,0) |
 |---|---|---|---|---|---|---|
 | tt | 1.62 | -40 | +2.46 MHz (+0.345 %) | +2.28 MHz (+0.610 %) | +4.23 MHz (+0.684 %) | -277.57 MHz (-45.617 %) |
@@ -268,8 +278,11 @@ Verdict: every requested unit is a usable settled result.
   monotonicity, DNL or dither behaviour over the whole fine range.
 - **Coarse carry is not a carry.** Both banks switch the same 63 `einvp_1`
   cells with the same binary weights, so a coarse increment adds one unit of
-  drive while the fine word drops from 63 units to none: (32,63)→(33,0) falls
-  44–69 % at every one of the 30 points. The two banks are not ordered as
+  drive while the fine word drops from 63 units to none. Across the 30 points,
+  the (32,63)→(33,0) frequency drops by 36.24–51.45 % of its starting value.
+  At fs/1.80 V/125 °C it goes from 1158.45 to 562.43 MHz, a 51.45 % drop.
+  The table expresses the same step as −69.269 % of the two frequencies’ midpoint.
+  The two banks are not ordered as
   their names say either — at 21 of the 30 points the fine bank's whole span
   ((0,0)→(0,63)) is faster than the coarse bank's ((0,0)→(63,0)). The 12-bit
   code is not a monotonic tuning word across carries, which is the structural
@@ -301,17 +314,20 @@ equal to the submitter's pinned copy; worker simulator ngspice-47 at
 `/usr/local/bin/ngspice`, binary sha256 `b53a1e33…c9e`, banner creation date
 2026-12-07; one AMI, `ami-001472b34c8e75632` (image profile `sim`, spot
 `c7i`/`m6i`/`m7i` 4xlarge and one `c7i.8xlarge`, 8–16 cores). The bench hash in
-every report is `d70701dd…797` (sha256 of `dco_tb.spice`). Two limits of that
-record: the worker reports no image manifest (`image_manifest: null`), so the
-image is identified by AMI id only; and the cell deck is included through
-`$PDK_ROOT`, which the worker does not hash, so the cell-deck hash is the
-pinned tree's (`6dec6626…dc3`, `spec/spec.md`) by virtue of the stamp match,
-not by a worker-side digest.
+every report is `d70701dd…797` (sha256 of `dco_tb.spice`).
 
-Overlap check (0003 §1 E). The fleet results are combined across 30 jobs
-that share one simulator binary, one PDK stamp and one model-library hash
-(the gate above), so no cross-build combination is involved. As a further
-check, the same unit — tt/1.80 V/25 °C at (32,32) — was run locally with the
+**Open evidence for #51.** All 30 jobs identify the image by AMI and report
+`image_manifest: null`. In each job's `runner_netlist_closure`, the
+`$PDK_ROOT` include for `sky130_fd_sc_hd.spice` has `sha256: null` and
+`unhashed_reason: env_var`. The worker's `sources-sha256` stamp covers the
+`SOURCES` file. The installed cell deck on the submitter has SHA-256
+`6dec6626decd1ee15afacafab9925b1a336ab344b7b5e1bec9d7483f2a6badc3`.
+The executing cell-deck hash still needs a worker-side digest or a file
+manifest tied to `ami-001472b34c8e75632`.
+
+Overlap check (0003 §1 E). The 30 jobs report the same simulator binary,
+AMI, PDK stamp and model-library hash. As a further check, the same
+unit — tt/1.80 V/25 °C at (32,32) — was run locally with the
 pinned klt 0.9.2 on this host's ngspice-47 (built 2026-11-13, binary sha256
 `39ca1adb…ee2`; `local-overlap-report.json`) and on the fleet (ngspice-47
 built 2026-12-07, `b53a1e33…c9e`): identical mean period 9.842385839968858e-10

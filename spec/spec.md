@@ -28,15 +28,18 @@ taken 2026-12-21 from the tree `scripts/setup-env.sh` installs:
 `$PDK_ROOT/sky130A` → `ciel/sky130/versions/f6eeac7dad08…/sky130A`, whose
 `SOURCES` file reads `open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`, the
 revision `scripts/pdk-pin.sh` pins. Obtained with `cat SOURCES`,
-`grep -o '^\.lib [a-z_]*' libs.tech/combined/sky130.lib.spice`,
+`rg -i '^\s*\.lib\s+' libs.tech/combined/sky130.lib.spice`,
 `ls libs.ref/sky130_fd_sc_hd/lib/` and `sha256sum` of the two SPICE files.
 
 - **SPICE model library.** `libs.tech/combined/sky130.lib.spice` (sha256
-  `48de7c67…c84`) defines 50 `.lib` sections: the five process corners `tt`,
-  `ss`, `ff`, `sf`, `fs` (each selecting `continuous/parameters_fet_<p>.spice`),
-  four RC-only corners `ll`, `hh`, `hl`, `lh`, the sixteen
-  `{ss,sf,ff,fs}_{ll,hl,lh,hh}` combinations, their 24 `_mm` mismatch variants,
-  and `mc`. C27 maps to `.lib tt`, `.lib ss`, `.lib ff`; C27+skew adds
+  `48de7c677e2c6e7d09b2559279de9f818be71010a4aa933d728eb4db3b133c84`)
+  defines 49 `.lib` sections. These include the five process corners
+  `tt`, `ss`, `ff`, `sf`, `fs` (each selecting `continuous/parameters_fet_<p>.spice`),
+  four RC-only corners `ll`, `hh`, `hl`, `lh`, and 15 process/RC combinations
+  (`{ss,ff,fs}_{ll,hl,lh,hh}` and `sf_{ll,hl,hh}`). Each of those 24 sections
+  has a corresponding `_mm` mismatch section. The last section is `mc`.
+  The header lists `sf_lh` and `sf_lh_mm`, but the file defines neither.
+  C27 maps to `.lib tt`, `.lib ss`, `.lib ff`; C27+skew adds
   `.lib sf` and `.lib fs`. The library's header labels `sf` "Slow N/Fast P" and
   `fs` "Fast N/Slow P", but in the pinned parameters `sf` lowers NFET Vth0 by
   27 mV and raises NFET u0 by 5 % while making PFET Vth0 37 mV more negative
@@ -44,9 +47,9 @@ revision `scripts/pdk-pin.sh` pins. Obtained with `cat SOURCES`,
   the slow-N/fast-P one. Benches reference the sections by name and inherit
   the implemented skew.
 - **Cell deck.** `libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice`
-  (sha256 `6dec6626…dc3`) defines every `sky130_fd_sc_hd__*` subcircuit
-  inline; its devices are the `sky130_fd_pr__*` models the `.lib` section
-  selects.
+  (installed sha256 `6dec6626decd1ee15afacafab9925b1a336ab344b7b5e1bec9d7483f2a6badc3`)
+  defines every `sky130_fd_sc_hd__*` subcircuit inline. Its devices are
+  the `sky130_fd_pr__*` models the `.lib` section selects.
 - **Supply and temperature** are simulator inputs (`corners.supply_v`,
   `corners.temperature_c`), not PDK files; the spec's 25 °C is used, not the
   smoke bench's 27 °C. A section existing for a process is not model validity
@@ -73,8 +76,9 @@ revision `scripts/pdk-pin.sh` pins. Obtained with `cat SOURCES`,
   `c6d73a35` with ngspice-46 against a client at `f6eeac7dad08` with
   ngspice-42, which is why 0003 §1 E keeps it a toolchain check only. The DCO
   screen (`sim/dco/records.json`) executed on worker PDK `f6eeac7dad08` (stamp
-  match with the pin, model-library hash match) with ngspice-47. Results from
-  different tool or PDK builds are combined only after the overlap check
+  match with the pin, model-library hash match) with ngspice-47. The stamp
+  hashes `SOURCES`. The worker-side cell-deck digest remains open under #51.
+  Results from different tool or PDK builds are combined only after the overlap check
   0003 §1 E names; `sim/dco/README.md` records that check for the DCO screen.
 
 This records installed files and executing revisions; no grading number
