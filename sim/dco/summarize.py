@@ -12,9 +12,9 @@ startup excluded. Every requested unit must be present, `pass`, oscillating
 (at least MIN_CROSSINGS settled crossings) and must show the rail, enable
 level, crossing threshold and tuning codes the request asked for; anything
 else is listed and never counted as a result. The reports are combined only if
-every shard job ran on one worker build (one PDK stamp equal to the pin, one
-model-library hash, one ngspice binary, one image) — the overlap check decision
-0003 §1 E requires before combining tool or PDK builds. Exit 0 only when every
+every shard job ran the submitted bench on one worker build (one PDK stamp equal
+to the pin, one model-library hash, one ngspice binary, one image) — the overlap
+check decision 0003 §1 E requires before combining tool or PDK builds. Exit 0 only when every
 unit qualifies and that gate passes; exit 1 otherwise. Pre-layout, simulated,
 partial coverage.
 """
@@ -124,6 +124,9 @@ def provenance(report):
         we = job.get("worker_environment") or {}
         sim = we.get("simulator") or {}
         pdk = we.get("pdk") or {}
+        # klt puts the root netlist first. Later entries describe includes.
+        closure = job.get("runner_netlist_closure")
+        root = closure[0] if isinstance(closure, list) and closure else None
         banner = (sim.get("version_banner") or "").splitlines()
         version = next((l.split("** ")[1].split(" :")[0] for l in banner
                         if l.startswith("** ngspice")), "?")
@@ -139,6 +142,7 @@ def provenance(report):
             "models_cmp": (job.get("models_lib_comparison") or {}).get("status"),
             "client_models_sha": report["environment"].get("models_lib_sha256"),
             "models_sha": job.get("runner_models_lib_sha256"),
+            "bench_sha": root.get("sha256") if isinstance(root, dict) and "target" not in root else None,
             "ngspice": version, "ngspice_path": sim.get("selected_path"),
             "ngspice_sha": sim.get("binary_sha256"), "ngspice_created": created,
             "cpu": we.get("cpu_model"), "cores": job.get("physical_cores"),
@@ -168,6 +172,9 @@ def provenance_section(docs):
             print("**FAIL**: missing or invalid client model library, bench or klt identity.")
             return False
         for j in jobs:
+            if j["bench_sha"] != env["netlist_sha256"]:
+                print(f"**FAIL**: job {j['job_id']} root bench SHA-256 is missing or differs from the submitted bench.")
+                return False
             for field in ("models_sha", "ngspice_sha"):
                 if not valid_sha256(j[field]):
                     print(f"**FAIL**: job {j['job_id']} has missing or invalid {field}.")
@@ -234,6 +241,7 @@ def provenance_section(docs):
              r["environment"].get("netlist_sha256")) for r in docs}
     for klt_v, lib_sha, deck_sha in sorted(envs):
         print(f"- **Client side:** klt {klt_v}, model library sha256 `{lib_sha}`, bench sha256 `{deck_sha}`.")
+    print(f"- All {len(prov)} launched jobs report the submitted bench SHA-256 at the root of `runner_netlist_closure`.")
     gates = {"jobs done": launched_ok, "pinned PDK stamp": pdk_match, "one model library": len(shas) == 1 and models_match,
              "one ngspice build": len(builds) == 1, "one AMI": len(amis) == 1, "runner match": runner_match,
              "one client env": len(envs) == 1}
@@ -244,7 +252,9 @@ def provenance_section(docs):
 
 def main(paths):
     docs = [json.loads(Path(path).read_text()) for path in paths]
-    ok = provenance_section(docs)
+    if not provenance_section(docs):
+        return 1
+    ok = True
 
     units = {}
     expected = expected_keys()
@@ -307,23 +317,25 @@ def main(paths):
         print(f"\n**Incomplete**: {len(rows)} of {len(PROCESSES) * len(SUPPLIES) * len(TEMPS)} PVT points have all eight codes.")
 
     print("\n## Row 2 screen: sampled tuning range\n")
-    print("| process | VDD (V) | T (°C) | f min (MHz) at | f max (MHz) at | 160–240 MHz inside sampled range | f min ≤ 100 MHz |")
+    print("| process | VDD (V) | T (°C) | f min (MHz) at | f max (MHz) at | 160–240 MHz inside sampled range | 100 MHz inside sampled range |")
     print("|---|---|---|---|---|---|---|")
     gmin, gmax = None, None
+    fallback_points = 0
     for (p, v, t), fs in rows.items():
         kmin = min(fs, key=fs.get)
         kmax = max(fs, key=fs.get)
         gmin = min(gmin, (fs[kmin], p, v, t, kmin)) if gmin else (fs[kmin], p, v, t, kmin)
         gmax = max(gmax, (fs[kmax], p, v, t, kmax)) if gmax else (fs[kmax], p, v, t, kmax)
         inside = MARGIN_WINDOW_MHZ[0] >= fs[kmin] and MARGIN_WINDOW_MHZ[1] <= fs[kmax]
+        fallback_inside = fs[kmin] <= FALLBACK_MHZ <= fs[kmax]
+        fallback_points += fallback_inside
         print(f"| {p} | {v:.2f} | {t:g} | {fs[kmin]:.1f} | {fs[kmax]:.1f} | "
-              f"{'yes' if inside else '**no**'} | {'yes' if fs[kmin] <= FALLBACK_MHZ else '**no**'} |")
+              f"{'yes' if inside else '**no**'} | {'yes' if fallback_inside else '**no**'} |")
     if gmin and gmax:
         print(f"\nSampled minimum {gmin[0]:.1f} MHz ({gmin[1]}/{gmin[2]:.2f} V/{gmin[3]:g} °C, cc={gmin[4][0]},fc={gmin[4][1]}); "
               f"sampled maximum {gmax[0]:.1f} MHz ({gmax[1]}/{gmax[2]:.2f} V/{gmax[3]:g} °C, cc={gmax[4][0]},fc={gmax[4][1]}).")
         inside_all = all(MARGIN_WINDOW_MHZ[0] >= min(fs.values()) and MARGIN_WINDOW_MHZ[1] <= max(fs.values())
                          for fs in rows.values())
-        fb_all = all(min(fs.values()) <= FALLBACK_MHZ for fs in rows.values())
         touches = [(p, v, t) for (p, v, t), fs in rows.items() if min(fs.values()) <= MARGIN_WINDOW_MHZ[1]]
         print(f"Proposed 200 MHz margin window {MARGIN_WINDOW_MHZ[0]:g}–{MARGIN_WINDOW_MHZ[1]:g} MHz inside the sampled "
               f"range at every screened point: {'yes' if inside_all else '**no**'}. "
@@ -331,9 +343,8 @@ def main(paths):
               f"{len(touches)} of {len(rows)} points ({'; '.join(f'{p}/{v:.2f} V/{t:g} °C' for p, v, t in touches) or 'none'}) "
               f"and below its {MARGIN_WINDOW_MHZ[0]:g} MHz bottom at "
               f"{sum(1 for fs in rows.values() if min(fs.values()) <= MARGIN_WINDOW_MHZ[0])} points. "
-              f"100 MHz Fallback inside the sampled range at every screened point: {'yes' if fb_all else '**no**'} "
-              f"(points with a sampled minimum ≤ {FALLBACK_MHZ:g} MHz: "
-              f"{sum(1 for fs in rows.values() if min(fs.values()) <= FALLBACK_MHZ)}).")
+              f"{FALLBACK_MHZ:g} MHz Fallback inside the sampled range at every screened point: "
+              f"{'yes' if fallback_points == len(rows) else '**no**'} ({fallback_points} of {len(rows)} points).")
 
     print("\n## Row 3 screen: fine step and coarse carry at each point\n")
     print("Each percentage divides the signed MHz step by the midpoint of the two endpoint "
@@ -343,6 +354,7 @@ def main(paths):
     print("|---|---|---|---|---|---|---|")
     worst_adj, worst_mean = 0.0, 0.0
     neg_adj, fine_over_coarse = [], []
+    positive_adj = zero_adj = 0
     for (p, v, t), fs in rows.items():
         adj = fs[(32, 32)] - fs[(32, 31)]
         m0 = (fs[(0, 63)] - fs[(0, 0)]) / 63.0
@@ -353,6 +365,10 @@ def main(paths):
                          abs(pct(m63, (fs[(63, 63)] + fs[(63, 0)]) / 2)))
         if adj < 0:
             neg_adj.append(f"{p}/{v:.2f} V/{t:g} °C ({pct(adj, (fs[(32, 32)] + fs[(32, 31)]) / 2):+.3f} %)")
+        elif adj == 0:
+            zero_adj += 1
+        else:
+            positive_adj += 1
         if fs[(0, 63)] > fs[(63, 0)]:
             fine_over_coarse.append((p, v, t))
         print(f"| {p} | {v:.2f} | {t:g} | {adj:+.2f} MHz ({pct(adj, (fs[(32, 32)] + fs[(32, 31)]) / 2):+.3f} %) | "
@@ -365,9 +381,11 @@ def main(paths):
         print(f"Row 3 limit {ROW3_MAX_PCT} % met by the sampled adjacent steps: "
               f"{'yes' if worst_adj <= ROW3_MAX_PCT else '**no**'}; "
               f"by the endpoint-derived means: {'yes' if worst_mean <= ROW3_MAX_PCT else '**no**'}.")
-        print(f"Adjacent fine steps: {len(rows) - len(neg_adj)} positive, {len(neg_adj)} negative "
-              f"({'; '.join(neg_adj) or 'none'}), i.e. {len(neg_adj)} sampled non-monotonic step. "
-              f"At {len(fine_over_coarse)} of {len(rows)} points (0,63) is faster than (63,0): both banks switch "
+        print(f"Adjacent fine steps at the screen timestep: {positive_adj} positive, {zero_adj} zero, "
+              f"{len(neg_adj)} negative.")
+        if neg_adj:
+            print(f"Negative at {'; '.join(neg_adj)}. A physical reversal requires confirmation at finer timesteps.")
+        print(f"At {len(fine_over_coarse)} of {len(rows)} points (0,63) is faster than (63,0): both banks switch "
               f"the same 63 cells, and the fine bank's whole span exceeds the coarse bank's.")
 
     print("\nVerdict: " + ("every requested unit is a usable settled result."

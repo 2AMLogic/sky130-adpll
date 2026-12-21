@@ -134,6 +134,7 @@ Per shard job, as the worker reported it (`environment.remote.*.worker_environme
   Distinct worker ngspice builds (binary hash, creation date): 1. The worker's banner differs from the submitter's local ngspice (same version, built 2026-11-13, sha256 `39ca1adb…`): `engine_build_comparison: mismatch` on every job is that worker-vs-submit-host comparison, not a worker-vs-worker one.
 - **Worker image:** AMI `ami-001472b34c8e75632` (image profile `sim`, spot); distinct AMIs: 1; image manifest reported by the worker: **no** (`image_manifest: null`); instances c7i.4xlarge, c7i.8xlarge, m6i.4xlarge, m7i.4xlarge; CPUs Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz, Intel(R) Xeon(R) Platinum 8488C.
 - **Client side:** klt 0.10.0, model library sha256 `48de7c677e2c6e7d09b2559279de9f818be71010a4aa933d728eb4db3b133c84`, bench sha256 `d70701dda878eca1fd7f4dbd60a9e6aa1b39e6c3baa334c77738bdb774b2a797`.
+- All 30 launched jobs report the submitted bench SHA-256 at the root of `runner_netlist_closure`.
 - **Combining gate (0003 §1 E overlap check):** jobs done: ok; pinned PDK stamp: ok; one model library: ok; one ngspice build: ok; one AMI: ok; runner match: ok; one client env: ok.
 
 ### Coverage
@@ -178,7 +179,7 @@ Unit status counts: {'pass': 240, 'fail': 0, 'error': 104}.
 
 ### Row 2 screen: sampled tuning range
 
-| process | VDD (V) | T (°C) | f min (MHz) at | f max (MHz) at | 160–240 MHz inside sampled range | f min ≤ 100 MHz |
+| process | VDD (V) | T (°C) | f min (MHz) at | f max (MHz) at | 160–240 MHz inside sampled range | 100 MHz inside sampled range |
 |---|---|---|---|---|---|---|
 | tt | 1.62 | -40 | 301.3 | 750.6 | **no** | **no** |
 | tt | 1.62 | 25 | 313.0 | 854.3 | **no** | **no** |
@@ -212,7 +213,7 @@ Unit status counts: {'pass': 240, 'fail': 0, 'error': 104}.
 | fs | 1.80 | 125 | 362.8 | 1280.1 | **no** | **no** |
 
 Sampled minimum 236.3 MHz (ss/1.62 V/-40 °C, cc=0,fc=0); sampled maximum 1326.2 MHz (ff/1.80 V/125 °C, cc=63,fc=63).
-Proposed 200 MHz margin window 160–240 MHz inside the sampled range at every screened point: **no**. The sampled minimum at a point is at or below the window's 240 MHz top at 1 of 30 points (ss/1.62 V/-40 °C) and below its 160 MHz bottom at 0 points. 100 MHz Fallback inside the sampled range at every screened point: **no** (points with a sampled minimum ≤ 100 MHz: 0).
+Proposed 200 MHz margin window 160–240 MHz inside the sampled range at every screened point: **no**. The sampled minimum at a point is at or below the window's 240 MHz top at 1 of 30 points (ss/1.62 V/-40 °C) and below its 160 MHz bottom at 0 points. 100 MHz Fallback inside the sampled range at every screened point: **no** (0 of 30 points).
 
 ### Row 3 screen: fine step and coarse carry at each point
 
@@ -253,7 +254,9 @@ Each percentage divides the signed MHz step by the midpoint of the two endpoint 
 
 Largest |adjacent fine step| sampled: 0.515 % of f (row 3: typ 0.05 %, max 0.1 %); largest |endpoint-derived mean fine step|: 1.160 % of f.
 Row 3 limit 0.1 % met by the sampled adjacent steps: **no**; by the endpoint-derived means: **no**.
-Adjacent fine steps: 29 positive, 1 negative (sf/1.62 V/-40 °C (-0.014 %)), i.e. 1 sampled non-monotonic step. At 21 of 30 points (0,63) is faster than (63,0): both banks switch the same 63 cells, and the fine bank's whole span exceeds the coarse bank's.
+Adjacent fine steps at the screen timestep: 29 positive, 0 zero, 1 negative.
+Negative at sf/1.62 V/-40 °C (-0.014 %). A physical reversal requires confirmation at finer timesteps.
+At 21 of 30 points (0,63) is faster than (63,0): both banks switch the same 63 cells, and the fine bank's whole span exceeds the coarse bank's.
 
 Verdict: every requested unit is a usable settled result.
 <!-- summarize:end -->
@@ -269,10 +272,14 @@ Verdict: every requested unit is a usable settled result.
   the Fallback with every screened code at every screened point — it is too
   fast, not too slow. That is a topology/target finding for #2, not a spec
   change.
-- **Row 3 miss (sampled).** The adjacent fine step (32,31)→(32,32) is −0.01 %
-  to +0.52 % of f — 29 positive, one negative (sf/1.62 V/−40 °C, a single
-  sampled non-monotonic step) — against the proposed 0.05 % typ and 0.1 % max;
-  the positive steps are 1.5–5.1x the max limit. The endpoint-derived mean
+- **Row 3 miss (sampled).** At the archived 20 ps timestep the adjacent fine
+  step (32,31)→(32,32) ranges from −0.014 % to +0.515 % of f. The 29 positive
+  steps are 1.5–5.1x the proposed 0.1 % maximum (0.05 % typical). The only negative step,
+  at sf/1.62 V/−40 °C, changes sign with timestep. Local ngspice-47 repeats
+  of those two codes gave −0.0140 % at 20 ps, +0.2353 % at 10 ps and
+  +0.2347 % at 5 ps. Each repeat used the same bench, pinned PDK, rising
+  crossings from 10–60 ns and `OMP_THREAD_LIMIT=1`. The finer steps agree
+  on a local increase in frequency. The endpoint-derived mean
   fine step is +0.55 % to +1.16 %, 5.5–11.6x the max limit. An
   endpoint-derived mean cannot show the mean absolute adjacent step,
   monotonicity, DNL or dither behaviour over the whole fine range.
@@ -313,8 +320,9 @@ instance and AMI, and the combining gate computed over them. In summary, all
 equal to the submitter's pinned copy; worker simulator ngspice-47 at
 `/usr/local/bin/ngspice`, binary sha256 `b53a1e33…c9e`, banner creation date
 2026-12-07; one AMI, `ami-001472b34c8e75632` (image profile `sim`, spot
-`c7i`/`m6i`/`m7i` 4xlarge and one `c7i.8xlarge`, 8–16 cores). The bench hash in
-every report is `d70701dd…797` (sha256 of `dco_tb.spice`).
+`c7i`/`m6i`/`m7i` 4xlarge and one `c7i.8xlarge`, 8–16 cores). The root entry
+in every launched job's `runner_netlist_closure` matches the submitted
+`dco_tb.spice` SHA-256 (`d70701dd…797`).
 
 **Open evidence for #51.** All 30 jobs identify the image by AMI and report
 `image_manifest: null`. In each job's `runner_netlist_closure`, the

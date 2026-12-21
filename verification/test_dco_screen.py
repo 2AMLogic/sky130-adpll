@@ -245,6 +245,33 @@ class Gate(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertIn("usable: 239; missing: 1; excluded: 1", out)
 
+    def test_fallback_must_be_inside_each_sampled_range(self):
+        for high, verdict, count in ((90, "**no**", 0), (110, "yes", 30)):
+            with self.subTest(high_mhz=high):
+                docs = load_reports()
+                for doc in docs:
+                    for corner in doc["corners"]:
+                        if corner["status"] == "pass":
+                            params = corner["params"]
+                            mhz = 80 + (high - 80) * (params["cc"] + params["fc"]) / 126
+                            set_rising_crossings(corner, [12e-9 + i * 1e-6 / mhz for i in range(4)])
+                code, out = run_gate(docs)
+                self.assertEqual(code, 0, out)
+                self.assertEqual(out.count(f"| 80.0 | {high:.1f} | **no** | {verdict} |"), 30)
+                self.assertIn("100 MHz Fallback inside the sampled range at every screened point: "
+                              f"{verdict} ({count} of 30 points).", out)
+
+    def test_identical_adjacent_frequencies_count_as_zero_steps(self):
+        docs = load_reports()
+        for doc in docs:
+            for corner in doc["corners"]:
+                if (corner["status"] == "pass" and corner["params"]["cc"] == 32
+                        and corner["params"]["fc"] in (31, 32)):
+                    set_rising_crossings(corner, [12e-9, 22e-9, 32e-9, 42e-9, 52e-9])
+        code, out = run_gate(docs)
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 positive, 30 zero, 0 negative", out)
+
     def test_stored_period_must_agree_with_timestamps(self):
         for field, value in (("mean", None), ("mean", -1e-9), ("mean", float("inf")),
                              ("mean", 1e-15), ("n", 1)):
@@ -363,6 +390,20 @@ class Gate(unittest.TestCase):
         code, out = run_gate(docs)
         self.assertEqual(code, 1)
         self.assertIn("one model library: **FAIL**", out)
+
+    def test_worker_root_bench_must_match_the_submitted_bench(self):
+        docs = load_reports()
+        job = first_job(docs[0])
+        # A matching digest elsewhere in the closure cannot vouch for the root.
+        include = {"path": "include.spice", "sha256": docs[0]["environment"]["netlist_sha256"]}
+        for closure in (None, [], [{}, include], [{"sha256": "0" * 64}, include]):
+            with self.subTest(closure=closure):
+                job["runner_netlist_closure"] = closure
+                code, out = run_gate(docs)
+                self.assertEqual(code, 1)
+                self.assertIn(f"job {job['job_id']}", out)
+                self.assertIn("root bench", out)
+                self.assertNotIn("## Settled frequency", out)
 
     def test_identical_missing_or_invalid_worker_identities_fail(self):
         for field, value in (("runner_models_lib_sha256", None), ("binary_sha256", None),
