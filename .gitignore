@@ -16,6 +16,7 @@ flow/build/
 # klt working directories (synthesis / P&R / sim scratch)
 .klt/
 sim/pdk-smoke/build/
+sim/dco/build/
 # >>> loom-managed (do not edit) >>>
 # Loom runtime state (don't commit these)
 .loom-in-use

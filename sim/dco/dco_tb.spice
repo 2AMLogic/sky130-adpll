@@ -1,25 +1,31 @@
-* sim/dco: DCO cell-level bench (spec rows 2, 3; open items O1, O3).
+* sim/dco: DCO cell-level bench (spec rows 2, 3; open item O3).
 * Pre-layout, ideal wires: electrical netlist of design/dco.v (same cells, same
 * connectivity) with the tuning word set by .param cc (coarse) and fc (fine).
 * Pre-layout simulated only; row 2/3 grading is post-layout (not this file).
+* Every control level tracks the vdd node that klt sim's corners.supply_v
+* alters, so one deck serves 1.62 V and 1.80 V: the tuning bits are
+* vdd * bit and the enable is vdd * ramp. The period-crossing threshold is
+* set per corner by the request (measurements[].crossings, frac_of vdd 0.5).
 .include $PDK_ROOT/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice
 .param cc=32 fc=32
 Vdd vdd 0 1.8
-* enable: low for 1 ns (nodes settle), then released
-Ven en 0 PWL(0 0 1n 0 1.1n 1.8)
-
-Vc0 c0 0 {1.8*(floor(cc/1)-2*floor(cc/2))}
-Vf0 f0 0 {1.8*(floor(fc/1)-2*floor(fc/2))}
-Vc1 c1 0 {1.8*(floor(cc/2)-2*floor(cc/4))}
-Vf1 f1 0 {1.8*(floor(fc/2)-2*floor(fc/4))}
-Vc2 c2 0 {1.8*(floor(cc/4)-2*floor(cc/8))}
-Vf2 f2 0 {1.8*(floor(fc/4)-2*floor(fc/8))}
-Vc3 c3 0 {1.8*(floor(cc/8)-2*floor(cc/16))}
-Vf3 f3 0 {1.8*(floor(fc/8)-2*floor(fc/16))}
-Vc4 c4 0 {1.8*(floor(cc/16)-2*floor(cc/32))}
-Vf4 f4 0 {1.8*(floor(fc/16)-2*floor(fc/32))}
-Vc5 c5 0 {1.8*(floor(cc/32)-2*floor(cc/64))}
-Vf5 f5 0 {1.8*(floor(fc/32)-2*floor(fc/64))}
+* enable: node r is a 0..1 control multiplier (not a logic level); it holds
+* en low for 1 ns (nodes settle), then ramps to release en to the rail.
+Vramp r 0 PWL(0 0 1n 0 1.1n 1)
+Een en 0 POLY(2) vdd 0 r 0 0 0 0 0 1
+* coarse/fine bits: high level = vdd * bit(k), gain re-read after alterparam
+Ec0 c0 0 vdd 0 {floor(cc/1)-2*floor(cc/2)}
+Ef0 f0 0 vdd 0 {floor(fc/1)-2*floor(fc/2)}
+Ec1 c1 0 vdd 0 {floor(cc/2)-2*floor(cc/4)}
+Ef1 f1 0 vdd 0 {floor(fc/2)-2*floor(fc/4)}
+Ec2 c2 0 vdd 0 {floor(cc/4)-2*floor(cc/8)}
+Ef2 f2 0 vdd 0 {floor(fc/4)-2*floor(fc/8)}
+Ec3 c3 0 vdd 0 {floor(cc/8)-2*floor(cc/16)}
+Ef3 f3 0 vdd 0 {floor(fc/8)-2*floor(fc/16)}
+Ec4 c4 0 vdd 0 {floor(cc/16)-2*floor(cc/32)}
+Ef4 f4 0 vdd 0 {floor(fc/16)-2*floor(fc/32)}
+Ec5 c5 0 vdd 0 {floor(cc/32)-2*floor(cc/64)}
+Ef5 f5 0 vdd 0 {floor(fc/32)-2*floor(fc/64)}
 
 * ring: n0 = NAND2(n4, en); n1..n4 = inv_2 chain (as design/dco.v)
 Xs0 n4 en 0 0 vdd vdd n0 sky130_fd_sc_hd__nand2_2
@@ -157,6 +163,6 @@ Xfb5_29 n2 f5 0 0 vdd vdd n3 sky130_fd_sc_hd__einvp_1
 Xfb5_30 n2 f5 0 0 vdd vdd n3 sky130_fd_sc_hd__einvp_1
 Xfb5_31 n2 f5 0 0 vdd vdd n3 sky130_fd_sc_hd__einvp_1
 
-* output buffer (inv_4) driving a fixed 10 fF probe load
+* output buffer (inv_4) driving a fixed 10 fF probe load (the declared DCO load)
 Xout n4 0 0 vdd vdd clk sky130_fd_sc_hd__inv_4
 Cload clk 0 10f

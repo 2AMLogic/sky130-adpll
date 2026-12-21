@@ -1,0 +1,1823 @@
+{
+  "schema_version": 3,
+  "netlist": {
+    "path": "sim/dco/dco_tb.spice",
+    "scope": "repo"
+  },
+  "status": "pass",
+  "corner_count": 8,
+  "passed": 8,
+  "failed": 0,
+  "errored": 0,
+  "inconclusive": 0,
+  "diagnostic_counts": {
+    "by_code": {},
+    "by_severity": {},
+    "corners_with_diagnostics": 0
+  },
+  "metrics": {
+    "sim__corner__count": 8,
+    "sim__corner__passed_count": 8,
+    "sim__corner__failed_count": 0,
+    "sim__corner__errored_count": 0,
+    "sim__corner__inconclusive_count": 0
+  },
+  "environment": {
+    "engine": "ngspice",
+    "engine_version": "47",
+    "ngspice_binary": "/usr/local/bin/ngspice",
+    "engine_build": {
+      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Mon Dec  7 11:16:27 UTC 2026\n******",
+      "binary_sha256": "b53a1e335ff21d2f323fcc433dc74e6d3f28f8e1004ed3525c8511c3cf784c9e",
+      "probe": "ok",
+      "reason": null
+    },
+    "ngspice_init": {
+      "source": "runner",
+      "lines": null,
+      "sha256": null
+    },
+    "models_lib": {
+      "path": null,
+      "scope": "external"
+    },
+    "models_lib_sha256": "48de7c677e2c6e7d09b2559279de9f818be71010a4aa933d728eb4db3b133c84",
+    "models_lib_sha256_scope": "client",
+    "netlist_sha256": "d70701dda878eca1fd7f4dbd60a9e6aa1b39e6c3baa334c77738bdb774b2a797",
+    "netlist_sha256_scope": "staged",
+    "netlist_closure": [
+      {
+        "path": "sim/dco/dco_tb.spice",
+        "scope": "repo",
+        "sha256": "d70701dda878eca1fd7f4dbd60a9e6aa1b39e6c3baa334c77738bdb774b2a797"
+      },
+      {
+        "target": "$PDK_ROOT/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice",
+        "sha256": null,
+        "unhashed_reason": "env_var"
+      }
+    ],
+    "netlist_closure_scope": "staged",
+    "netlist_identity": null,
+    "netlist_identity_error": "include(s) resolved by the executing host are not hashable: $PDK_ROOT/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice",
+    "remote": {
+      "provider": "aws-batch-fleet",
+      "job_id": "klt-sim-fd8ac53ccad4",
+      "image_profile": "sim",
+      "region": "us-east-1",
+      "instance_id": "i-090c0e627409b8148",
+      "instance_type": "m6i.4xlarge",
+      "availability_zone": "us-east-1b",
+      "ami_id": "ami-001472b34c8e75632",
+      "lifecycle": "spot",
+      "spot": true,
+      "state": "done",
+      "exit_code": "0",
+      "concurrency": "1",
+      "physical_cores": "8",
+      "elapsed_seconds": 68,
+      "client_submitted_at": "2026-12-21T05:12:34.137875Z",
+      "client_launched_at": "2026-12-21T05:15:36.554966Z",
+      "client_status_terminal_at": "2026-12-21T05:17:09.279200Z",
+      "client_collected_at": "2026-12-21T05:17:09.989661Z",
+      "runner_netlist_closure": [
+        {
+          "sha256": "d70701dda878eca1fd7f4dbd60a9e6aa1b39e6c3baa334c77738bdb774b2a797"
+        },
+        {
+          "target": "$PDK_ROOT/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice",
+          "sha256": null,
+          "unhashed_reason": "env_var"
+        }
+      ],
+      "netlist_closure_verified_by": "worker",
+      "runner_klt_version": "0.10.0",
+      "client_klt_version": "0.10.0",
+      "runner_compatibility": "match",
+      "runner_request_features": {
+        "required": [
+          "measurements[].expr",
+          "corners.params"
+        ],
+        "missing": [],
+        "status": "supported"
+      },
+      "worker_environment": {
+        "capture": "ok",
+        "simulator": {
+          "requested_binary": "ngspice",
+          "binary_source": "PATH",
+          "selected_path": "/usr/local/bin/ngspice",
+          "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Mon Dec  7 11:16:27 UTC 2026\n******\n",
+          "version_probe": "ok",
+          "binary_sha256": "b53a1e335ff21d2f323fcc433dc74e6d3f28f8e1004ed3525c8511c3cf784c9e"
+        },
+        "pdk": {
+          "variant": "sky130A",
+          "root": "/opt/pdk",
+          "stamp_scheme": "sources-sha256",
+          "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+          "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+          "models_staged": false,
+          "stamp_scope": "executed",
+          "install": null,
+          "store_layout": "flat"
+        },
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "omp_num_threads": null,
+        "image_manifest": null,
+        "model_inputs": null,
+        "diagnostics": [],
+        "pdk_stamp_comparison": {
+          "status": "match"
+        },
+        "ngspice_init": {
+          "source": "thread_pin",
+          "lines": [
+            "set num_threads=1"
+          ],
+          "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc"
+        },
+        "threads_per_worker": 1,
+        "engine_build_comparison": {
+          "status": "mismatch",
+          "warning": "the worker's ngspice --version banner differs from the local binary's; build options (e.g. FFT linkage) may differ, so results derived from them can differ from a local run",
+          "digest": "mismatch"
+        }
+      },
+      "runner_model_inputs": null,
+      "runner_models_lib_sha256": "48de7c677e2c6e7d09b2559279de9f818be71010a4aa933d728eb4db3b133c84",
+      "runner_corner_section_libs": null,
+      "runner_osdi_preload": null,
+      "job_ceiling": {
+        "basis": "conservative_serial_bound",
+        "unit_count": 8,
+        "job_unit_count": 8,
+        "per_unit_timeout_s": 300,
+        "overhead_s": 120.0,
+        "job_bound_s": 2520.0,
+        "max_job_seconds": 3600.0,
+        "max_job_seconds_source": "fleet_config",
+        "exceeds_ceiling": false,
+        "check": "warn",
+        "max_units_per_job": 11,
+        "recommended_hosts": 1,
+        "image_profile": "sim",
+        "split": false,
+        "effective_hosts": 1
+      },
+      "models_lib_comparison": {
+        "status": "match"
+      }
+    },
+    "engine_host": "worker",
+    "client_ngspice_binary": "/home/ubuntu/.local/bin/ngspice",
+    "client_engine_build": {
+      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******",
+      "binary_sha256": "39ca1adb826660324c3626f72bd946ec40704f0f3fc8e243c623f76e24b3eee2",
+      "probe": "ok",
+      "reason": null
+    },
+    "backend": {
+      "resolved": "batch",
+      "source": "flag",
+      "requested": "batch"
+    }
+  },
+  "coverage": {
+    "corners_simulated": 8,
+    "measurements_declared": 5,
+    "measurements_with_limits": 1,
+    "unrecognized_limit_keys": [],
+    "schema_version": 1,
+    "known": true,
+    "checked": [
+      "limit:[0,\"ff/1.620V/25C/params:cc=0,fc=0\",\"clk_rise_xings\",\"min\"]",
+      "limit:[1,\"ff/1.620V/25C/params:cc=0,fc=63\",\"clk_rise_xings\",\"min\"]",
+      "limit:[2,\"ff/1.620V/25C/params:cc=63,fc=0\",\"clk_rise_xings\",\"min\"]",
+      "limit:[3,\"ff/1.620V/25C/params:cc=63,fc=63\",\"clk_rise_xings\",\"min\"]",
+      "limit:[4,\"ff/1.620V/25C/params:cc=32,fc=31\",\"clk_rise_xings\",\"min\"]",
+      "limit:[5,\"ff/1.620V/25C/params:cc=32,fc=32\",\"clk_rise_xings\",\"min\"]",
+      "limit:[6,\"ff/1.620V/25C/params:cc=32,fc=63\",\"clk_rise_xings\",\"min\"]",
+      "limit:[7,\"ff/1.620V/25C/params:cc=33,fc=0\",\"clk_rise_xings\",\"min\"]",
+      "measurement:[0,\"ff/1.620V/25C/params:cc=0,fc=0\",\"cc_pins\"]/observation",
+      "measurement:[0,\"ff/1.620V/25C/params:cc=0,fc=0\",\"en_max\"]/observation",
+      "measurement:[0,\"ff/1.620V/25C/params:cc=0,fc=0\",\"fc_pins\"]/observation",
+      "measurement:[0,\"ff/1.620V/25C/params:cc=0,fc=0\",\"vdd_mean\"]/observation",
+      "measurement:[1,\"ff/1.620V/25C/params:cc=0,fc=63\",\"cc_pins\"]/observation",
+      "measurement:[1,\"ff/1.620V/25C/params:cc=0,fc=63\",\"en_max\"]/observation",
+      "measurement:[1,\"ff/1.620V/25C/params:cc=0,fc=63\",\"fc_pins\"]/observation",
+      "measurement:[1,\"ff/1.620V/25C/params:cc=0,fc=63\",\"vdd_mean\"]/observation",
+      "measurement:[2,\"ff/1.620V/25C/params:cc=63,fc=0\",\"cc_pins\"]/observation",
+      "measurement:[2,\"ff/1.620V/25C/params:cc=63,fc=0\",\"en_max\"]/observation",
+      "measurement:[2,\"ff/1.620V/25C/params:cc=63,fc=0\",\"fc_pins\"]/observation",
+      "measurement:[2,\"ff/1.620V/25C/params:cc=63,fc=0\",\"vdd_mean\"]/observation",
+      "measurement:[3,\"ff/1.620V/25C/params:cc=63,fc=63\",\"cc_pins\"]/observation",
+      "measurement:[3,\"ff/1.620V/25C/params:cc=63,fc=63\",\"en_max\"]/observation",
+      "measurement:[3,\"ff/1.620V/25C/params:cc=63,fc=63\",\"fc_pins\"]/observation",
+      "measurement:[3,\"ff/1.620V/25C/params:cc=63,fc=63\",\"vdd_mean\"]/observation",
+      "measurement:[4,\"ff/1.620V/25C/params:cc=32,fc=31\",\"cc_pins\"]/observation",
+      "measurement:[4,\"ff/1.620V/25C/params:cc=32,fc=31\",\"en_max\"]/observation",
+      "measurement:[4,\"ff/1.620V/25C/params:cc=32,fc=31\",\"fc_pins\"]/observation",
+      "measurement:[4,\"ff/1.620V/25C/params:cc=32,fc=31\",\"vdd_mean\"]/observation",
+      "measurement:[5,\"ff/1.620V/25C/params:cc=32,fc=32\",\"cc_pins\"]/observation",
+      "measurement:[5,\"ff/1.620V/25C/params:cc=32,fc=32\",\"en_max\"]/observation",
+      "measurement:[5,\"ff/1.620V/25C/params:cc=32,fc=32\",\"fc_pins\"]/observation",
+      "measurement:[5,\"ff/1.620V/25C/params:cc=32,fc=32\",\"vdd_mean\"]/observation",
+      "measurement:[6,\"ff/1.620V/25C/params:cc=32,fc=63\",\"cc_pins\"]/observation",
+      "measurement:[6,\"ff/1.620V/25C/params:cc=32,fc=63\",\"en_max\"]/observation",
+      "measurement:[6,\"ff/1.620V/25C/params:cc=32,fc=63\",\"fc_pins\"]/observation",
+      "measurement:[6,\"ff/1.620V/25C/params:cc=32,fc=63\",\"vdd_mean\"]/observation",
+      "measurement:[7,\"ff/1.620V/25C/params:cc=33,fc=0\",\"cc_pins\"]/observation",
+      "measurement:[7,\"ff/1.620V/25C/params:cc=33,fc=0\",\"en_max\"]/observation",
+      "measurement:[7,\"ff/1.620V/25C/params:cc=33,fc=0\",\"fc_pins\"]/observation",
+      "measurement:[7,\"ff/1.620V/25C/params:cc=33,fc=0\",\"vdd_mean\"]/observation"
+    ],
+    "skipped": [],
+    "inapplicable": [
+      {
+        "id": "measurement:[0,\"ff/1.620V/25C/params:cc=0,fc=0\",\"cc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"ff/1.620V/25C/params:cc=0,fc=0\",\"en_max\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"ff/1.620V/25C/params:cc=0,fc=0\",\"fc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"ff/1.620V/25C/params:cc=0,fc=0\",\"vdd_mean\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ff/1.620V/25C/params:cc=0,fc=63\",\"cc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ff/1.620V/25C/params:cc=0,fc=63\",\"en_max\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ff/1.620V/25C/params:cc=0,fc=63\",\"fc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[1,\"ff/1.620V/25C/params:cc=0,fc=63\",\"vdd_mean\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"ff/1.620V/25C/params:cc=63,fc=0\",\"cc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"ff/1.620V/25C/params:cc=63,fc=0\",\"en_max\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"ff/1.620V/25C/params:cc=63,fc=0\",\"fc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[2,\"ff/1.620V/25C/params:cc=63,fc=0\",\"vdd_mean\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/1.620V/25C/params:cc=63,fc=63\",\"cc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/1.620V/25C/params:cc=63,fc=63\",\"en_max\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/1.620V/25C/params:cc=63,fc=63\",\"fc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[3,\"ff/1.620V/25C/params:cc=63,fc=63\",\"vdd_mean\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/1.620V/25C/params:cc=32,fc=31\",\"cc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/1.620V/25C/params:cc=32,fc=31\",\"en_max\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/1.620V/25C/params:cc=32,fc=31\",\"fc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[4,\"ff/1.620V/25C/params:cc=32,fc=31\",\"vdd_mean\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/1.620V/25C/params:cc=32,fc=32\",\"cc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/1.620V/25C/params:cc=32,fc=32\",\"en_max\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/1.620V/25C/params:cc=32,fc=32\",\"fc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[5,\"ff/1.620V/25C/params:cc=32,fc=32\",\"vdd_mean\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ff/1.620V/25C/params:cc=32,fc=63\",\"cc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ff/1.620V/25C/params:cc=32,fc=63\",\"en_max\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ff/1.620V/25C/params:cc=32,fc=63\",\"fc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[6,\"ff/1.620V/25C/params:cc=32,fc=63\",\"vdd_mean\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ff/1.620V/25C/params:cc=33,fc=0\",\"cc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ff/1.620V/25C/params:cc=33,fc=0\",\"en_max\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ff/1.620V/25C/params:cc=33,fc=0\",\"fc_pins\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[7,\"ff/1.620V/25C/params:cc=33,fc=0\",\"vdd_mean\"]/limits",
+        "reason": "characterization_without_limits"
+      }
+    ],
+    "unknown": [],
+    "nothing_checked": false,
+    "nothing_checked_reasons": []
+  },
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "sky130A",
+      "source": "PDK_ROOT environment variable",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T06:50:51Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "sky130.lib.spice",
+      "content_hash": "sha256:48de7c677e2c6e7d09b2559279de9f818be71010a4aa933d728eb4db3b133c84",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:d70701dda878eca1fd7f4dbd60a9e6aa1b39e6c3baa334c77738bdb774b2a797",
+      "role": "netlist"
+    }
+  },
+  "measurements": [
+    {
+      "name": "clk_rise_xings",
+      "unit": null,
+      "limits": {
+        "min": 10
+      },
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "ff/1.620V/25C/params:cc=0,fc=0",
+        "value": 19,
+        "margin": 9
+      },
+      "min": {
+        "corner_id": "ff/1.620V/25C/params:cc=0,fc=0",
+        "value": 19
+      },
+      "max": {
+        "corner_id": "ff/1.620V/25C/params:cc=63,fc=63",
+        "value": 52
+      }
+    },
+    {
+      "name": "vdd_mean",
+      "unit": "V",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "ff/1.620V/25C/params:cc=0,fc=0",
+        "value": 1.62,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "ff/1.620V/25C/params:cc=0,fc=0",
+        "value": 1.62
+      },
+      "max": {
+        "corner_id": "ff/1.620V/25C/params:cc=0,fc=0",
+        "value": 1.62
+      }
+    },
+    {
+      "name": "en_max",
+      "unit": "V",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "ff/1.620V/25C/params:cc=0,fc=0",
+        "value": 1.62,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "ff/1.620V/25C/params:cc=0,fc=0",
+        "value": 1.62
+      },
+      "max": {
+        "corner_id": "ff/1.620V/25C/params:cc=0,fc=0",
+        "value": 1.62
+      }
+    },
+    {
+      "name": "cc_pins",
+      "unit": null,
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "ff/1.620V/25C/params:cc=0,fc=0",
+        "value": 0.0,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "ff/1.620V/25C/params:cc=0,fc=0",
+        "value": 0.0
+      },
+      "max": {
+        "corner_id": "ff/1.620V/25C/params:cc=63,fc=0",
+        "value": 63.0
+      }
+    },
+    {
+      "name": "fc_pins",
+      "unit": null,
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "ff/1.620V/25C/params:cc=0,fc=0",
+        "value": 0.0,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "ff/1.620V/25C/params:cc=0,fc=0",
+        "value": 0.0
+      },
+      "max": {
+        "corner_id": "ff/1.620V/25C/params:cc=0,fc=63",
+        "value": 63.0
+      }
+    }
+  ],
+  "corners": [
+    {
+      "corner_id": "ff/1.620V/25C/params:cc=0,fc=0",
+      "process": "ff",
+      "supply_v": {
+        "vdd": 1.62
+      },
+      "temperature_c": 25.0,
+      "params": {
+        "cc": 0,
+        "fc": 0
+      },
+      "status": "pass",
+      "runtime_s": 31.194,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "clk_rise_xings",
+          "value": 19,
+          "unit": null,
+          "status": "pass",
+          "margin": 9,
+          "crossings": {
+            "times": [
+              1.073833085678831e-08,
+              1.3400333942801261e-08,
+              1.6062336970575336e-08,
+              1.8724382154192897e-08,
+              2.138643569467845e-08,
+              2.404848985997843e-08,
+              2.671054411376865e-08,
+              2.9372598621140757e-08,
+              3.20346532159101e-08,
+              3.4696707893270205e-08,
+              3.73587624936568e-08,
+              4.002081718341831e-08,
+              4.2682871939396e-08,
+              4.534492675666327e-08,
+              4.800698163057581e-08,
+              5.0669036557638165e-08,
+              5.333109153463942e-08,
+              5.599314655805008e-08,
+              5.865520162469222e-08
+            ],
+            "edges": [
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise"
+            ],
+            "truncated": false,
+            "level": 0.81,
+            "reductions": {
+              "period": {
+                "n": 18,
+                "mean": 2.6620483759946613e-09,
+                "std": 1.6170982209690294e-14,
+                "min": 2.662003027774075e-09,
+                "max": 2.662055066642139e-09
+              },
+              "cycle_to_cycle": {
+                "n": 17,
+                "rms": 1.0424708672439801e-14,
+                "peak": 4.215584348611698e-14
+              },
+              "tie": {
+                "n": 19,
+                "rms": 2.379630378628876e-14,
+                "peak_to_peak": 1.042465304431777e-13,
+                "fit_period": 2.6620518479783434e-09
+              }
+            }
+          }
+        },
+        {
+          "name": "vdd_mean",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "en_max",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "cc_pins",
+          "value": 0.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "fc_pins",
+          "value": 0.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/1.620V/25C/params:cc=0,fc=63",
+      "process": "ff",
+      "supply_v": {
+        "vdd": 1.62
+      },
+      "temperature_c": 25.0,
+      "params": {
+        "cc": 0,
+        "fc": 63
+      },
+      "status": "pass",
+      "runtime_s": 34.85,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "clk_rise_xings",
+          "value": 32,
+          "unit": null,
+          "status": "pass",
+          "margin": 22,
+          "crossings": {
+            "times": [
+              1.0238785861748721e-08,
+              1.1837329690760144e-08,
+              1.3435637832591506e-08,
+              1.5034184601276955e-08,
+              1.663275958237908e-08,
+              1.8231099955435785e-08,
+              1.9829647252563496e-08,
+              2.142861796075231e-08,
+              2.3027188430450198e-08,
+              2.4625780253947364e-08,
+              2.6224679201600732e-08,
+              2.7823369727222703e-08,
+              2.9422227364857622e-08,
+              3.10208056009812e-08,
+              3.2619146255158434e-08,
+              3.421768495938587e-08,
+              3.581667550496077e-08,
+              3.741536461387465e-08,
+              3.9014078318240336e-08,
+              4.0612562179141434e-08,
+              4.221119760868763e-08,
+              4.38097715834131e-08,
+              4.540820304379382e-08,
+              4.700663094128979e-08,
+              4.8605051388735e-08,
+              5.020347169053589e-08,
+              5.180189455314253e-08,
+              5.340030555755361e-08,
+              5.4998708157970766e-08,
+              5.6597054760208594e-08,
+              5.8195488944943586e-08,
+              5.979420002381226e-08
+            ],
+            "edges": [
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise"
+            ],
+            "truncated": false,
+            "level": 0.81,
+            "reductions": {
+              "period": {
+                "n": 31,
+                "mean": 1.59856174716334e-09,
+                "std": 1.806701417886786e-13,
+                "min": 1.5983081418313618e-09,
+                "max": 1.5989905455748975e-09
+              },
+              "cycle_to_cycle": {
+                "n": 30,
+                "rms": 2.1399187140853213e-13,
+                "peak": 4.518413474584623e-13
+              },
+              "tie": {
+                "n": 32,
+                "rms": 4.675543839775993e-13,
+                "peak_to_peak": 1.6407675226858038e-12,
+                "fit_period": 1.5985876161854943e-09
+              }
+            }
+          }
+        },
+        {
+          "name": "vdd_mean",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "en_max",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "cc_pins",
+          "value": 0.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "fc_pins",
+          "value": 63.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/1.620V/25C/params:cc=63,fc=0",
+      "process": "ff",
+      "supply_v": {
+        "vdd": 1.62
+      },
+      "temperature_c": 25.0,
+      "params": {
+        "cc": 63,
+        "fc": 0
+      },
+      "status": "pass",
+      "runtime_s": 31.544,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "clk_rise_xings",
+          "value": 30,
+          "unit": null,
+          "status": "pass",
+          "margin": 20,
+          "crossings": {
+            "times": [
+              1.0549455833926062e-08,
+              1.220862890918609e-08,
+              1.3867779734517156e-08,
+              1.552683729525039e-08,
+              1.718589612892595e-08,
+              1.884525287284137e-08,
+              2.050430375469491e-08,
+              2.216336306860987e-08,
+              2.382267953028621e-08,
+              2.5481734781674456e-08,
+              2.714088940817577e-08,
+              2.8800086210648174e-08,
+              3.04591728854579e-08,
+              3.2118285726038074e-08,
+              3.377743181474192e-08,
+              3.5436586387005425e-08,
+              3.7095603830007055e-08,
+              3.8754660073414956e-08,
+              4.0413990967596147e-08,
+              4.207305353269821e-08,
+              4.373220556224909e-08,
+              4.539140532988766e-08,
+              4.7050430658029184e-08,
+              4.870953124278645e-08,
+              5.036869785544589e-08,
+              5.202779364651831e-08,
+              5.368687748985855e-08,
+              5.534605198427359e-08,
+              5.700518995384842e-08,
+              5.8664232256453905e-08
+            ],
+            "edges": [
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise"
+            ],
+            "truncated": false,
+            "level": 0.81,
+            "reductions": {
+              "period": {
+                "n": 29,
+                "mean": 1.6591302214664773e-09,
+                "std": 8.676006571846328e-14,
+                "min": 1.65901744300163e-09,
+                "max": 1.6593567439154204e-09
+              },
+              "cycle_to_cycle": {
+                "n": 28,
+                "rms": 1.456401243145342e-13,
+                "peak": 3.058620618805795e-13
+              },
+              "tie": {
+                "n": 30,
+                "rms": 7.058878080442103e-14,
+                "peak_to_peak": 2.6819598240639356e-13,
+                "fit_period": 1.6591318238223121e-09
+              }
+            }
+          }
+        },
+        {
+          "name": "vdd_mean",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "en_max",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "cc_pins",
+          "value": 63.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "fc_pins",
+          "value": 0.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/1.620V/25C/params:cc=63,fc=63",
+      "process": "ff",
+      "supply_v": {
+        "vdd": 1.62
+      },
+      "temperature_c": 25.0,
+      "params": {
+        "cc": 63,
+        "fc": 63
+      },
+      "status": "pass",
+      "runtime_s": 38.12,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "clk_rise_xings",
+          "value": 52,
+          "unit": null,
+          "status": "pass",
+          "margin": 42,
+          "crossings": {
+            "times": [
+              1.0578072299061508e-08,
+              1.1544691121397802e-08,
+              1.251116410901007e-08,
+              1.3477371910700733e-08,
+              1.4439356648400593e-08,
+              1.5405765714148718e-08,
+              1.6376558350342402e-08,
+              1.7343594354009962e-08,
+              1.8307402760535543e-08,
+              1.9274094174358838e-08,
+              2.024357369723456e-08,
+              2.1205475872680492e-08,
+              2.2171376916227897e-08,
+              2.3139499639536778e-08,
+              2.4109553767130538e-08,
+              2.5080143452282195e-08,
+              2.6048711658960965e-08,
+              2.7019873252139638e-08,
+              2.798682640631459e-08,
+              2.8951203996732486e-08,
+              2.991786040938912e-08,
+              3.0887601270577006e-08,
+              3.185403870576128e-08,
+              3.2824874404210075e-08,
+              3.3787855003815494e-08,
+              3.475014575911526e-08,
+              3.57185325887546e-08,
+              3.668952470766502e-08,
+              3.765151607021536e-08,
+              3.86155559105586e-08,
+              3.9582138557746256e-08,
+              4.055301028734374e-08,
+              4.1518774084119024e-08,
+              4.248714352868273e-08,
+              4.345670913889558e-08,
+              4.442233027080933e-08,
+              4.539173396203808e-08,
+              4.63588626440019e-08,
+              4.732245424617604e-08,
+              4.8287909352397956e-08,
+              4.9259373573800554e-08,
+              5.022742197262571e-08,
+              5.119843467062559e-08,
+              5.2160449795167935e-08,
+              5.312460240001296e-08,
+              5.409115355958555e-08,
+              5.506207623030984e-08,
+              5.602743145184987e-08,
+              5.699887018271969e-08,
+              5.796592259450785e-08,
+              5.8929841059950634e-08,
+              5.989648521665444e-08
+            ],
+            "edges": [
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise"
+            ],
+            "truncated": false,
+            "level": 0.81,
+            "reductions": {
+              "period": {
+                "n": 51,
+                "mean": 9.670277042665281e-10,
+                "std": 2.841964845320972e-12,
+                "min": 9.619021754459319e-10,
+                "max": 9.714642214025985e-10
+              },
+              "cycle_to_cycle": {
+                "n": 50,
+                "rms": 4.081172185074248e-12,
+                "peak": 9.000756360072307e-12
+              },
+              "tie": {
+                "n": 52,
+                "rms": 3.3726803312622253e-12,
+                "peak_to_peak": 1.500627832512584e-11,
+                "fit_period": 9.671355645142775e-10
+              }
+            }
+          }
+        },
+        {
+          "name": "vdd_mean",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "en_max",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "cc_pins",
+          "value": 63.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "fc_pins",
+          "value": 63.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/1.620V/25C/params:cc=32,fc=31",
+      "process": "ff",
+      "supply_v": {
+        "vdd": 1.62
+      },
+      "temperature_c": 25.0,
+      "params": {
+        "cc": 32,
+        "fc": 31
+      },
+      "status": "pass",
+      "runtime_s": 35.911,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "clk_rise_xings",
+          "value": 47,
+          "unit": null,
+          "status": "pass",
+          "margin": 37,
+          "crossings": {
+            "times": [
+              1.0470853227456606e-08,
+              1.1535768769022729e-08,
+              1.2601104964352677e-08,
+              1.3666006083193434e-08,
+              1.4731331889323748e-08,
+              1.579624407697865e-08,
+              1.6861578522203885e-08,
+              1.7926480799465693e-08,
+              1.8991806936233378e-08,
+              2.0056718845439825e-08,
+              2.1122053149324483e-08,
+              2.2186957908848632e-08,
+              2.325228881562158e-08,
+              2.4317196961051458e-08,
+              2.5382529501311545e-08,
+              2.644743582281672e-08,
+              2.7512767314857815e-08,
+              2.8577675003129805e-08,
+              2.964300740467475e-08,
+              3.0707913811719305e-08,
+              3.177324535468108e-08,
+              3.283815300732503e-08,
+              3.3903485345081555e-08,
+              3.496839180871534e-08,
+              3.6033723428954244e-08,
+              3.709863100227807e-08,
+              3.816396325110618e-08,
+              3.922886980528775e-08,
+              4.029420151464393e-08,
+              4.1359108997545925e-08,
+              4.242444116254978e-08,
+              4.348934778662133e-08,
+              4.4554679546920556e-08,
+              4.56195869721576e-08,
+              4.66849190753531e-08,
+              4.7749825762938095e-08,
+              4.881515758560169e-08,
+              4.98800649468467e-08,
+              5.094539746751191e-08,
+              5.201030407277622e-08,
+              5.307563588828955e-08,
+              5.41405432477082e-08,
+              5.5205875733023876e-08,
+              5.6270782379902494e-08,
+              5.7336114243457976e-08,
+              5.840102155132505e-08,
+              5.94663539891797e-08
+            ],
+            "edges": [
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise"
+            ],
+            "truncated": false,
+            "level": 0.81,
+            "reductions": {
+              "period": {
+                "n": 46,
+                "mean": 1.065119581776589e-09,
+                "std": 2.1228807777160172e-13,
+                "min": 1.0649011188407572e-09,
+                "max": 1.065336195329948e-09
+              },
+              "cycle_to_cycle": {
+                "n": 45,
+                "rms": 4.2472837133701006e-13,
+                "peak": 4.3507648919076423e-13
+              },
+              "tie": {
+                "n": 47,
+                "rms": 1.0610798018419565e-13,
+                "peak_to_peak": 2.2233302956808439e-13,
+                "fit_period": 1.0651194591595312e-09
+              }
+            }
+          }
+        },
+        {
+          "name": "vdd_mean",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "en_max",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "cc_pins",
+          "value": 32.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "fc_pins",
+          "value": 31.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/1.620V/25C/params:cc=32,fc=32",
+      "process": "ff",
+      "supply_v": {
+        "vdd": 1.62
+      },
+      "temperature_c": 25.0,
+      "params": {
+        "cc": 32,
+        "fc": 32
+      },
+      "status": "pass",
+      "runtime_s": 37.419,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "clk_rise_xings",
+          "value": 47,
+          "unit": null,
+          "status": "pass",
+          "margin": 37,
+          "crossings": {
+            "times": [
+              1.043453502308856e-08,
+              1.1494636625889395e-08,
+              1.2554178311487922e-08,
+              1.3616282990524482e-08,
+              1.4678048530979287e-08,
+              1.5736925187633832e-08,
+              1.679891033733498e-08,
+              1.786078886401717e-08,
+              1.8919865382067648e-08,
+              1.9981690969155193e-08,
+              2.1043317945349478e-08,
+              2.2102376825467593e-08,
+              2.3164069689220257e-08,
+              2.4225074440725107e-08,
+              2.5284274837810533e-08,
+              2.6346169252736745e-08,
+              2.740785143939179e-08,
+              2.8467010786441378e-08,
+              2.9527067762657522e-08,
+              3.058680797333442e-08,
+              3.164876907975424e-08,
+              3.271038478309824e-08,
+              3.376950471464216e-08,
+              3.483118148765414e-08,
+              3.58921230588223e-08,
+              3.695126980578519e-08,
+              3.8013383502748184e-08,
+              3.9073585730611306e-08,
+              4.013262696006311e-08,
+              4.119447450026001e-08,
+              4.225616140871655e-08,
+              4.3315332394119707e-08,
+              4.437541726047381e-08,
+              4.5434865955065484e-08,
+              4.6496540003259305e-08,
+              4.75572901884335e-08,
+              4.8618980783849187e-08,
+              4.967786508264656e-08,
+              5.0740012317898116e-08,
+              5.179917279851723e-08,
+              5.286017219449611e-08,
+              5.3919108734057925e-08,
+              5.498113886416143e-08,
+              5.604303489729957e-08,
+              5.7102126492302416e-08,
+              5.816394391047976e-08,
+              5.922556339569313e-08
+            ],
+            "edges": [
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise"
+            ],
+            "truncated": false,
+            "level": 0.81,
+            "reductions": {
+              "period": {
+                "n": 46,
+                "mean": 1.0606745298392297e-09,
+                "std": 1.2222683985696614e-12,
+                "min": 1.058876656654545e-09,
+                "max": 1.062147235251553e-09
+              },
+              "cycle_to_cycle": {
+                "n": 45,
+                "rms": 2.053985829009452e-12,
+                "peak": 3.2629364541766843e-12
+              },
+              "tie": {
+                "n": 47,
+                "rms": 1.0906603899807303e-12,
+                "peak_to_peak": 4.817961789075447e-12,
+                "fit_period": 1.0606325118653422e-09
+              }
+            }
+          }
+        },
+        {
+          "name": "vdd_mean",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "en_max",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "cc_pins",
+          "value": 32.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "fc_pins",
+          "value": 32.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/1.620V/25C/params:cc=32,fc=63",
+      "process": "ff",
+      "supply_v": {
+        "vdd": 1.62
+      },
+      "temperature_c": 25.0,
+      "params": {
+        "cc": 32,
+        "fc": 63
+      },
+      "status": "pass",
+      "runtime_s": 36.509,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "clk_rise_xings",
+          "value": 50,
+          "unit": null,
+          "status": "pass",
+          "margin": 40,
+          "crossings": {
+            "times": [
+              1.0928507784978964e-08,
+              1.1925116619860037e-08,
+              1.2926188481560114e-08,
+              1.3926628717123828e-08,
+              1.492816047874858e-08,
+              1.5928839001879836e-08,
+              1.6929719169989477e-08,
+              1.7930523689298317e-08,
+              1.8931491254053292e-08,
+              1.993212903404907e-08,
+              2.093339574420675e-08,
+              2.19345565117562e-08,
+              2.2935553083013084e-08,
+              2.3936044643220575e-08,
+              2.4937420229680916e-08,
+              2.5938937760635446e-08,
+              2.6939426975591122e-08,
+              2.7940648621774e-08,
+              2.894186962922965e-08,
+              2.994285799427449e-08,
+              3.0943695859791806e-08,
+              3.194452330601055e-08,
+              3.294542858838024e-08,
+              3.394620896868638e-08,
+              3.494726817280182e-08,
+              3.594776963121239e-08,
+              3.694916007588093e-08,
+              3.7950687479995806e-08,
+              3.895153282156621e-08,
+              3.9952082124897396e-08,
+              4.0953436610865077e-08,
+              4.1954685385138135e-08,
+              4.2955560827927043e-08,
+              4.395639732476205e-08,
+              4.495729683157169e-08,
+              4.5958085348650505e-08,
+              4.6959113196918785e-08,
+              4.7959648329413986e-08,
+              4.896096991156254e-08,
+              4.996210816621839e-08,
+              5.0962455605274166e-08,
+              5.1963728111772874e-08,
+              5.296499369859037e-08,
+              5.396626767207688e-08,
+              5.4967568101714874e-08,
+              5.596892722128595e-08,
+              5.697042640091225e-08,
+              5.7971297590176184e-08,
+              5.897175386735729e-08,
+              5.997313350412865e-08
+            ],
+            "edges": [
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise"
+            ],
+            "truncated": false,
+            "level": 0.81,
+            "reductions": {
+              "period": {
+                "n": 49,
+                "mean": 1.0009107289622384e-09,
+                "std": 7.016327354585703e-13,
+                "min": 9.966088348810732e-10,
+                "max": 1.001531761624753e-09
+              },
+              "cycle_to_cycle": {
+                "n": 48,
+                "rms": 8.170740691967927e-13,
+                "peak": 4.463026819003601e-12
+              },
+              "tie": {
+                "n": 50,
+                "rms": 7.808683757598079e-13,
+                "peak_to_peak": 5.33820718882089e-12,
+                "fit_period": 1.0009821506871005e-09
+              }
+            }
+          }
+        },
+        {
+          "name": "vdd_mean",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "en_max",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "cc_pins",
+          "value": 32.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "fc_pins",
+          "value": 63.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    },
+    {
+      "corner_id": "ff/1.620V/25C/params:cc=33,fc=0",
+      "process": "ff",
+      "supply_v": {
+        "vdd": 1.62
+      },
+      "temperature_c": 25.0,
+      "params": {
+        "cc": 33,
+        "fc": 0
+      },
+      "status": "pass",
+      "runtime_s": 32.846,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "clk_rise_xings",
+          "value": 29,
+          "unit": null,
+          "status": "pass",
+          "margin": 19,
+          "crossings": {
+            "times": [
+              1.0914280714652574e-08,
+              1.2639020904718051e-08,
+              1.4363782020874664e-08,
+              1.6088642768718654e-08,
+              1.7813579645034407e-08,
+              1.9537774815096457e-08,
+              2.1262505480932722e-08,
+              2.298724935020605e-08,
+              2.4712046953860655e-08,
+              2.6436963742017606e-08,
+              2.816155597440407e-08,
+              2.988616957704001e-08,
+              3.161090549022322e-08,
+              3.333563731754974e-08,
+              3.5060379397552494e-08,
+              3.678514918720177e-08,
+              3.851002747641601e-08,
+              4.0234910057899043e-08,
+              4.1959217611708565e-08,
+              4.3683950175544236e-08,
+              4.540868947807213e-08,
+              4.713347016409708e-08,
+              4.885837918503439e-08,
+              5.0583114913065744e-08,
+              5.230780103355975e-08,
+              5.40325241996659e-08,
+              5.575725187484998e-08,
+              5.7481993480905695e-08,
+              5.9206759593092974e-08
+            ],
+            "edges": [
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise",
+              "rise"
+            ],
+            "truncated": false,
+            "level": 0.81,
+            "reductions": {
+              "period": {
+                "n": 28,
+                "mean": 1.7247313885157285e-09,
+                "std": 1.5615856200972647e-13,
+                "min": 1.7241951700620494e-09,
+                "max": 1.724936876315753e-09
+              },
+              "cycle_to_cycle": {
+                "n": 27,
+                "rms": 2.409810627015839e-13,
+                "peak": 7.417062537036656e-13
+              },
+              "tie": {
+                "n": 29,
+                "rms": 1.3205600629640568e-13,
+                "peak_to_peak": 5.544679499141443e-13,
+                "fit_period": 1.7247280310445767e-09
+              }
+            }
+          }
+        },
+        {
+          "name": "vdd_mean",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "en_max",
+          "value": 1.62,
+          "unit": "V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "cc_pins",
+          "value": 33.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "fc_pins",
+          "value": 0.0,
+          "unit": null,
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    }
+  ]
+}
