@@ -3,21 +3,28 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 10,
-  "summary": "T1 item 10 (Repo hygiene): 5/5 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 10 (Repo hygiene): 11/11 attestation checks passed (klt signoff --attest)",
   "source": "manifests/item10.inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 5,
-    "passed_count": 5,
+    "check_count": 11,
+    "passed_count": 11,
     "checks": [
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": ".github/workflows/ci.yml",
+        "passed": true,
+        "content_hash": "sha256:bbc865de300a321951608c85495dd7097b6dcc5466cd562c891b54418ab036a6"
+      },
       {
         "check": "present",
         "role": "hygiene",
         "path": ".github/workflows/signoff.yml",
         "passed": true,
-        "content_hash": "sha256:d8a549f3bb8367125c71afeec3f9ef7ebbc1b69606e96e522ebb0ad5cd5af739"
+        "content_hash": "sha256:bdd07398a5301ad0f80574227db12ef2160867bc0dd84479caa48b5254d3038e"
       },
       {
         "check": "present",
@@ -31,14 +38,49 @@
         "role": "hygiene",
         "path": "README.md",
         "passed": true,
-        "content_hash": "sha256:49f4bf18593ac7933e4b2800d75fd20eb3444fd387ed4f4a4e4559df9a289612"
+        "content_hash": "sha256:dfafb0411fbc0adad4b7cb04be42f65bb39373fa06274241b3b2071f52933645"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "manifests/check-reuse-lock.sh",
+        "passed": true,
+        "content_hash": "sha256:cc976a75691b4acfd206194f1aad2a0b267792ee0f52d2b7fb66cdfccb359498"
       },
       {
         "check": "present",
         "role": "hygiene",
         "path": "manifests/check-signoff.sh",
         "passed": true,
-        "content_hash": "sha256:d9683cc701c05395d28e666506f9134753c1b8a85fd1f3b38235e6cc5a3dc9f1"
+        "content_hash": "sha256:4ad17884080ad125562890b2eebc1167cb33bb34206f3f905b641799665c81d6"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "reuse.lock.json",
+        "passed": true,
+        "content_hash": "sha256:4b0445abfeb0d1292762739b44e581e6692def9b267ff4af47fc0962bdee7def"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "scripts/lint-rtl.sh",
+        "passed": true,
+        "content_hash": "sha256:a18ea6180285ebbf01e9b86106be79181ec3b0318a9a4bb11440bf55582eaaef"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "scripts/loom-path-gate-base.sh",
+        "passed": true,
+        "content_hash": "sha256:48f457d0ba8957e5c078171e2fc047a93c3a6b8b9966c5753c1e313c51449a00"
+      },
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": "scripts/selftest_loom_path_gate.sh",
+        "passed": true,
+        "content_hash": "sha256:3a4ab74280a9b63a02ff228c4245e201e681c1f429ebaf8816e18f062c16a048"
       },
       {
         "check": "command",
@@ -56,7 +98,7 @@
     ]
   },
   "provenance": {
-    "klt_version": "0.8.0",
+    "klt_version": "0.9.2",
     "klayout_version": null,
     "pdk": null,
     "deck": null,
@@ -65,7 +107,7 @@
         "path": "manifests/item10.inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:e19bd1644a18dea30a4ddcb7d96cc80ed4c343d853daee73719316808067dd1d"
+      "content_hash": "sha256:9a9874b47acc9e15b18a78711c0d2f4723eaa1d35b571821c4f43aecf5148a2e"
     }
   }
 }

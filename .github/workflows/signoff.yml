@@ -1,10 +1,11 @@
 name: klt signoff
 
-# This block's T1 tier state is graded, not hand-read. On every push and PR,
-# re-attest the item 10 inventory and re-grade the block manifest, and fail if
+# This block's T1 tier state is graded, not hand-read. On every push, PR, and
+# merge-group run, re-attest the item 10 inventory and re-grade the block
+# manifest, and fail if
 # either committed record (manifests/item10.attestation.json,
 # manifests/sky130-adpll.signoff.json) no longer reproduces. Whoever changes a
-# cited artifact, the manifest or the vendored checklist regenerates the
+# cited artifact, the manifest or the grader pin regenerates the
 # records in the same PR. No path filter: a stale record must fail on any push.
 #
 # See manifests/README.md for the klt pin and the regeneration commands.
@@ -13,6 +14,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -29,12 +31,15 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Pinned to the klayout-tools 0.8.0 release on PyPI. Keep in step with
+      - name: Check reuse.lock.json hashes match committed content
+        run: sh manifests/check-reuse-lock.sh
+
+      # Pinned to the klayout-tools 0.9.2 release on PyPI. Keep in step with
       # manifests/README.md and scripts/setup-env.sh.
       - name: Install pinned klt
         run: |
-          pip install "klayout-tools==0.8.0"
-          test "$(klt --version)" = "klt 0.8.0"
+          pip install "klayout-tools==0.9.2"
+          test "$(klt --version)" = "klt 0.9.2"
 
       - name: Check committed signoff records reproduce
         run: sh manifests/check-signoff.sh

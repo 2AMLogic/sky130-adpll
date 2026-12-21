@@ -59,8 +59,10 @@ write_scope_register() {
   local permission="${3:-${WRITE_SCOPE_FIXTURE_PERMISSION:-push}}"
   local inner="${WRITE_SCOPE_INNER_GH:-${LOOM_GH_BIN:-}}"
   mkdir -p "$dir/.loom"
-  if ! git -C "$dir" rev-parse --git-dir >/dev/null 2>&1; then
-    git -C "$dir" init -q
+  # Repository discovery can walk up into the checkout containing TMPDIR.
+  # A fixture root has its own .git directory or worktree gitfile.
+  if [[ ! -e "$dir/.git" ]]; then
+    git -C "$dir" init -q || return 1
   fi
   # Kept in the git dir, so the fixture's working tree stays clean.
   local aux

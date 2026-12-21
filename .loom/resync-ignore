@@ -1,0 +1,4 @@
+# PR #200: keep fixture registration from rewriting an enclosing checkout's origin.
+# Remove these pins once a Loom release includes the isolation fix and its regression test.
+scripts/tests/lib/write-scope-fixture.sh
+scripts/tests/test-merge-pr-no-daemon-reconcile.sh
