@@ -23,6 +23,12 @@ jobs:
         # fail-closed cases) before any toolchain is installed.
         run: sh scripts/selftest_loom_path_gate.sh
 
+      - name: DCO screen gate unit tests
+        # Stdlib only: the committed sim/dco batch reports and the gate
+        # (sim/dco/summarize.py) that turns them into the row 2/3 screen --
+        # a missing, errored, non-oscillating or second-build unit must fail.
+        run: python3 -m unittest discover -s verification -p 'test_dco_screen.py'
+
       - name: Install simulation and lint tools
         run: |
           sudo apt-get update
