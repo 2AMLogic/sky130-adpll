@@ -11,14 +11,19 @@ a worker of the same image (a `repo-script` batch job, see
   * the three identities every archived job did report -- the model library,
     the `SOURCES` stamp and the ngspice binary -- so the record can be tied
     to those jobs by content and not only by image name;
-  * the image's own manifest and, from instance metadata, its AMI.
+  * the image's own manifest and, from instance metadata, its AMI;
+  * when each file's inode last changed and when the host booted: a file
+    older than the boot came with the image, it was not fetched by the job;
+  * this script's own SHA-256, so a record names the code that wrote it.
 
 Stdlib only. Run from the repo root with `PDK_ROOT` set:
 
     PDK_ROOT=$HOME/.ciel python3 sim/dco/worker_deck_digest.py [OUT.json]
 
 A missing `PDK_ROOT`, PDK file or ngspice is an error (exit 1), never a
-skipped field: a record without the deck digest is not evidence.
+skipped field: a record without the deck digest is not evidence. The image
+manifest and the instance metadata are absent off the fleet and recorded as
+null there (`AWS_EC2_METADATA_DISABLED=true` skips the metadata lookup).
 """
 
 import datetime
@@ -28,10 +33,12 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
 SCHEMA = "sky130-adpll/worker-deck-digest/1"
+REPO = Path(__file__).resolve().parents[2]
 VARIANT = "sky130A"
 DEFAULT_OUT = "sim/dco/worker-digest/digest.json"
 # Role -> path under $PDK_ROOT/sky130A. `cell_deck` is the `.include` target
@@ -48,6 +55,11 @@ MANIFEST_FIELDS = ("schema", "built_at", "pin_digest", "base_ami", "source_commi
 IMDS = "http://169.254.169.254/latest"
 
 
+def utc(seconds):
+    stamp = datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc)
+    return stamp.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def sha256_file(path):
     digest = hashlib.sha256()
     with open(path, "rb") as handle:
@@ -60,12 +72,18 @@ def pdk_entry(root, relative):
     path = Path(root) / VARIANT / relative
     if not path.is_file():
         raise SystemExit(f"FATAL: {path} is not a file (PDK_ROOT={root})")
+    stat = path.stat()
     return {
         "target": f"$PDK_ROOT/{VARIANT}/{relative}",
         "path": str(path),
         "realpath": os.path.realpath(path),
-        "bytes": path.stat().st_size,
+        "bytes": stat.st_size,
         "sha256": sha256_file(path),
+        "mtime": utc(stat.st_mtime),
+        # The inode change time cannot be set from user space, so it bounds
+        # when these bytes last changed on this volume.
+        "ctime": utc(stat.st_ctime),
+        "on_root_filesystem": stat.st_dev == os.stat("/").st_dev,
     }
 
 
@@ -97,8 +115,21 @@ def image_manifest():
     return entry
 
 
+def boot_time():
+    """When this host booted (Linux `/proc/stat` btime), or None elsewhere."""
+    try:
+        for line in Path("/proc/stat").read_text().splitlines():
+            if line.startswith("btime "):
+                return utc(int(line.split()[1]))
+    except (OSError, ValueError):
+        pass
+    return None
+
+
 def instance_identity():
     """AMI and instance type from EC2 instance metadata, or None off EC2."""
+    if os.environ.get("AWS_EC2_METADATA_DISABLED", "").lower() == "true":
+        return None
     try:
         request = urllib.request.Request(
             f"{IMDS}/api/token", method="PUT",
@@ -136,9 +167,12 @@ def main(argv):
     stamp_text = Path(files["sources"]["path"]).read_text().strip()
     files["sources"]["stamp_text"] = stamp_text
     files["sources"]["stamp_sha256"] = hashlib.sha256(stamp_text.encode()).hexdigest()
+    script = Path(__file__).resolve()
     record = {
         "schema": SCHEMA,
-        "observed_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "observed_at": utc(time.time()),
+        "script": {"path": script.relative_to(REPO).as_posix(), "sha256": sha256_file(script)},
+        "host": {"boot_time": boot_time()},
         "pdk": {"variant": VARIANT, "root": root, "files": files},
         "simulator": simulator(),
         "klt_version": klt_version(),
