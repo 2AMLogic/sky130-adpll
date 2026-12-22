@@ -2,132 +2,158 @@
 
 sky130-adpll is a standard-cell-only all-digital PLL on SkyWater sky130 (DCO,
 phase detector, digital PI loop filter, divider, lock detect), built to push
-the open digital flow through placement-dependent timing.
+the open digital flow through placement-dependent timing. It is driving
+toward a 200 MHz integer-N loop whose DCO and phase detector are placed under
+explicit constraints, extracted and graded post-layout across PVT, with every
+jitter number carrying its method, and toward T1 on the `klt signoff`
+checklist. Every number in the spec is still a Proposed target, not a result.
 
-Status as of 2026-11-14, `main` @ `0df9ba7`.
+Status as of 2026-12-21, `main` @ `7a2bb5b`.
 
-[`WORK_PLAN.md`](WORK_PLAN.md) is the machine-generated view of label state;
-this file is the plan behind it. The Now list below is a point-in-time view
-of the tracker as of the header date — regenerate it against the tracker,
-do not hand-maintain it. The gap tracker is #6 (checklist text dated
-2026-10-17); the verdict of record is `manifests/sky130-adpll.signoff.json`.
+This file orders the work. [`WORK_PLAN.md`](WORK_PLAN.md) is the
+machine-generated view of label state, not direction. The verdict of record
+is [`manifests/sky130-adpll.signoff.json`](manifests/sky130-adpll.signoff.json);
+the scope put to the operator is
+[`spec/decisions/0003-spec-ratification.md`](spec/decisions/0003-spec-ratification.md);
+the gap tracker is #6. The Now list is a point-in-time view of the tracker:
+regenerate it against the tracker, do not hand-maintain it.
 
 ## Where it stands
 
 On the README's ladder (spec ratified → loop modelled and RTL verified → DCO
 and TDC characterized post-layout → … → measured silicon) the block is still
-before the first rung: the spec is **Proposed**, not ratified. The README's
-own status line ("Nothing is designed yet") is stale against the tree; see Now.
+before the first rung: `spec/spec.md` and decision records 0001 to 0003 all
+read **Proposed**, and the README keeps its DRAFT marker.
 
 Done and evidenced on `main`:
 
-- **Spec proposed** (#9): `spec/spec.md` (parameter table, corner sets C27 /
-  C27+skew / C5, jitter method, open items O1–O7),
-  `spec/placement-constraints.md`, decision record `0001` (Proposed).
-- **Phase-detector comparison prepared** (#22, #26): decision record `0002`
-  (Proposed). It recommends ratifying neither detector on present evidence,
-  carries the multi-bit TDC as a placeholder baseline, and states a decision
-  rule and a bounded validation plan (V0–V3) that is written but not authorised.
+- **Spec proposed** (#9): [`spec/spec.md`](spec/spec.md) (parameter table,
+  corner sets C27 / C27+skew / C5, jitter method, open items O1–O7),
+  [`spec/placement-constraints.md`](spec/placement-constraints.md), decision
+  record `0001`.
+- **Phase-detector comparison** (#20): decision record `0002`. It recommends
+  ratifying neither detector on present evidence and carries the multi-bit
+  TDC as a placeholder baseline.
+- **Ratification scope written** (#19, PR #149, merged 2026-12-04): decision
+  record `0003`. It puts group A (rows 4, 8, 12, 14, 15 and the placement
+  inputs) forward, holds groups B to F, defines the two-stage detector
+  selection and the bounded V0–V3 plan, and in §5 orders the downstream work.
 - **Digital RTL** (#34): loop filter, divider, lock detect, DCO code path and
   `adpll_top` under `rtl/`, with the phase detector left as a port boundary
-  (`fb_clk`, `pd_err`, `pd_valid`). Five cocotb suites, each with a negative
-  control, run in CI (`verification/`, `.github/workflows/ci.yml`).
+  (`fb_clk`, `pd_err`, `pd_valid`). Cocotb suites with negative controls run
+  in CI ([`verification/`](verification/README.md)).
+- **Synthesized netlist** (#49, #69): `flow/adpll/records/adpll_top_synth.v`,
+  515 `sky130_fd_sc_hd` leaf cells, byte-reproducible with the pinned klt
+  0.9.2 ([`flow/adpll/README.md`](flow/adpll/README.md)).
+- **Gate-level functional re-run** (#70, #114): the `top` suite runs on that
+  netlist, zero-delay, with the graded netlist's sha256 recorded and checked
+  ([`verification/gate-level/README.md`](verification/gate-level/README.md)).
+  No SDF, no timing result.
 - **DCO structural netlist** (#48): `design/dco.v`, library cells only,
-  provisional until cell SPICE (O3).
-- **Synthesized netlist** (#49): `flow/adpll/records/adpll_top_synth.v`, 579
-  `sky130_fd_sc_hd` leaf cells, byte-reproducible from `flow/adpll/synthesize.json`.
+  provisional until cell SPICE (O3). There is no phase-detector netlist.
 - **Pinned environment and smoke runs** (#10): `flow/smoke/`, `sim/pdk-smoke/`.
 
-T1 checklist (`klt signoff`, 3 of 11 met):
+Not on `main`: any DCO or TDC SPICE record, any layout, any locked-loop,
+extracted or post-layout result, any jitter number.
 
-| Item | State | Evidence or gap |
-|---|---|---|
-| 1 Design sources | met | `manifests/item1.attestation.json` (#50); phase detector not inventoried |
-| 2 Layout | unmet | #29; no DCO or phase detector in the top-level netlist yet |
-| 3 DRC clean | unmet | #30, needs item 2 |
-| 4 LVS clean | unmet | #31, needs items 1 and 2 |
-| 5 Corner verification vs a ratified spec | unmet | no issue; needs a ratified spec (#2) |
-| 6 Monte Carlo for statistical claims | unmet | no issue; spec must say which rows are statistical |
-| 7 Post-layout verification | unmet | no issue; needs items 2 and 5 and the O7 extraction path |
-| 8 Characterization report | unmet | no issue; needs items 5–7 |
-| 9 Testbenches shipped | met | `manifests/item9.attestation.json` (#53); DCO and TDC benches not in it (#51, #52) |
-| 10 Repo hygiene | met | `manifests/item10.attestation.json`; verification CI job inventoried (#68, merged `da5b36e`) |
-| 11 Power delivery | unmet | #33, needs items 2 and 4 |
+T1 checklist (`klt signoff`, klt 0.9.2). The manifest is now mixed-signal
+(#175), so each item is graded once per partition: 5 of 22 met.
+
+| Item | Analog (DCO, TDC) | Digital (loop) | Evidence or gap |
+|---|---|---|---|
+| 1 Design sources | unmet | met | `manifests/item1.attestation.json`; no analog-partition sources attested |
+| 2 Layout | unmet | unmet | #29 |
+| 3 DRC clean | unmet | unmet | #30, needs item 2 |
+| 4 LVS clean | unmet | unmet | #31, needs items 1 and 2 |
+| 5 Corner verification vs a ratified spec | unmet | unmet | no issue; needs a ratified spec (#2) |
+| 6 Monte Carlo for statistical claims | unmet | unmet | no issue |
+| 7 Post-layout verification | unmet | unmet | no issue; needs items 2 and 5 and the O7 extraction path |
+| 8 Characterization report | unmet | unmet | no issue; needs items 5–7 |
+| 9 Testbenches shipped | met | met | `manifests/item9.attestation.json`; DCO and TDC benches not in it (#51, #52) |
+| 10 Repo hygiene | met | met | `manifests/item10.attestation.json` |
+| 11 Power delivery | unmet | unmet | #33, needs items 2 and 4 |
 
 ## Now
 
-Each fits one PR, needs no ratification and changes no spec number.
+One item is in flight; everything else open is held (see Blocked and waiting).
 
-1. **Land the reviewer trees** (#18, PR #21). In flight: PR #21 sits at
-   `bc66e23` with checks green; the auto-close hazard in its body was fixed on
-   2026-11-14 and it now reads `Part of #2`. Done when it merges with #2
-   still open.
-2. **Bring the README status in line with the tree** (#67, `loom:building`).
-   Done when the status line and "Current position" name what is actually on
-   `main` (proposed spec, RTL, synthesized netlist, 3 of 11 T1 items), the
-   repo layout lists `flow/`, `manifests/` and `scripts/`, and the target
-   table keeps its DRAFT marker.
-3. **Remove the 64 dangling tie cells from the loop filter** (#69,
-   `loom:building`). `flow/adpll/README.md` records 64 `conb_1` cells
-   driving `imin_x` / `imax_x`. Done when the regenerated netlist has none
-   from that source, the suites still pass, and the item-1 attestation is
-   regenerated.
-4. **Exercise the gate-level re-run slot on the real netlist** (#70,
-   `loom:building`). `verification/gate-level/README.md` still says no
-   netlist exists. Done when a committed script runs the `top` suite on
-   `flow/adpll/records/adpll_top_synth.v` with `--level gate`, the smoke test
-   passes and the negative control fails, and the cell-model source list is
-   committed.
+1. **O1 corner mapping and the bounded DCO screen** (#51, PR #235). The PR
+   records the O1 corner-file mapping in `spec/spec.md` and a pre-layout DCO
+   screen under `sim/dco/` at the C27+skew points decision 0003 §1 E leaves
+   runnable. Its own summary reports that the provisional ring in
+   `design/dco.v` misses rows 2 and 3 at every screened point; that is a
+   pre-layout, partial-coverage finding, O3 stays open and no number changes.
+   The PR is Judge-approved and held for ratification keys because it edits
+   `spec/spec.md`. Done when it merges with #51's acceptance criteria met.
 
 ## Next
 
-- **DCO cell SPICE benches and O1** (#51, parked). Partial work is on branch
-  `feature/issue-51`: the bench, a 225-unit request, and the O1 corner
-  mapping. The batch grid timed out, so there is no `records.json`. Unblocked
-  by re-scoping the grid (fewer code points or a shorter run); done when `sim/dco/records.json` holds row 2 and row 3 numbers at every
-  C27+skew corner, labelled pre-layout. The one local probe on that branch put
-  the provisional ring near 1 GHz at one corner, so expect a follow-up on the
-  ring in `design/dco.v` against row 2.
-- **Open the ratification PR** (#19). Blocked by #18. Done when a PR names the
-  exact records and rows to ratify, links #2, and carries both key reviews.
-- **Phase-detector netlist and RTL.** Unblocked by ratification of decision
-  0002 (#19 → #2). Done when the detector is instantiated behind
-  `adpll_top`'s `pd_err` / `pd_valid` boundary and inventoried in item 1.
-- **TDC cell benches** (#52). Blocked by #19; closes as not planned if 0002
-  selects bang-bang.
-- **Placed-and-routed GDS with DCO/TDC regions** (#29, item 2). Blocked by
-  the phase-detector netlist. Its builder note of 2026-11-05 reports the
-  placement-region gap, 2AMLogic/klayout-tools#4804, closed upstream but not
-  yet exercised here; re-check it against the pinned `klt` first.
-- **DRC, LVS, power delivery** (#30, #31, #33; items 3, 4, 11): after #29.
+- **Act on the DCO screen.** If #235 lands as described, the ring topology or
+  the row 2 / row 3 targets need a decision; 0003 §1 C already holds the
+  oscillator topology, output frequency and power rows for that reason. The
+  decision is the operator's, tracked on #2; an agent does not relax a number
+  to make the ring pass. No issue is filed for a revised ring.
+- **Stage 1 of the detector comparison (V0–V3)**, per 0003 §2 and §5.1: V0
+  model coverage under O1, then the exploratory tap and 16-tap segment bench
+  on one V1 corner grid, the hybrid sizing (V2) and the behavioural loop
+  model with acquisition tests (V3, O4). No issue is filed for V1–V3; see the
+  first open question before filing one.
+- **Bump the klt pin from 0.9.2 to 0.10.0** (`scripts/klt-pin.sh`) and
+  confirm region enforcement and fixed ordered placement are in the wheel.
+  #29's recheck of 2026-12-07 lists this as a prerequisite; it needs no
+  ratification and has no issue of its own yet. Regenerating the netlist and
+  attestations goes with it, as in #140.
 
 ## Later
 
-- **Behavioural loop model (O4, step V3 of decision 0002).** First question:
-  is the validation plan authorised, and what DCO LSB (O3) and tap spread feed it?
-- **Extraction hand-off into ngspice (O7).** First question: which route
-  (SPEF from OpenROAD, or layout extraction through `klt`) survives the
-  small-ring round trip that `spec/placement-constraints.md` requires?
-- **Jitter evidence (rows 11, 11l; O5).** First question: how is the
-  equivalent noise injection calibrated to device thermal noise?
-- **Items 5–8.** First question: which spec rows are statistical (item 6)?
-  None of these has an issue, and none should be filed before the spec is ratified.
+Ordered by 0003 §5; each waits on the step before it.
+
+- **Stage 2 evidence for a named candidate** (0003 §5.2): integrate the
+  detector with the DCO and controller, a candidate placement and route under
+  #29's constraints, O7 extraction, and closed-loop benches for locked 200 MHz
+  jitter and whole-block power. Needs a separate operator authorization.
+- **A top-level netlist carrying the selected detector and the DCO**, and the
+  analog-partition half of item 1. No issue exists; #29 notes that clearing
+  #2 without one re-dispatches a builder onto the same gap.
+- **TDC cell benches** (#52, rows 6a and 6b): only if the operator selects
+  the multi-bit TDC and its netlist has landed.
+- **Production layout** (#29, item 2), then **DRC, LVS, power delivery**
+  (#30, #31, #33; items 3, 4, 11).
+- **Extraction hand-off into ngspice (O7)** and **jitter evidence (rows 11,
+  11l; O5)**: how the equivalent noise injection is calibrated to device
+  thermal noise is still open.
+- **Items 5–8.** None has an issue, and none should be filed before the spec
+  is ratified.
 
 ## Blocked and waiting
 
-- **Spec ratification** (#2, `loom:operator`). Only the operator ratifies.
-  Items 2–8 and 11 all trace back to it, through #19 and decision 0002.
-- **Decision 0002's validation plan.** Its §7 says nothing in it may start
-  without approval; #51 (parked on batch timeouts) overlaps steps V0 and V1.
-- The tracker has drawable and in-flight work: the Now items above carry
-  `loom:building` (#18, #67, #69, #70; #68 is done and closed), the CI
-  findings #71 and #73 are `loom:building`, and #85 / #82 carry
-  `loom:issue`. What remains behind `loom:blocked` is the layout-to-power
-  chain (#29, #30, #31, #33) and the spec path (#19, #51, #52, all behind
-  #2).
+- **Spec ratification and binding detector selection** (#2, `loom:operator`,
+  `loom:very-important`). Only the operator ratifies and only the operator
+  selects the detector (0003 §3 to §5). Every item below traces back to it.
+- **PR #235** waits on the EE ratification key at its head; the market key is
+  posted.
+- **#29** (layout): parked on #2 and on 2AMLogic/klayout-tools#6897, which
+  stays open for the batch workers; also needs the integrated netlist and the
+  pin bump above.
+- **#30, #31, #33**: after #29's routed layout.
+- **#52**: parked on #2; closes as not planned if bang-bang is selected.
+- **1.98 V operating points**: on hold under 0003 §1 E until device-bias
+  model coverage is shown or the operator revises the rail.
 
 ## Not planned
 
-- The reference oscillator, any analog loop element, any hand-drawn cell.
+- The reference oscillator, any analog loop element, any hand-drawn cell
+  ([README](README.md) scope; [CLAUDE.md](CLAUDE.md)).
 - Fractional-N and 400 MHz before integer-N closes; they are stretches.
 - Relaxing a Proposed or ratified number to make a result pass.
+- V4 of the validation plan (ngspice transient-noise confirmation), which
+  0003 excludes until it has its own estimate and approval.
+- Installing separate reviewer trees in this repo (#18, closed as not planned).
+
+## Open direction questions
+
+1. Decision 0003 merged on 2026-12-04 and the triage note on #2 (2026-12-06) says its veto window closed, yet 0003, `spec/spec.md` and the README still read Proposed: is group A of 0003 ratified, and should the Status lines and the README DRAFT marker now be changed?
+2. Is option A's bounded V0–V3 plan (0003 §2) authorised to run, so that issues for V1, V2 and V3 can be filed, or does it wait on a further ruling on #2?
+3. If PR #235's finding holds (the provisional ring misses rows 2 and 3 at every screened point), should the next step be a redesigned DCO ring against the current targets, or a revision of the row 2 / row 3 targets and the 100 MHz fallback?
+4. Should a top-level netlist that instantiates the DCO with a placeholder detector be built before binding detector selection, or only after it, given that #29 names the missing netlist issue as a gap?
+5. Should the 1.98 V supply endpoint stay in the grading grids pending model-coverage evidence, or be revised now (0003 §1 E)?
