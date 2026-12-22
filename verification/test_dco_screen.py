@@ -16,6 +16,7 @@ committed reports and must fail the run with a message naming it.
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -184,6 +185,18 @@ class Gate(unittest.TestCase):
         self.assertIn("usable: 240; missing: 0; excluded: 0", out)
         self.assertIn("Verdict: every requested unit is a usable settled result.", out)
         self.assertNotIn("**FAIL**", out)
+
+    def test_changed_bench_load_invalidates_archived_reports(self):
+        bench = (DCO / "dco_tb.spice").read_bytes()
+        changed = bench.replace(b"Cload clk 0 10f", b"Cload clk 0 20f")
+        self.assertNotEqual(bench, changed)
+        with tempfile.TemporaryDirectory() as tmp:
+            script = shutil.copy(DCO / "summarize.py", tmp)
+            (Path(tmp) / "dco_tb.spice").write_bytes(changed)
+            result = subprocess.run([sys.executable, script, *REPORTS], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1, result.stdout[-500:] + result.stderr)
+        self.assertIn("checked-in dco_tb.spice SHA-256", result.stdout)
+        self.assertNotIn("## Settled frequency", result.stdout)
 
     def test_missing_unit_fails(self):
         docs = load_reports()
