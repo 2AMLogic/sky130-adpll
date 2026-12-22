@@ -13,6 +13,7 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 - **PR #241**: refactor: share one klt release pin across setup, CI and regeneration
 - **PR #239**: chore(loom): resync installed Loom to v0.20.165
 - **PR #237**: chore(loom): resync installed Loom to v0.20.164
+- **PR #235**: feat(sim): screen the provisional DCO ring and record the O1 corner-file mapping
 - **Issue #240** (closed): Share a single klt release pin across setup, CI and regeneration
 
 ### 2026-12-21

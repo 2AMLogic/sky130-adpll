@@ -12,13 +12,15 @@ startup excluded. Every requested unit must be present, `pass`, oscillating
 (at least MIN_CROSSINGS settled crossings) and must show the rail, enable
 level, crossing threshold and tuning codes the request asked for; anything
 else is listed and never counted as a result. The reports are combined only if
-every shard job ran the submitted bench on one worker build (one PDK stamp equal
+the checked-in bench matches each submitted digest and every shard job ran
+the submitted bench on one worker build (one PDK stamp equal
 to the pin, one model-library hash, one ngspice binary, one image) — the overlap
 check decision 0003 §1 E requires before combining tool or PDK builds. Exit 0 only when every
 unit qualifies and that gate passes; exit 1 otherwise. Pre-layout, simulated,
 partial coverage.
 """
 
+import hashlib
 import json
 import math
 import re
@@ -159,6 +161,7 @@ def valid_sha256(value):
 
 def provenance_section(docs):
     print("## Executing provenance\n")
+    bench_sha = hashlib.sha256((HERE / "dco_tb.spice").read_bytes()).hexdigest()
     prov = []
     for report in docs:
         jobs = provenance(report)
@@ -170,6 +173,10 @@ def provenance_section(docs):
         if (not valid_sha256(env.get("models_lib_sha256")) or not valid_sha256(env.get("netlist_sha256"))
                 or not report["provenance"].get("klt_version")):
             print("**FAIL**: missing or invalid client model library, bench or klt identity.")
+            return False
+        if bench_sha != env["netlist_sha256"]:
+            print(f"**FAIL**: checked-in dco_tb.spice SHA-256 {bench_sha} "
+                  f"differs from the submitted bench SHA-256 {env['netlist_sha256']}.")
             return False
         for j in jobs:
             if j["bench_sha"] != env["netlist_sha256"]:
