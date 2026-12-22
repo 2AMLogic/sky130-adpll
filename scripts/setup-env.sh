@@ -62,10 +62,10 @@ YOWASP_YOSYS_WASM_SHA256="e37a7e65e3fa4efbbd64a9c1b0e906be16cdc6c4d5273109d17537
 # manifests/README.md install and grade with the same release from that file.
 # Step 2 interpolates it into a pip requirement, so an empty value would
 # install klt unpinned.
+unset KLT_VERSION
 # shellcheck source=scripts/klt-pin.sh
-if ! . "${REPO_ROOT}/scripts/klt-pin.sh"; then
-  echo "FATAL: scripts/klt-pin.sh did not provide a usable klt release"
-  echo "  (see its message above); klayout-tools cannot be installed without it."
+if ! . "${REPO_ROOT}/scripts/klt-pin.sh" || [ -z "${KLT_VERSION:-}" ]; then
+  echo "FATAL: scripts/klt-pin.sh did not provide a usable klt release" >&2
   exit 1
 fi
 # The open_pdks revision (CIEL_SKY130_VERSION): scripts/pdk-pin.sh owns it

@@ -9,7 +9,7 @@
       "files": [
         {
           "path": "scripts/setup-env.sh",
-          "sha256": "5d08b3661cfea7b99ac33c6252d302be13b85d62b288131ea16062cec30086df"
+          "sha256": "47e2770db03bf665090f63acbd31e1cde846d4ba5ab36217c2003d32a4d5bd41"
         },
         {
           "path": "scripts/openroad-docker.sh",

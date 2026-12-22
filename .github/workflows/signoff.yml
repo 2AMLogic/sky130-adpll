@@ -47,7 +47,8 @@ jobs:
       # missing or malformed pin fails this step before pip runs.
       - name: Install pinned klt
         run: |
-          if ! . scripts/klt-pin.sh; then
+          unset KLT_VERSION
+          if ! . ./scripts/klt-pin.sh || [ -z "${KLT_VERSION:-}" ]; then
             echo "::error::scripts/klt-pin.sh did not provide a usable klt release" >&2
             exit 1
           fi

@@ -103,22 +103,34 @@ the manifest or the grader pin. The grade command clears `KLT_TIERS_DOC` so
 an inherited override cannot change which checklist is read.
 
 ```sh
-# K comes from scripts/klt-pin.sh, the pin CI asserts. A missing, empty or
-# malformed pin leaves K unusable, so nothing below can run another grader.
-K="klayout-tools==$(. scripts/klt-pin.sh && printf '%s' "$KLT_VERSION")"
-PDK=sky130A PDK_ROOT=$HOME/.ciel uvx --from "$K" klt signoff --attest 1 \
-    --inventory manifests/item1.inventory.json -o manifests/item1.attestation.json
-uvx --from "$K" klt signoff --attest 9 --inventory manifests/item9.inventory.json \
-    -o manifests/item9.attestation.json
-uvx --from "$K" klt signoff --attest 10 --inventory manifests/item10.inventory.json \
-    -o manifests/item10.attestation.json
-# Copy each refreshed envelope’s provenance.input.content_hash into the matching
-# evidence.<item>.content_hash in sky130-adpll.json. For item 1 this digest
-# covers the inventory, sources and derived netlist. Then grade the manifest.
-KLT_TIERS_DOC='' uvx --from "$K" klt signoff --manifest manifests/sky130-adpll.json \
-    --format json \
-    > manifests/sky130-adpll.signoff.json   # exit 3 = some item unmet; expected
-sh manifests/check-signoff.sh
+(
+  # Load the pin before any command can open an evidence file.
+  unset KLT_VERSION
+  . ./scripts/klt-pin.sh || exit 1
+  K="klayout-tools==${KLT_VERSION:?scripts/klt-pin.sh must set KLT_VERSION}"
+  PDK=sky130A PDK_ROOT=$HOME/.ciel uvx --from "$K" klt signoff --attest 1 \
+      --inventory manifests/item1.inventory.json -o manifests/item1.attestation.json
+  uvx --from "$K" klt signoff --attest 9 --inventory manifests/item9.inventory.json \
+      -o manifests/item9.attestation.json
+  uvx --from "$K" klt signoff --attest 10 --inventory manifests/item10.inventory.json \
+      -o manifests/item10.attestation.json
+)
+```
+
+Copy each refreshed envelope’s `provenance.input.content_hash` into the matching
+`evidence.<item>.content_hash` in `sky130-adpll.json`. For item 1 this digest
+covers the inventory, sources and derived netlist. Then grade the manifest.
+
+```sh
+(
+  unset KLT_VERSION
+  . ./scripts/klt-pin.sh || exit 1
+  K="klayout-tools==${KLT_VERSION:?scripts/klt-pin.sh must set KLT_VERSION}"
+  KLT_TIERS_DOC='' uvx --from "$K" klt signoff --manifest manifests/sky130-adpll.json \
+      --format json \
+      > manifests/sky130-adpll.signoff.json   # exit 3 = some item unmet; expected
+  sh manifests/check-signoff.sh
+)
 ```
 
 CI uses `--check` to compare the graded results and citations. If it

@@ -9,7 +9,7 @@
 #   scripts/setup-env.sh            the real script, through a stub python
 #                                   that fakes the venv; step 2 is as far as
 #                                   the stub lets it get
-#   manifests/README.md             the regeneration recipe up to its K= line
+#   manifests/README.md             the full regeneration recipe, with stub uvx
 #
 # and the fail-closed cases: a missing pin file, an empty pin and a pin that
 # carries anything but a dotted release stop the ci step and setup before pip
@@ -21,6 +21,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 PIN="scripts/klt-pin.sh"
 WORKFLOW=".github/workflows/signoff.yml"
+# A caller's exported release must never substitute for the pin file.
+export KLT_VERSION=0.10.0
 
 pass=0
 fail=0
@@ -34,7 +36,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 # make_repo <dir> <pin> -- a throwaway copy of the files the consumers read,
 # with scripts/klt-pin.sh set to <pin>: a release, MISSING (file removed),
-# EMPTY, or RAW:<text> (the assignment's value written verbatim).
+# EMPTY (empty assignment), ZERO_BYTE (empty file), or RAW:<text>.
 make_repo() {
   mkdir -p "$1/scripts" "$1/verification" "$1/.github/workflows"
   cp "$ROOT/scripts/klt-pin.sh" "$ROOT/scripts/pdk-pin.sh" "$ROOT/scripts/setup-env.sh" "$1/scripts/"
@@ -43,6 +45,7 @@ make_repo() {
   case "$2" in
     MISSING) rm "$1/$PIN" ;;
     EMPTY)   set_pin "$1" "" ;;
+    ZERO_BYTE) : > "$1/$PIN" ;;
     RAW:*)   set_pin "$1" "${2#RAW:}" ;;
     *)       set_pin "$1" "$2" ;;
   esac
@@ -128,17 +131,14 @@ ci_step() {
   ' "$ROOT/$WORKFLOW"
 }
 
-# recipe_prefix -- the README regeneration recipe up to and including its
-# first K= line (the lines before any uvx call).
-recipe_prefix() {
-  awk '
-    /^## Regenerate/ { sec = 1; next }
-    sec && /^```sh$/ { blk = 1; next }
-    blk && /^```$/   { exit }
-    blk              { print }
-    blk && /^K=/     { exit }
-  ' "$ROOT/manifests/README.md"
-}
+# Run both shell blocks from the regeneration section, including the verdict write.
+awk '
+  /^## Regenerate/ { sec = 1; next }
+  sec && /^## /    { exit }
+  sec && /^```sh$/ { blk = 1; next }
+  blk && /^```$/   { blk = 0; next }
+  blk              { print }
+' "$ROOT/manifests/README.md" > "$TMP/recipe.sh"
 
 ci_step > "$TMP/ci-step.sh"
 if [ -s "$TMP/ci-step.sh" ]; then
@@ -202,7 +202,7 @@ for pin in 0.9.2 0.10.0; do
   fi
 done
 
-for raw in MISSING EMPTY 'RAW:>=0.9.2'; do
+for raw in MISSING EMPTY ZERO_BYTE 'RAW:>=0.9.2'; do
   d="$TMP/setup-bad-$(printf '%s' "$raw" | cksum | cut -d' ' -f1)"
   make_repo "$d" "$raw"
   rm -f "$d/setup.log"
@@ -245,11 +245,11 @@ else
   bad "signoff.yml version mismatch (rc=$rc, log: $(cat "$d/ci.log" 2>/dev/null))"
 fi
 
-for raw in MISSING EMPTY 'RAW:>=0.9.2' 'RAW:0.9.2 --extra-index-url https://example.invalid/simple'; do
+for raw in MISSING EMPTY ZERO_BYTE 'RAW:>=0.9.2' 'RAW:0.9.2 --extra-index-url https://example.invalid/simple'; do
   d="$TMP/ci-bad-$(printf '%s' "$raw" | cksum | cut -d' ' -f1)"
   make_repo "$d" "$raw"
   rm -f "$d/ci.log"
-  run_ci "$d" "0.9.2"
+  run_ci "$d" "$KLT_VERSION"
   rc=$?
   if [ "$rc" -ne 0 ] && [ ! -e "$d/ci.log" ] && grep -q "klt-pin.sh" "$d/ci.out"; then
     ok "signoff.yml: pin '$raw' fails before pip runs"
@@ -261,53 +261,43 @@ done
 
 # --- consumer 3: the documented regeneration recipe ---------------------------
 
-prefix="$(recipe_prefix)"
-case "$prefix" in
-  *"$PIN"*)
-    ok "manifests/README.md recipe derives K from $PIN before any uvx call"
-    ;;
-  *)
-    bad "manifests/README.md recipe does not source $PIN before its K= line"
-    ;;
-esac
-# run_recipe <dir> -- run the recipe prefix from <dir> with a stale K in the
-# environment, then print K: what a user pasting the recipe into a shell that
-# had run an older copy of it would end up with.
+cat > "$TMP/stub-ci/uvx" <<'EOF'
+#!/bin/sh
+printf '%s %s %s %s\n' "$1" "$2" "$3" "$4" >> "$STUB_LOG"
+EOF
+chmod +x "$TMP/stub-ci/uvx"
+verdict=manifests/sky130-adpll.signoff.json
+printf '{"verdict":"previous"}\n' > "$TMP/previous.json"
+
 run_recipe() {
-  # The printf line is written into recipe.sh for sh, so its $K stays literal.
+  mkdir -p "$1/manifests"
+  cp "$TMP/previous.json" "$1/$verdict"
   # shellcheck disable=SC2016
-  { printf '%s\n' "$prefix"; printf '%s\n' 'printf "%s\n" "$K"'; } > "$1/recipe.sh"
-  ( cd "$1" && K=stale sh "$1/recipe.sh" 2>"$1/recipe.err" )
+  printf '%s\n' 'echo check-signoff >> "$STUB_LOG"' > "$1/manifests/check-signoff.sh"
+  ( cd "$1" && K=stale PATH="$TMP/stub-ci:/usr/bin:/bin" STUB_LOG="$1/recipe.log" \
+      sh "$TMP/recipe.sh" ) > "$1/recipe.out" 2>&1
 }
 
 for pin in 0.9.2 0.10.0; do
   d="$TMP/recipe-$pin"
   make_repo "$d" "$pin"
-  out="$(run_recipe "$d")"
-  rc=$?
-  if [ "$rc" -eq 0 ] && [ "$out" = "klayout-tools==$pin" ]; then
-    ok "regeneration recipe derives klayout-tools==$pin"
+  # Three attestations and the verdict must all use the same wheel.
+  call="--from klayout-tools==$pin klt signoff"
+  printf '%s\n' "$call" "$call" "$call" "$call" check-signoff > "$d/expected.log"
+  if run_recipe "$d" && cmp -s "$d/expected.log" "$d/recipe.log"; then
+    ok "full regeneration recipe uses klayout-tools==$pin"
   else
-    bad "regeneration recipe for pin $pin (rc=$rc out='$out')"
+    bad "full regeneration recipe for pin $pin"
   fi
 done
-for raw in MISSING EMPTY; do
+for raw in MISSING EMPTY ZERO_BYTE 'RAW:>=0.9.2'; do
   d="$TMP/recipe-bad-$(printf '%s' "$raw" | cksum | cut -d' ' -f1)"
   make_repo "$d" "$raw"
-  out="$(run_recipe "$d")"
-  rc=$?
-  case "$out" in
-    klayout-tools==0.*|stale|klt*)
-      bad "regeneration recipe: pin '$raw' still yields a usable K ('$out')"
-      ;;
-    *)
-      if [ "$rc" -ne 0 ] || [ -s "$d/recipe.err" ]; then
-        ok "regeneration recipe: pin '$raw' yields no wheel requirement"
-      else
-        bad "regeneration recipe: pin '$raw' gave '$out' silently"
-      fi
-      ;;
-  esac
+  if ! run_recipe "$d" && [ ! -e "$d/recipe.log" ] && cmp -s "$TMP/previous.json" "$d/$verdict"; then
+    ok "regeneration recipe: pin '$raw' fails before grading and preserves the verdict"
+  else
+    bad "regeneration recipe: pin '$raw' must fail without grading or changing the verdict"
+  fi
 done
 
 # --- the two install entry points stay separate; CI fetches no PDK ------------
