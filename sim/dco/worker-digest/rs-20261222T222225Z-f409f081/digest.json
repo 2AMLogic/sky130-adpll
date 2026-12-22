@@ -1,0 +1,98 @@
+{
+  "host": {
+    "boot_time": "2026-12-22T22:23:03Z"
+  },
+  "image_manifest": {
+    "fields": {
+      "base_ami": "ami-0a084a1652a5603a3",
+      "built_at": "2026-12-15T03:25:41Z",
+      "pdk": {
+        "bytes": "3807249909",
+        "gf180mcu_open_pdks": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "ihp_cmos5l_open_pdk": "",
+        "ihp_open_pdk": "0.3.0",
+        "root_default": "/opt/pdk",
+        "sky130_open_pdks": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "variants": "sky130A gf180mcuD gf180mcuC ihp-sg13g2",
+        "volare": "0.20.6"
+      },
+      "pin_digest": "e100670f5f37837a7df69b15422b6c8ef5a9852a32fdc17c668011f97677d898",
+      "schema": "eda-batch-image/1",
+      "source_commit": "ec638c50c",
+      "tools": {
+        "awscli": "1.46.3",
+        "iverilog": "13.0",
+        "klayout": "0.30.12-1",
+        "klayout_source": "deb",
+        "klt": "0.10.0",
+        "klt_build": "0.10.0",
+        "ngspice": "ngspice-47",
+        "sv2v": "0.0.13",
+        "verilator": "5.020-1",
+        "xschem": "3.4.7"
+      }
+    },
+    "path": "/etc/eda-batch-image.json",
+    "sha256": "e327479d2264a3ca978007236b3349557a6239b86104bb3cb5f97dac2788006d"
+  },
+  "instance": {
+    "ami_id": "ami-001472b34c8e75632",
+    "availability_zone": "us-east-1c",
+    "instance_id": "i-0f02ae74475a7808e",
+    "instance_type": "c7i.4xlarge",
+    "source": "imds"
+  },
+  "klt_version": "klt 0.10.0",
+  "observed_at": "2026-12-22T22:23:17Z",
+  "pdk": {
+    "files": {
+      "cell_deck": {
+        "bytes": 926412,
+        "ctime": "2026-12-15T03:24:51Z",
+        "mtime": "1970-01-01T00:00:00Z",
+        "on_root_filesystem": true,
+        "path": "/opt/pdk/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice",
+        "realpath": "/opt/pdk/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice",
+        "sha256": "6dec6626decd1ee15afacafab9925b1a336ab344b7b5e1bec9d7483f2a6badc3",
+        "target": "$PDK_ROOT/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice"
+      },
+      "models_lib": {
+        "bytes": 43579,
+        "ctime": "2026-12-15T03:24:53Z",
+        "mtime": "1970-01-01T00:00:00Z",
+        "on_root_filesystem": true,
+        "path": "/opt/pdk/sky130A/libs.tech/combined/sky130.lib.spice",
+        "realpath": "/opt/pdk/sky130A/libs.tech/combined/sky130.lib.spice",
+        "sha256": "48de7c677e2c6e7d09b2559279de9f818be71010a4aa933d728eb4db3b133c84",
+        "target": "$PDK_ROOT/sky130A/libs.tech/combined/sky130.lib.spice"
+      },
+      "sources": {
+        "bytes": 51,
+        "ctime": "2026-12-15T03:24:48Z",
+        "mtime": "1970-01-01T00:00:00Z",
+        "on_root_filesystem": true,
+        "path": "/opt/pdk/sky130A/SOURCES",
+        "realpath": "/opt/pdk/sky130A/SOURCES",
+        "sha256": "4bce2141f3d03d3d84e2ea53fa295a4c05a975546e843503fb6ffcebcb908e19",
+        "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+        "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "target": "$PDK_ROOT/sky130A/SOURCES"
+      }
+    },
+    "root": "/opt/pdk",
+    "variant": "sky130A"
+  },
+  "schema": "sky130-adpll/worker-deck-digest/1",
+  "script": {
+    "path": "sim/dco/worker_deck_digest.py",
+    "sha256": "6bbe0ebea3d70676307f8ed212ce52112190d34a340b50c365d7d6051f289344"
+  },
+  "simulator": {
+    "binary_sha256": "b53a1e335ff21d2f323fcc433dc74e6d3f28f8e1004ed3525c8511c3cf784c9e",
+    "realpath": "/opt/eda/ngspice/bin/ngspice",
+    "selected_path": "/usr/local/bin/ngspice",
+    "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Mon Dec  7 11:16:27 UTC 2026\n******\n"
+  },
+  "source_commit": "f409f08165e0037ba741aa9fb49327f16949eaeb",
+  "source_tarball_sha256": "b913837b60b3ff5a7e05419f13f02aabdd2224f0ce181f5d90ce87273d2bd84f"
+}

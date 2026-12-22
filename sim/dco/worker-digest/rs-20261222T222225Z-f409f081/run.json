@@ -1,0 +1,33 @@
+{
+ "kind": "repo-script",
+ "repo": "2AMLogic/sky130-adpll",
+ "commit": "f409f08165e0037ba741aa9fb49327f16949eaeb",
+ "script": "sim/dco/worker_deck_digest.py",
+ "shard": "s00",
+ "exit_code": 0,
+ "requirements_exit_code": 0,
+ "started_at": "2026-12-22T22:23:17Z",
+ "wall_seconds": 5,
+ "instance_type": "c7i.4xlarge",
+ "image_id": "ami-001472b34c8e75632",
+ "retry_count": 0,
+ "input_sha256": {
+  "source_tarball": "b913837b60b3ff5a7e05419f13f02aabdd2224f0ce181f5d90ce87273d2bd84f",
+  "runner": "5ee4780af7ce886b1faf87b5e15d9bb95a073d186185d0f80f633e6ca84bd356"
+ },
+ "yosys": {
+  "requested": null,
+  "version": null,
+  "path": null,
+  "abc_path": null,
+  "match": null
+ },
+ "outputs": {
+  "found": [
+   "sim/dco/worker-digest/digest.json"
+  ],
+  "missing": []
+ },
+ "expected_pin_digest": "bf6161d96c5ce50ea9681de30a3832bc8976b063e8d4e532d8e87985313b8fcc",
+ "image_pin_digest": "e100670f5f37837a7df69b15422b6c8ef5a9852a32fdc17c668011f97677d898"
+}

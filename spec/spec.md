@@ -77,7 +77,16 @@ revision `scripts/pdk-pin.sh` pins. Obtained with `cat SOURCES`,
   ngspice-42, which is why 0003 §1 E keeps it a toolchain check only. The DCO
   screen (`sim/dco/records.json`) executed on worker PDK `f6eeac7dad08` (stamp
   match with the pin, model-library hash match) with ngspice-47. The stamp
-  hashes `SOURCES`. The worker-side cell-deck digest remains open under #51.
+  hashes `SOURCES`, and those reports carry no hash for the cell deck
+  (`unhashed_reason: env_var`). Its worker-side digest was read on 2026-12-22
+  from two instances of the image all 30 screen jobs ran on,
+  `ami-001472b34c8e75632` (jobs `rs-20261222T221707Z-e17ee9ee-s00` and
+  `rs-20261222T222225Z-f409f081-s00`, records in `sim/dco/worker-digest/`):
+  `/opt/pdk/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice` has
+  sha256 `6dec6626decd1ee15afacafab9925b1a336ab344b7b5e1bec9d7483f2a6badc3`,
+  **equal to the installed deck above**. This is a same-image observation, not
+  a hash the screen jobs computed; `sim/dco/README.md` records how it is tied
+  to them.
   Results from different tool or PDK builds are combined only after the overlap check
   0003 §1 E names; `sim/dco/README.md` records that check for the DCO screen.
 
@@ -153,7 +162,7 @@ Each names the measurement that settles it. None is settled by guessing a number
 
 | ID | Question | Settled by |
 |---|---|---|
-| O1 | Which PDK corner files implement C27 / C27+skew for `sky130_fd_sc_hd` | **File mapping recorded** ("Corner sets" above); `sim/dco/records.json` carries the executing worker's PDK stamp, model-library hash and simulator identity. **Still open under 0003 §1 E (#2):** 1.98 V device-bias evidence for the 15 held points, the STA grading-set definition, and approval of the grading grids |
+| O1 | Which PDK corner files implement C27 / C27+skew for `sky130_fd_sc_hd` | **File mapping recorded** ("Corner sets" above); `sim/dco/records.json` carries the executing worker's PDK stamp, model-library hash and simulator identity, and `sim/dco/worker-digest/` the worker image's cell-deck digest, which equals the installed deck. **Still open under 0003 §1 E (#2):** 1.98 V device-bias evidence for the 15 held points, the STA grading-set definition, and approval of the grading grids |
 | O2 | Is a ≈170-tap delay line affordable in the 2 mW budget and area | Characterize one tap and a 16-tap segment extracted; extrapolate; revisit row 6b range or add a coarse counter |
 | O3 | DCO tuning range and fine LSB actually achieved by the chosen structure at each corner | SPICE sweep of the DCO code over C27+skew, pre- then post-layout |
 | O4 | PI gains and word widths | Behavioural loop model (see `placement-constraints.md` for the layout side); gains must meet rows 7, 9, 10 over the DCO gain spread from O3 |

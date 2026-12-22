@@ -1,0 +1,21 @@
+{
+ "group": "rs-20261222T221707Z-e17ee9ee",
+ "shards": [
+  {
+   "job": "rs-20261222T221707Z-e17ee9ee-s00",
+   "state": "done",
+   "ok": true,
+   "partial": false,
+   "retry_count": 0,
+   "failure_reason": null,
+   "found_outputs": [
+    "sim/dco/worker-digest/digest.json"
+   ],
+   "exit_code": 0,
+   "wall_seconds": 6,
+   "instance_type": "c7i.4xlarge",
+   "image_id": "ami-001472b34c8e75632",
+   "missing_outputs": []
+  }
+ ]
+}
