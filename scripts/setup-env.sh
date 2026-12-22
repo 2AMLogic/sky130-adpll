@@ -4,7 +4,7 @@
 # environment.
 #
 #   1. Creates a local .venv (Python) and installs `klayout-tools` (`klt`)
-#      into it at the pinned release version below.
+#      into it at the release pinned in scripts/klt-pin.sh.
 #   2. Installs the pinned Yosys build (YoWASP wheel) into that .venv and
 #      verifies its WebAssembly module's sha256 -- the mapper identity that
 #      `yosys -V` does NOT report (2AMLogic/sky130-modexp#143) -- then
@@ -29,8 +29,8 @@
 #   ./scripts/setup-env.sh
 #   ./scripts/setup-env.sh --pdk-root /custom/path
 #
-# The resolved versions this script pins are recorded in
-# flow/smoke/records/environment.json -- update both together if you re-pin.
+# The resolved versions this script installs are recorded in
+# flow/smoke/records/environment.json -- update together if you re-pin.
 
 set -uo pipefail
 
@@ -40,7 +40,6 @@ cd "${REPO_ROOT}" || exit 1
 
 # --- pinned versions -- keep in sync with flow/smoke/records/environment.json ---
 # Keep assignments in plain NAME="value" form so tooling can parse them.
-KLT_VERSION="0.9.2"
 CIEL_VERSION="2.6.1"
 CIEL_PDK_FAMILY="sky130"
 # Yosys is pinned as a YoWASP PyPI wheel, not as a host package. The wheel is
@@ -55,10 +54,23 @@ CIEL_PDK_FAMILY="sky130"
 # version string.
 YOWASP_YOSYS_VERSION="0.68.0.0.post1208"
 YOWASP_YOSYS_WASM_SHA256="e37a7e65e3fa4efbbd64a9c1b0e906be16cdc6c4d5273109d17537f78449f38c"
-# The open_pdks revision (CIEL_SKY130_VERSION) is the one pin not assigned
-# here: scripts/pdk-pin.sh owns it because verification/gate-level/
-# run-gate-level.sh and scripts/openroad-docker.sh pin the same PDK from that
-# file, so a re-pin is a single edit shared by all three.
+# Two pins are not assigned here; each lives in its own file because other
+# readers pin the same value from it, so a re-pin is one edit shared by all
+# of them and a missing or malformed pin file is FATAL here.
+# The klayout-tools release (KLT_VERSION): scripts/klt-pin.sh owns it because
+# .github/workflows/signoff.yml and the regeneration recipe in
+# manifests/README.md install and grade with the same release from that file.
+# Step 2 interpolates it into a pip requirement, so an empty value would
+# install klt unpinned.
+# shellcheck source=scripts/klt-pin.sh
+if ! . "${REPO_ROOT}/scripts/klt-pin.sh"; then
+  echo "FATAL: scripts/klt-pin.sh did not provide a usable klt release"
+  echo "  (see its message above); klayout-tools cannot be installed without it."
+  exit 1
+fi
+# The open_pdks revision (CIEL_SKY130_VERSION): scripts/pdk-pin.sh owns it
+# because verification/gate-level/run-gate-level.sh and
+# scripts/openroad-docker.sh pin the same PDK from that file.
 # shellcheck source=scripts/pdk-pin.sh
 if ! . "${REPO_ROOT}/scripts/pdk-pin.sh"; then
   echo "FATAL: scripts/pdk-pin.sh did not provide a usable open_pdks revision"

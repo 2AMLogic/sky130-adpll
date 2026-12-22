@@ -98,7 +98,7 @@ One item is in flight; everything else open is held (see Blocked and waiting).
   on one V1 corner grid, the hybrid sizing (V2) and the behavioural loop
   model with acquisition tests (V3, O4). No issue is filed for V1–V3; see the
   first open question before filing one.
-- **Bump the klt pin from 0.9.2 to 0.10.0** (`scripts/setup-env.sh`) and
+- **Bump the klt pin from 0.9.2 to 0.10.0** (`scripts/klt-pin.sh`) and
   confirm region enforcement and fixed ordered placement are in the wheel.
   #29's recheck of 2026-12-07 lists this as a prerequisite; it needs no
   ratification and has no issue of its own yet. Regenerating the netlist and

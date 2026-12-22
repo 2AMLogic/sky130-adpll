@@ -16,7 +16,7 @@
     },
     "10": {
       "file": "manifests/item10.attestation.json",
-      "content_hash": "sha256:9a9874b47acc9e15b18a78711c0d2f4723eaa1d35b571821c4f43aecf5148a2e"
+      "content_hash": "sha256:450651b48e605bc7f8bac65e9157aa8d3abf267aa2ad73349fd2a29659cc6ce7"
     }
   }
 }

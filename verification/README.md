@@ -57,8 +57,11 @@ runner reports a failure: a harness that cannot fail proves nothing.
 
 Python deps are pinned in `requirements.txt` — the pin of record for cocotb;
 `scripts/setup-env.sh` installs from it (`-r verification/requirements.txt`)
-rather than pinning in parallel. That script additionally pins `klt` and
-Yosys, and sources the sky130A PDK pin (open_pdks `f6eeac7d…`) from
+rather than pinning in parallel. That script additionally installs the
+pinned `klt` -- from `../scripts/klt-pin.sh`, the one file
+`../.github/workflows/signoff.yml` and the `../manifests/README.md`
+regeneration recipe read it from too, so all three install the same release
+-- and Yosys, and sources the sky130A PDK pin (open_pdks `f6eeac7d…`) from
 `../scripts/pdk-pin.sh` -- the one file `gate-level/run-gate-level.sh` and
 `../scripts/openroad-docker.sh` read it from too, so all three grade the same
 revision; `iverilog` and
