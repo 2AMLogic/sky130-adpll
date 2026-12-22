@@ -8,6 +8,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-21
+
+- **PR #236**: docs: refresh the roadmap to 2026-12-21
+
 ### 2026-12-17
 
 - **PR #233**: Bump Repo Skills 0.26.1 -> 0.29.20
@@ -240,17 +244,3 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 - **Issue #20** (closed): Prepare the multi-bit TDC vs bang-bang phase-detector comparison (authorized on #2, 2026-10-19)
 - **PR #7**: ci: add klt signoff manifest, committed T1 record and drift check
 - **Issue #5** (closed): Signoff scaffolding: block manifest, committed klt signoff record, and CI (T1 item 10)
-
-### 2026-10-21
-
-- **PR #15**: Bump Repo Skills 0.24.3 -> 0.24.7
-
-### 2026-10-20
-
-- **PR #12**: fix: wire package.json lint/test/check:ci to real verification commands
-- **Issue #11** (closed): Replace always-pass package.json gates (check:ci/test/lint) with the real checks
-
-### 2026-10-18
-
-- **PR #14**: docs: drop stale sibling-repo references from vendored smoke scripts
-- **Issue #13** (closed): Remove stale sibling-repo references from smoke scripts (missing environment doc, modexp RTL)
