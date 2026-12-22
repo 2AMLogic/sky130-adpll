@@ -324,15 +324,6 @@ equal to the submitter's pinned copy; worker simulator ngspice-47 at
 in every launched job's `runner_netlist_closure` matches the submitted
 `dco_tb.spice` SHA-256 (`d70701dd…797`).
 
-**Open evidence for #51.** All 30 jobs identify the image by AMI and report
-`image_manifest: null`. In each job's `runner_netlist_closure`, the
-`$PDK_ROOT` include for `sky130_fd_sc_hd.spice` has `sha256: null` and
-`unhashed_reason: env_var`. The worker's `sources-sha256` stamp covers the
-`SOURCES` file. The installed cell deck on the submitter has SHA-256
-`6dec6626decd1ee15afacafab9925b1a336ab344b7b5e1bec9d7483f2a6badc3`.
-The executing cell-deck hash still needs a worker-side digest or a file
-manifest tied to `ami-001472b34c8e75632`.
-
 Overlap check (0003 §1 E). The 30 jobs report the same simulator binary,
 AMI, PDK stamp and model-library hash. As a further check, the same
 unit — tt/1.80 V/25 °C at (32,32) — was run locally with the
@@ -342,6 +333,89 @@ built 2026-12-07, `b53a1e33…c9e`): identical mean period 9.842385839968858e-10
 s, 50 settled periods each, 0.0 ppm. The two builds agree on this deck and
 quantity; the smoke record's ngspice-46 build is a different minor and is not
 combined with these numbers.
+
+### Cell-deck digest on the worker image (#51)
+
+The archived reports cannot supply this hash and are kept as the jobs wrote
+them. All 30 jobs identify the image by AMI and report `image_manifest: null`.
+In each job's `runner_netlist_closure`, the `$PDK_ROOT` include for
+`sky130_fd_sc_hd.spice` has `sha256: null` and `unhashed_reason: env_var`:
+klt 0.10.0 leaves a `$PDK_ROOT` include to the executing host and does not
+hash it. The worker's `sources-sha256` stamp covers the `SOURCES` file only.
+
+The digest was therefore read from the image those jobs ran on. On 2026-12-22
+the fleet's `sim` profile still launched `ami-001472b34c8e75632`, so
+`worker_deck_digest.py` ran on it as a `repo-script` batch job, twice: once as
+first written, and once as committed here, which also records the script's own
+hash and when the deck's inode last changed.
+
+```bash
+"$(dirname "$KLT_BATCH_PROVISION_SCRIPT")/repo-script-submit.py" --source-dir . \
+  --script sim/dco/worker_deck_digest.py --issue 51 --image-profile sim \
+  --needs pdk:sky130A --needs tool:ngspice --requirements "" --timeout 300 \
+  --max-launch-attempts 2 --output sim/dco/worker-digest/digest.json \
+  --wait-for-capacity 600 --wait 1800 --out sim/dco/build/worker-digest-run
+```
+
+`--source-dir` archives `HEAD`, so each run executed the script at the commit
+in the table (the second run used its own `--out` directory).
+
+| job | script at | instance | AMI | cell-deck SHA-256 |
+|---|---|---|---|---|
+| `rs-20261222T221707Z-e17ee9ee-s00` | `e17ee9e` | `i-060c171715e0a3955`, c7i.4xlarge, spot | `ami-001472b34c8e75632` | `6dec6626…f2a6badc3` |
+| `rs-20261222T222225Z-f409f081-s00` | `f409f08` | `i-0f02ae74475a7808e`, c7i.4xlarge, spot | `ami-001472b34c8e75632` | `6dec6626…f2a6badc3` |
+
+Both finished `done` with exit 0. `worker-digest/<group>/` holds each job's
+files as collected: `digest.json` (the script's output), `run.json` (the job
+runner's envelope), `status.json` (the fleet harness's state) and `group.json`
+(the submitter's summary). The harness log is not archived because it names
+the fleet's storage.
+
+**Worker-side digest.**
+`$PDK_ROOT/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice`,
+which is `/opt/pdk/sky130A/…` on the image, is 926412 bytes with SHA-256
+`6dec6626decd1ee15afacafab9925b1a336ab344b7b5e1bec9d7483f2a6badc3` on both
+instances.
+
+**Comparison with the submitter: match.** The installed cell deck in the O1
+inventory (`spec/spec.md`) has the same SHA-256. The same script, run on
+2026-12-22 against the pinned install on the host that submitted these two
+jobs (`PDK_ROOT=$HOME/.ciel python3 sim/dco/worker_deck_digest.py
+sim/dco/build/local-digest.json`), printed that digest again.
+
+This is a same-image observation, not a hash the 30 jobs computed. It reaches
+them through what they did record:
+
+- **Same image.** Every archived job reports `ami_id:
+  ami-001472b34c8e75632` in us-east-1. Each digest job's AMI was read by three
+  parties (the harness in `status.json`, the runner as `image_id` in
+  `run.json`, the script from instance metadata) and all three read that AMI.
+  An AMI's root volume is a fixed snapshot, so every instance launched from
+  it starts with the same files.
+- **Same path, baked into the image.** The archived jobs report `pdk.root:
+  /opt/pdk` and leave exactly this include target to the worker. The script
+  hashed that target under `PDK_ROOT=/opt/pdk`, which the image's own manifest
+  gives as `pdk.root_default` (`/etc/eda-batch-image.json`, SHA-256
+  `e327479d…2788006d`, built 2026-12-15T03:25:41Z, `sky130_open_pdks
+  f6eeac7d…`). On the second instance the deck is on the root filesystem and
+  its inode last changed at 2026-12-15T03:24:51Z, 50 s before the manifest's
+  build time and a week before that instance booted (2026-12-22T22:23:03Z).
+  The job did not fetch or rewrite it.
+- **Same content wherever the jobs did report it.** The three identities every
+  archived job recorded reproduce on both instances: the `SOURCES` stamp
+  (`open_pdks f6eeac7d…`, stamp SHA-256 `4ca10280…b429ce67`), the model
+  library (`48de7c67…3b133c84`) and ngspice-47 at `/usr/local/bin/ngspice`
+  (`b53a1e33…cf784c9e`, same banner). The image's `klt` is 0.10.0 on both
+  instances, the runner version every archived job reports.
+
+`verification/test_dco_screen.py` checks each of these ties between the
+committed records and the 30 archived jobs, that the two records agree, that
+the committed script is the one that wrote the second record, and that this
+file and `spec/spec.md` state the recorded digest.
+
+A later run of the command above is evidence for these 30 jobs only while the
+`sim` profile still resolves to `ami-001472b34c8e75632`. After a rebake it
+lands on another image, and a record from it fails the tests on the AMI.
 
 ## What this does not establish
 
@@ -372,3 +446,9 @@ above are recorded for the topology/target decision under #2.
   `environment.engine_build` then reports `probe: "disagreement"` even when
   every job that ran reported the same banner; the per-job
   `worker_environment` is the reliable record.
+- klt 0.10.0 runner: an include the worker resolves itself (`$PDK_ROOT/...`,
+  `unhashed_reason: env_var`) is never hashed, so a report cannot say which
+  include bytes ran, and `worker_environment.image_manifest` is `null` on an
+  image that carries a manifest at a path klt does not read. The cell-deck
+  digest above had to come from a separate job on the same image
+  (klayout-tools#10544).

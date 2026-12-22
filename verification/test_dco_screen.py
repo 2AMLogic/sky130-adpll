@@ -12,9 +12,15 @@ unit could be silently counted -- missing, errored, non-oscillating, read
 back at the wrong rail or code, duplicated, or run on a different tool or
 PDK build -- is driven through the real script on a mutated copy of the
 committed reports and must fail the run with a message naming it.
+
+Those reports carry no hash for the cell deck the workers included. The last
+two classes cover sim/dco/worker_deck_digest.py, which reads it from the
+image, and the committed records of it (sim/dco/worker-digest/), each tied to
+the archived jobs by the identities the jobs themselves reported.
 """
 
 import copy
+import hashlib
 import json
 import shutil
 import subprocess
@@ -31,6 +37,9 @@ POINTS = {(p, v, t) for p in ("tt", "ss", "ff", "sf", "fs") for v in (1.62, 1.8)
           for t in (-40.0, 25.0, 125.0)}
 LOST = "lost_shard"
 XING = "clk_rise_xings"
+DIGEST_SCRIPT = DCO / "worker_deck_digest.py"
+DIGEST_RECORDS = DCO / "worker-digest"
+DECK_TARGET = "$PDK_ROOT/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice"
 
 
 def load_reports():
@@ -53,6 +62,16 @@ def run_gate(docs):
 def first_job(doc):
     remote = doc["environment"]["remote"]
     return next(job for job in (remote.get("fleet") or [remote]) if job)
+
+
+def launched_jobs(docs):
+    """Every job the fleet launched, across the reports (never-launched shards are None)."""
+    return [job for doc in docs
+            for job in (doc["environment"]["remote"].get("fleet") or [doc["environment"]["remote"]]) if job]
+
+
+def sha256_bytes(data):
+    return hashlib.sha256(data).hexdigest()
 
 
 def a_passing_corner(docs):
@@ -465,6 +484,174 @@ class Gate(unittest.TestCase):
         code, out = run_gate(docs)
         self.assertEqual(code, 1)
         self.assertIn("runner match: **FAIL**", out)
+
+
+class WorkerDeckDigestScript(unittest.TestCase):
+    """sim/dco/worker_deck_digest.py hashes what is at the include's path, or fails."""
+
+    DECK = b"* stand-in cell deck\n.subckt sky130_fd_sc_hd__inv_1 A VGND VNB VPB VPWR Y\n.ends\n"
+    LIB = b"* stand-in model library\n.lib tt\n.endl tt\n"
+    SOURCES = b"open_pdks 0123456789abcdef0123456789abcdef01234567\n"
+    NGSPICE = b"#!/bin/sh\necho '** ngspice-00 : stand-in'\n"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        tmp = Path(self.tmp.name)
+        self.root, self.bin, self.out = tmp / "pdk", tmp / "bin", tmp / "out" / "digest.json"
+        for relative, data in (("libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice", self.DECK),
+                               ("libs.tech/combined/sky130.lib.spice", self.LIB), ("SOURCES", self.SOURCES)):
+            path = self.root / "sky130A" / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        self.bin.mkdir()
+        (self.bin / "ngspice").write_bytes(self.NGSPICE)
+        (self.bin / "ngspice").chmod(0o755)
+
+    def run_script(self, pdk_root=True, path=True):
+        # A closed environment: only the stand-in tree and simulator, and no
+        # instance-metadata lookup, so the test reads nothing from this host.
+        env = {"PATH": str(self.bin) if path else "", "AWS_EC2_METADATA_DISABLED": "true"}
+        if pdk_root:
+            env["PDK_ROOT"] = str(self.root)
+        return subprocess.run([sys.executable, str(DIGEST_SCRIPT), str(self.out)],
+                              capture_output=True, text=True, env=env, cwd=REPO)
+
+    def test_records_the_bytes_at_the_include_target_and_the_identities_beside_it(self):
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        record = json.loads(self.out.read_text())
+        files = record["pdk"]["files"]
+        self.assertEqual(record["pdk"]["root"], str(self.root))
+        self.assertEqual(files["cell_deck"]["target"], DECK_TARGET)
+        self.assertEqual(files["cell_deck"]["path"], DECK_TARGET.replace("$PDK_ROOT", str(self.root)))
+        self.assertEqual((files["cell_deck"]["sha256"], files["cell_deck"]["bytes"]),
+                         (sha256_bytes(self.DECK), len(self.DECK)))
+        self.assertEqual(files["models_lib"]["sha256"], sha256_bytes(self.LIB))
+        # Both forms of the stamp: the file's bytes, and klt's `sources-sha256` (trimmed text).
+        self.assertEqual(files["sources"]["sha256"], sha256_bytes(self.SOURCES))
+        self.assertEqual(files["sources"]["stamp_text"], self.SOURCES.decode().strip())
+        self.assertEqual(files["sources"]["stamp_sha256"], sha256_bytes(self.SOURCES.strip()))
+        self.assertEqual(record["simulator"]["binary_sha256"], sha256_bytes(self.NGSPICE))
+        self.assertIn("ngspice-00", record["simulator"]["version_banner"])
+        # The record names the script that wrote it, by content.
+        self.assertEqual(record["script"], {"path": "sim/dco/worker_deck_digest.py",
+                                            "sha256": sha256_bytes(DIGEST_SCRIPT.read_bytes())})
+        # Whether the deck predates this boot is what tells a baked file from a fetched one.
+        self.assertRegex(files["cell_deck"]["ctime"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        self.assertIn("boot_time", record["host"])
+        self.assertIsNone(record["instance"])
+
+    def test_a_missing_input_is_an_error_and_writes_no_record(self):
+        deck = self.root / "sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice"
+        for name, arrange, kwargs in (("no PDK_ROOT", lambda: None, {"pdk_root": False}),
+                                      ("no ngspice", lambda: None, {"path": False}),
+                                      ("no cell deck", deck.unlink, {})):
+            with self.subTest(name):
+                arrange()
+                result = self.run_script(**kwargs)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("FATAL", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertFalse(self.out.exists())
+
+
+class WorkerDeckDigestRecords(unittest.TestCase):
+    """The committed same-image records (sim/dco/worker-digest/<group>/), each tied
+    to the 30 archived jobs by the identities those jobs themselves reported."""
+
+    def setUp(self):
+        self.jobs = launched_jobs(load_reports())
+        self.records = []
+        for folder in sorted(p for p in DIGEST_RECORDS.iterdir() if p.is_dir()):
+            self.records.append({name: json.loads((folder / f"{name}.json").read_text())
+                                 for name in ("digest", "run", "status", "group")} | {"folder": folder.name})
+        self.assertGreaterEqual(len(self.records), 1, "no committed worker digest record")
+
+    def test_each_record_is_a_finished_job_on_the_one_image_the_archived_jobs_ran_on(self):
+        self.assertEqual(len({job["job_id"] for job in self.jobs}), 30)
+        amis = {job["ami_id"] for job in self.jobs}
+        self.assertEqual(len(amis), 1)
+        for record in self.records:
+            with self.subTest(record["folder"]):
+                digest, run, status = record["digest"], record["run"], record["status"]
+                shard, = record["group"]["shards"]
+                self.assertEqual(record["group"]["group"], record["folder"])
+                self.assertEqual(shard["job"], status["job_id"])
+                self.assertTrue(shard["ok"])
+                self.assertEqual((status["state"], str(status["exit_code"]), run["exit_code"]), ("done", "0", 0))
+                self.assertEqual(run["outputs"]["missing"], [])
+                # Three readings of the image, by three parties: the fleet
+                # harness, the job runner and the script itself.
+                self.assertEqual({status["ami_id"], run["image_id"], digest["instance"]["ami_id"]}, amis)
+                self.assertEqual(status["instance_id"], digest["instance"]["instance_id"])
+                self.assertEqual(status["region"], "us-east-1")
+
+    def test_each_record_reproduces_every_identity_the_archived_jobs_reported(self):
+        for record in self.records:
+            digest = record["digest"]
+            files = digest["pdk"]["files"]
+            for job in self.jobs:
+                with self.subTest(record["folder"], job=job["job_id"]):
+                    worker = job["worker_environment"]
+                    self.assertEqual(digest["pdk"]["root"], worker["pdk"]["root"])
+                    self.assertEqual(digest["pdk"]["variant"], worker["pdk"]["variant"])
+                    self.assertEqual(files["sources"]["stamp_text"], worker["pdk"]["stamp_text"])
+                    self.assertEqual(files["sources"]["stamp_sha256"], worker["pdk"]["stamp_sha256"])
+                    self.assertEqual(files["models_lib"]["sha256"], job["runner_models_lib_sha256"])
+                    for field in ("selected_path", "binary_sha256", "version_banner"):
+                        self.assertEqual(digest["simulator"][field], worker["simulator"][field], field)
+                    self.assertEqual(digest["klt_version"], f"klt {job['runner_klt_version']}")
+
+    def test_the_deck_hashed_is_the_include_every_archived_job_left_unhashed(self):
+        for job in self.jobs:
+            # The archived reports stay as the jobs wrote them: no digest was back-filled.
+            self.assertEqual([entry for entry in job["runner_netlist_closure"] if "target" in entry],
+                             [{"target": DECK_TARGET, "sha256": None, "unhashed_reason": "env_var"}], job["job_id"])
+            self.assertIsNone(job["worker_environment"]["image_manifest"], job["job_id"])
+        for record in self.records:
+            with self.subTest(record["folder"]):
+                digest = record["digest"]
+                deck = digest["pdk"]["files"]["cell_deck"]
+                self.assertEqual(deck["target"], DECK_TARGET)
+                self.assertEqual(deck["path"], DECK_TARGET.replace("$PDK_ROOT", digest["pdk"]["root"]))
+                self.assertEqual(deck["realpath"], deck["path"])
+                self.assertRegex(deck["sha256"], r"^[0-9a-f]{64}$")
+
+    def test_every_record_agrees_and_the_docs_state_that_digest_and_the_match(self):
+        decks = {record["digest"]["pdk"]["files"]["cell_deck"]["sha256"] for record in self.records}
+        self.assertEqual(len(decks), 1, "the committed worker records disagree on the cell deck")
+        deck, = decks
+        readme = (DCO / "README.md").read_text()
+        spec = (REPO / "spec" / "spec.md").read_text()
+        # The submitter's digest is the O1 inventory's, in the spec's "Cell deck" entry.
+        installed = spec[spec.index("**Cell deck.**"):].split("installed sha256", 1)[1].split("`")[1]
+        self.assertEqual(deck, installed, "worker and submitter cell-deck digests differ: the docs' match is wrong")
+        self.assertTrue(f"`{deck}`" in readme, "sim/dco/README.md does not state the recorded digest")
+        for record in self.records:
+            job = record["status"]["job_id"]
+            self.assertTrue(job in readme, f"sim/dco/README.md does not name {job}")
+            self.assertTrue(job in spec, f"spec/spec.md does not name {job}")
+
+    def test_the_committed_script_wrote_a_record_and_the_deck_it_read_was_baked_into_the_image(self):
+        current = sha256_bytes(DIGEST_SCRIPT.read_bytes())
+        by_script = [record for record in self.records
+                     if (record["digest"].get("script") or {}).get("sha256") == current]
+        self.assertTrue(by_script, "no committed record was written by the committed worker_deck_digest.py: "
+                                   "re-run it on the image after editing it")
+        for record in self.records:
+            digest, run = record["digest"], record["run"]
+            self.assertEqual(run["script"], "sim/dco/worker_deck_digest.py")
+            self.assertEqual(run["commit"], digest["source_commit"])
+            self.assertEqual(run["input_sha256"]["source_tarball"], digest["source_tarball_sha256"])
+        for record in by_script:
+            with self.subTest(record["folder"]):
+                digest = record["digest"]
+                deck = digest["pdk"]["files"]["cell_deck"]
+                # ISO-8601 UTC strings order as times. A deck whose inode last
+                # changed before this instance booted came with the image.
+                self.assertLess(deck["ctime"], digest["host"]["boot_time"])
+                self.assertTrue(deck["on_root_filesystem"])
 
 
 if __name__ == "__main__":
