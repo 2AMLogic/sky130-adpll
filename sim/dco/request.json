@@ -1,0 +1,29 @@
+{
+  "engine": "ngspice",
+  "backend": "batch",
+  "models": {"pdk": "sky130A", "lib": "libs.tech/combined/sky130.lib.spice"},
+  "netlist": "dco_tb.spice",
+  "analysis": {"kind": "tran", "args": "20p 60n"},
+  "corners": {
+    "process": ["tt", "ss", "ff", "sf", "fs"],
+    "supply_v": {"vdd": [1.62, 1.8]},
+    "temperature_c": [-40.0, 25.0, 125.0],
+    "params": {
+      "cc": [0, 0, 63, 63, 32, 32, 32, 33],
+      "fc": [0, 63, 0, 63, 31, 32, 63, 0]
+    }
+  },
+  "measurements": [
+    {"name": "clk_rise_xings", "crossings": {
+       "signal": "v(clk)", "level": {"frac_of": "vdd", "fraction": 0.5},
+       "edge": "rise", "from": "10n", "to": "60n", "max": 1000,
+       "reduce": ["period", "cycle_to_cycle", "tie"]},
+     "limits": {"min": 4}},
+    {"name": "vdd_mean", "expr": "mean(v(vdd))", "unit": "V"},
+    {"name": "en_max", "expr": "maximum(v(en))", "unit": "V"},
+    {"name": "cc_pins", "expr": "(mean(v(c0)) + 2*mean(v(c1)) + 4*mean(v(c2)) + 8*mean(v(c3)) + 16*mean(v(c4)) + 32*mean(v(c5))) / mean(v(vdd))"},
+    {"name": "fc_pins", "expr": "(mean(v(f0)) + 2*mean(v(f1)) + 4*mean(v(f2)) + 8*mean(v(f3)) + 16*mean(v(f4)) + 32*mean(v(f5))) / mean(v(vdd))"}
+  ],
+  "options": {"timeout_s": 300, "keep_artifacts": false},
+  "batch": {"capacity_wait_s": 600, "max_units_per_job": 8, "max_concurrent_jobs": 6}
+}

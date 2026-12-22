@@ -20,8 +20,69 @@ Library: `sky130_fd_sc_hd` (high-density, 1.8 V core). Supply 1.80 V ±10 %
 | **C27+skew** | C27 plus SF and FS process at the same VDD/T grid | DCO and TDC cell-level SPICE (ring duty cycle and delay-line linearity depend on N/P skew) |
 | **C5** | TT/1.80/25, SS/1.62/125, SS/1.62/−40, FF/1.98/−40, FF/1.98/125 | iteration smoke only; never a recorded result |
 
-Mapping of these names to the liberty/SPICE corner files the installed PDK
-actually ships is open item O1.
+Mapping of these names to the installed PDK files — open item O1. The
+**file mapping is complete**; the 1.98 V device-bias coverage, the STA
+grading-set definition and approval of the grading grids stay open under
+[decision 0003 §1 E](decisions/0003-spec-ratification.md) (#2). Inventory
+taken 2026-12-21 from the tree `scripts/setup-env.sh` installs:
+`$PDK_ROOT/sky130A` → `ciel/sky130/versions/f6eeac7dad08…/sky130A`, whose
+`SOURCES` file reads `open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`, the
+revision `scripts/pdk-pin.sh` pins. Obtained with `cat SOURCES`,
+`rg -i '^\s*\.lib\s+' libs.tech/combined/sky130.lib.spice`,
+`ls libs.ref/sky130_fd_sc_hd/lib/` and `sha256sum` of the two SPICE files.
+
+- **SPICE model library.** `libs.tech/combined/sky130.lib.spice` (sha256
+  `48de7c677e2c6e7d09b2559279de9f818be71010a4aa933d728eb4db3b133c84`)
+  defines 49 `.lib` sections. These include the five process corners
+  `tt`, `ss`, `ff`, `sf`, `fs` (each selecting `continuous/parameters_fet_<p>.spice`),
+  four RC-only corners `ll`, `hh`, `hl`, `lh`, and 15 process/RC combinations
+  (`{ss,ff,fs}_{ll,hl,lh,hh}` and `sf_{ll,hl,hh}`). Each of those 24 sections
+  has a corresponding `_mm` mismatch section. The last section is `mc`.
+  The header lists `sf_lh` and `sf_lh_mm`, but the file defines neither.
+  C27 maps to `.lib tt`, `.lib ss`, `.lib ff`; C27+skew adds
+  `.lib sf` and `.lib fs`. The library's header labels `sf` "Slow N/Fast P" and
+  `fs` "Fast N/Slow P", but in the pinned parameters `sf` lowers NFET Vth0 by
+  27 mV and raises NFET u0 by 5 % while making PFET Vth0 37 mV more negative
+  (`fs` is the mirror): as implemented `sf` is the fast-N/slow-P skew and `fs`
+  the slow-N/fast-P one. Benches reference the sections by name and inherit
+  the implemented skew.
+- **Cell deck.** `libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice`
+  (installed sha256 `6dec6626decd1ee15afacafab9925b1a336ab344b7b5e1bec9d7483f2a6badc3`)
+  defines every `sky130_fd_sc_hd__*` subcircuit inline. Its devices are
+  the `sky130_fd_pr__*` models the `.lib` section selects.
+- **Supply and temperature** are simulator inputs (`corners.supply_v`,
+  `corners.temperature_c`), not PDK files; the spec's 25 °C is used, not the
+  smoke bench's 27 °C. A section existing for a process is not model validity
+  at a voltage: the published 1.8 V NMOS model is characterised to 1.95 V
+  (0003 §1 E), so every 1.98 V point is held — 15 of C27+skew's 45 points
+  (9 C27 and 6 skew; both 1.98 V points of C5 are among them) — until O1 has
+  evidence for the actual device biases or the operator revises the endpoint
+  (#2). Only the 30 points at 1.62 V and 1.80 V are runnable today, so the
+  DCO screen in `sim/dco/` is partial coverage of the proposed grid.
+- **Liberty (STA).** `libs.ref/sky130_fd_sc_hd/lib/` ships 18 files = 16
+  corners plus two `_ccsnoise` re-releases: `tt_025C_1v80`, `tt_100C_1v80`;
+  `ff_n40C_{1v56,1v65,1v76,1v95}` (`_ccsnoise` at 1v95), `ff_100C_{1v65,1v95}`;
+  `ss_n40C_{1v28,1v35,1v40,1v44,1v60,1v76}` (`_ccsnoise` at 1v60),
+  `ss_100C_{1v40,1v60}`. Of C27's 27 points exactly one has a liberty file
+  (`tt_025C_1v80`). There is no liberty for `sf`/`fs`, none for `tt` at
+  1.62/1.98 V or −40 °C, none at 25 °C for ff/ss, and none at 125 °C for any
+  process; of C5 only TT/1.80/25 matches. STA cannot span C27 or C27+skew,
+  liberty corners are never a substitute for the SPICE grid, and the STA
+  grading set remains a definition change under 0003 §1 E.
+- **Installed revision versus executing revision.** The inventory above is
+  the submitter's install. What actually ran is recorded per job under
+  `environment.remote.worker_environment` of each `klt sim` report. The
+  inverter smoke (`sim/pdk-smoke/records.json`) executed on worker PDK
+  `c6d73a35` with ngspice-46 against a client at `f6eeac7dad08` with
+  ngspice-42, which is why 0003 §1 E keeps it a toolchain check only. The DCO
+  screen (`sim/dco/records.json`) executed on worker PDK `f6eeac7dad08` (stamp
+  match with the pin, model-library hash match) with ngspice-47. The stamp
+  hashes `SOURCES`. The worker-side cell-deck digest remains open under #51.
+  Results from different tool or PDK builds are combined only after the overlap check
+  0003 §1 E names; `sim/dco/README.md` records that check for the DCO screen.
+
+This records installed files and executing revisions; no grading number
+changes.
 
 ## Parameter table
 
@@ -92,7 +153,7 @@ Each names the measurement that settles it. None is settled by guessing a number
 
 | ID | Question | Settled by |
 |---|---|---|
-| O1 | Which PDK corner files implement C27 / C27+skew for `sky130_fd_sc_hd` | List the installed liberty and SPICE corner files; record the mapping in this table |
+| O1 | Which PDK corner files implement C27 / C27+skew for `sky130_fd_sc_hd` | **File mapping recorded** ("Corner sets" above); `sim/dco/records.json` carries the executing worker's PDK stamp, model-library hash and simulator identity. **Still open under 0003 §1 E (#2):** 1.98 V device-bias evidence for the 15 held points, the STA grading-set definition, and approval of the grading grids |
 | O2 | Is a ≈170-tap delay line affordable in the 2 mW budget and area | Characterize one tap and a 16-tap segment extracted; extrapolate; revisit row 6b range or add a coarse counter |
 | O3 | DCO tuning range and fine LSB actually achieved by the chosen structure at each corner | SPICE sweep of the DCO code over C27+skew, pre- then post-layout |
 | O4 | PI gains and word widths | Behavioural loop model (see `placement-constraints.md` for the layout side); gains must meet rows 7, 9, 10 over the DCO gain spread from O3 |
