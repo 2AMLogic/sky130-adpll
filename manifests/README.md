@@ -49,11 +49,16 @@ The committed record is the verdict of record; it is graded, not hand-read.
   the README, the licence, both CI workflows (`ci.yml`, `signoff.yml`), both
   hygiene checkers (`check-signoff.sh`, `check-reuse-lock.sh`), the ci.yml
   path-gate base selector (`scripts/loom-path-gate-base.sh`) and its selftest
-  (`scripts/selftest_loom_path_gate.sh`), the RTL lint
-  script (`scripts/lint-rtl.sh`) and the sibling-reuse lock (`reuse.lock.json`).
+  (`scripts/selftest_loom_path_gate.sh`), the klt release pin
+  (`scripts/klt-pin.sh`) and its selftest (`scripts/selftest_klt_pin.sh`),
+  the RTL lint script (`scripts/lint-rtl.sh`) and the sibling-reuse lock
+  (`reuse.lock.json`).
   The selector is attested because it decides which CI jobs run on a diff: an
   unattested edit to it could silently change the gate's behaviour, the same
-  reason the workflows themselves are attested.
+  reason the workflows themselves are attested. The pin is attested for the
+  same reason: it decides which grader CI installs and asserts, and which
+  `setup-env.sh` and the recipe below install, so an unattested edit to it
+  could change the grader without a record.
   Attesting the lock means any edit to it — dropping a pinned entry, stripping a
   `sha256`, emptying `files[]` — fails `check-signoff.sh` until item 10 is
   re-recorded in the same PR, so the lock cannot be hollowed silently. The
@@ -78,9 +83,15 @@ The committed record is the verdict of record; it is graded, not hand-read.
 
 ## klt pin
 
-`klayout-tools==0.9.2` from PyPI (`klt 0.9.2`). The same pin is in
-`.github/workflows/signoff.yml` and `scripts/setup-env.sh`; CI fails if
-`klt --version` does not print `klt 0.9.2`.
+`klayout-tools==0.9.2` from PyPI (`klt 0.9.2`), pinned once in
+`scripts/klt-pin.sh`. `scripts/setup-env.sh` installs that release, CI
+(`.github/workflows/signoff.yml`) installs it and fails if `klt --version`
+does not print `klt 0.9.2`, and the recipe below derives its `uvx --from`
+requirement from the same file. All three source the pin and none scrapes
+it, so a re-pin is one edit there plus the records that file names; a
+missing, empty or malformed pin fails the install rather than running
+unpinned (`scripts/selftest_klt_pin.sh` holds the three to that, and CI
+runs it before the install).
 
 The grader reads the checklist bundled in this wheel. The v0.9.2 link at the
 top of this page shows the same checklist.
@@ -92,24 +103,39 @@ the manifest or the grader pin. The grade command clears `KLT_TIERS_DOC` so
 an inherited override cannot change which checklist is read.
 
 ```sh
-K="klayout-tools==0.9.2"
-PDK=sky130A PDK_ROOT=$HOME/.ciel uvx --from "$K" klt signoff --attest 1 \
-    --inventory manifests/item1.inventory.json -o manifests/item1.attestation.json
-uvx --from "$K" klt signoff --attest 9 --inventory manifests/item9.inventory.json \
-    -o manifests/item9.attestation.json
-uvx --from "$K" klt signoff --attest 10 --inventory manifests/item10.inventory.json \
-    -o manifests/item10.attestation.json
-# Copy each refreshed envelope’s provenance.input.content_hash into the matching
-# evidence.<item>.content_hash in sky130-adpll.json. For item 1 this digest
-# covers the inventory, sources and derived netlist. Then grade the manifest.
-KLT_TIERS_DOC='' uvx --from "$K" klt signoff --manifest manifests/sky130-adpll.json \
-    --format json \
-    > manifests/sky130-adpll.signoff.json   # exit 3 = some item unmet; expected
-sh manifests/check-signoff.sh
+(
+  # Load the pin before any command can open an evidence file.
+  unset KLT_VERSION
+  . ./scripts/klt-pin.sh || exit 1
+  K="klayout-tools==${KLT_VERSION:?scripts/klt-pin.sh must set KLT_VERSION}"
+  PDK=sky130A PDK_ROOT=$HOME/.ciel uvx --from "$K" klt signoff --attest 1 \
+      --inventory manifests/item1.inventory.json -o manifests/item1.attestation.json
+  uvx --from "$K" klt signoff --attest 9 --inventory manifests/item9.inventory.json \
+      -o manifests/item9.attestation.json
+  uvx --from "$K" klt signoff --attest 10 --inventory manifests/item10.inventory.json \
+      -o manifests/item10.attestation.json
+)
+```
+
+Copy each refreshed envelope’s `provenance.input.content_hash` into the matching
+`evidence.<item>.content_hash` in `sky130-adpll.json`. For item 1 this digest
+covers the inventory, sources and derived netlist. Then grade the manifest.
+
+```sh
+(
+  unset KLT_VERSION
+  . ./scripts/klt-pin.sh || exit 1
+  K="klayout-tools==${KLT_VERSION:?scripts/klt-pin.sh must set KLT_VERSION}"
+  KLT_TIERS_DOC='' uvx --from "$K" klt signoff --manifest manifests/sky130-adpll.json \
+      --format json \
+      > manifests/sky130-adpll.signoff.json   # exit 3 = some item unmet; expected
+  sh manifests/check-signoff.sh
+)
 ```
 
 CI uses `--check` to compare the graded results and citations. If it
 reports drift, regenerate the affected record with the pinned tool. A change
-to `check-signoff.sh` or `.github/workflows/signoff.yml` requires a fresh
-item 10 envelope before re-grading. Link predecessor records by commit and
-record their digests when publishing successors.
+to `check-signoff.sh`, `.github/workflows/signoff.yml`, `scripts/klt-pin.sh`
+or its selftest requires a fresh item 10 envelope before re-grading. Link
+predecessor records by commit and record their digests when publishing
+successors.
