@@ -17,8 +17,8 @@
   scope in §1 is **not ratified**. 0004 §3 supersedes the
   `placement-constraints.md` and O2 rows and the corner-set row of §1 A, the
   smoke-provenance sentence of §1 E, the Fallback-allowance sentence of §1 F
-  and the exclusion rule of §2 stage 1; 0004 §4 holds findings E5, E6, E7, M2
-  and M3 under named gates. The text below is otherwise as merged at
+  and the exclusion rule of §2 stage 1; 0004 §4 holds findings E5, E6, E7, M2,
+  M3 and the random-mismatch half of E8 under named gates. The text below is otherwise as merged at
   `3aa3348b`. Section 4's clause named the PR that carried this record
   (#149, merged 2026-12-04); it ratifies nothing through any later PR, and
   final ratification is the operator's act on #2.

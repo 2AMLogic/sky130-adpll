@@ -56,17 +56,18 @@ cited nowhere without them.
 | E5 | The fine step is structurally far above row 3's 0.1 % maximum | Held | §4.1. Gate: the 0003 §1 C topology decision |
 | E6 | The coarse/fine code map is non-monotonic at carries | Held | §4.2. Same gate; V3 and B1's O4 check need a declared monotonic code map |
 | E7 | Row 6a's 40 ps typical / 60 ps maximum pair against the expected PVT spread | Held | §4.3. Gate: V1's measured typical and worst tap delays against both limits; an amendment is the operator's |
-| E8 | Row 6b's DNL needs mismatch evidence or a systematic-only statement | Fixed | §3.4. Row 6b claims systematic DNL only |
+| E8 | Row 6b's DNL needs mismatch evidence or a systematic-only statement | Fixed; mismatch half held | §3.4. Row 6b claims systematic DNL only; random-mismatch DNL is held as open item O10 (§4.6) |
 | E9 | §1 A approves C5 while §1 E holds two of its points | Fixed | §3.5. The three runnable points are named |
 | E10 | V1 can exclude a TDC architecture on an uncharacterized extraction path | Fixed | §3.6. Exclusion needs the O7 round trip or a stated extraction-accuracy bound |
 | M1 | Row 11 lets the 100 MHz Fallback carry 200 ps rms against 3 ps maximum for the cited part | Fixed, tightened | §3.7. Fallback ≤ 1 % of its period (≤ 100 ps rms). No receiver is named, so the receiver budget stays held under 0003 §1 F |
 | M2 | Row 4's 50 % duty and 1 ps rms describe the test source, not a tolerance | Held | §4.4. Row 4 stays the stimulus; per-pair tolerance is open item O9 under the 0003 §1 D decision |
-| M3 | Publish the lock window in ps with reset-to-lock time; bind the 5 µs Stretch limit to its references | Held | §4.5. Rows 9 and 10 stay Proposed under 0003 §1 D; the note under the parameter table binds the limit |
+| M3 | Publish the lock window in ps with reset-to-lock time; bind the 5 µs Stretch limit to its references | Held | §4.5. Rows 9 and 10 stay Proposed under 0003 §1 D; row 10's condition grades the Stretch limit over row 1s's references |
 | M4 | Keep the 100-cycle interval beside each row 11l value | Fixed | §3.8. Row 11l and the jitter method state the interval per tier |
 | M5 | Report whole-block power at each claimed output and load | Rebutted, clarified | §3.9. 0003 §1 C already requires it; row 13's condition now says so |
 
 Nine findings are fixed (E1–E4, E8–E10, M1, M4), one is rebutted (M5) and
-five are held (E5–E7, M2, M3).
+five are held (E5–E7, M2, M3). E8's fix also leaves one quantity held
+(§4.6).
 
 ## 3. Amendments
 
@@ -175,8 +176,9 @@ more than that method measures. It now claims what it measures:
 > devices.
 
 Random tap mismatch (Monte Carlo) DNL and yield are not graded and not
-claimed. A mismatch DNL figure needs Monte Carlo evidence, which is T1 item 6;
-no issue yet schedules it. The ≤ 1 LSB number is unchanged. The claim is
+claimed. A mismatch DNL figure needs Monte Carlo evidence, which is T1 item 6.
+It is held as open item O10 of `spec.md` (§4.6), so that narrowing the row does
+not drop the quantity. The ≤ 1 LSB number is unchanged. The claim is
 narrowed to the evidence 0003 specifies.
 
 ### 3.5 C5's runnable points (E9)
@@ -260,12 +262,19 @@ relative allowance, 1 % of its own period:
 - [D] A Fallback output divided from a 200 MHz ring (÷2) inherits the ring's
   period jitter. With consecutive ring periods independent [A], the divided
   period carries √2 × 50 ps = 70.7 ps rms, which is 0.71 % of 10 ns: inside
-  1 % and outside 0.5 %. The DCO screen makes the divider the likely route,
+  1 % and outside 0.5 %. The margin rests on that assumption. A correlated
+  component (flicker, supply) with coefficient ρ between consecutive periods
+  gives √(2(1 + ρ)) × 50 ps, which reaches 100 ps at ρ = 1: the whole
+  allowance. So with a ring at the Target's limit the divider route cannot
+  exceed 100 ps from the ring's periods, but may have no margin, before the
+  divider's own jitter. ρ has not been bounded and no margin is claimed; row 11
+  grades the measured output, not this estimate. The DCO screen makes the divider the likely route,
   since its sampled minimum is 236.3 MHz (§5). For a direct 100 MHz ring the
   screen gives no evidence: no sampled code runs that slowly.
 - [D] A 0.5 % Fallback would be 50 ps rms, which the divider route gets only
   from a ring at 50 / √2 = 35.4 ps rms: tighter than the Target asks of the
-  same ring, which is not what a fallback is.
+  same ring, which is not what a fallback is. Positive correlation only
+  tightens that figure, to 25 ps at ρ = 1.
 
 Tags as in 0002: [D] derived by arithmetic from a spec row, [A] an assumption
 of this record.
@@ -384,7 +393,16 @@ delay ratio r is a diagnostic, not a third limit: a 30 ps typical tap with a
 The concern behind the finding is 0002 §2's estimate of a 2–3× spread across
 C27+skew (an assumption there, unquantified). That is a slowest-to-fastest
 spread, not r, which is slowest-to-typical. No tap delay has been measured.
-The screen measures ring frequency, not tap delay, and transfers nothing here.
+
+The screen does give an indication of r. At each of its eight codes, the ring's
+frequency at TT/1.80 V/25 °C divided by its lowest sampled frequency
+(ss/1.62 V/−40 °C at every code) is 1.66 to 1.99, and 1.81 at (32,32). All
+eight exceed 60 / 40 = 1.5. If a tap's delay tracked the ring's stage delay
+across PVT, the 60 ps limit would bind: the typical delay would have to be at
+most 60 / r, about 30 to 36 ps, not 40. This is a planning expectation [A], not
+a measurement of r. The ring is a NAND2 and inverters loaded by tri-state banks,
+pre-layout with ideal wires; a tap is a different cell and load, post-layout.
+It changes neither limit and grades nothing.
 
 - **Held under:** V1, which 0003 §2 already requires to check both limits at
   the sized tap load and to report r.
@@ -424,9 +442,28 @@ this record can publish them earlier: the predicate depends on the detector.
   reset-to-qualified-lock time.
 - **Made explicit now:** the note under the parameter table states that row
   9's predicate takes 64 / fref to qualify — 6.4 µs at 10 MHz, 2.56 µs at
-  25 MHz and 1.28 µs at 50 MHz — so row 10's Stretch limit of 5 µs binds only
-  at the references that decision names for the tier and cannot cover 10 MHz
-  under the present predicate.
+  25 MHz and 1.28 µs at 50 MHz. Row 10's grading condition took the worst case
+  over 10–50 MHz for every limit, and no loop can meet the Stretch limit of
+  5 µs at 10 MHz under this predicate. **Supersedes** that condition at
+  `3c5d332` for the Stretch limit only: it is graded over row 1s's references,
+  25 and 50 MHz. The Target and Fallback limits keep the 10–50 MHz condition.
+  The joint decision still names each tier's reference and deadline.
+
+### 4.6 Random tap-mismatch DNL (E8, the half row 6b no longer claims)
+
+Over a line of minimum-drive cells, device mismatch can be the larger part of
+DNL, and corners at nominal local devices do not see it. No size for it is
+given here: none has been simulated.
+
+- **Held under:** open item **O10** of `spec.md`. Its owner is the operator's
+  detector selection (0003 §2, option B1), under which 0003 already leaves
+  "random tap mismatch and yield" open.
+- **Releases on:** Monte Carlo mismatch DNL of the extracted delay line over
+  C27+skew, with the sample count, seeds, estimator, confidence level and
+  acceptance limit all declared before the run (T1 item 6).
+- **Until then:** no mismatch-DNL or yield claim is made, and B1 does not close
+  on row 6b's systematic figure alone as linearity evidence for silicon.
+- **Under B2:** void with rows 6a and 6b.
 
 ## 5. Evidence used: the pre-layout DCO screen
 
@@ -454,11 +491,13 @@ one worker build), and independently from the crossing timestamps in
 | Adjacent fine step (32,31)→(32,32) | −0.014 % to +0.515 % of f; 29 positive, 1 negative at a 20 ps timestep (the negative one, −0.0140 %, is +0.2347 % at 5 ps); the positive steps are 1.5–5.1× row 3's 0.1 % maximum | §4.1 |
 | Endpoint-derived mean fine step | +0.55 % to +1.16 % of f, 5.5–11.6× the maximum | §4.1 |
 | Coarse carry (32,63)→(33,0) | −36.24 % to −51.45 % of the starting frequency; −44.264 % to −69.269 % of the midpoint frequency | §4.2 |
+| Typical / slowest frequency at one code (TT/1.80 V/25 °C over ss/1.62 V/−40 °C) | 1.66 to 1.99 over the eight codes; 1.81 at (32,32) | §4.3 |
 | Banks not ordered as named | Fine span exceeds coarse span at 21 of 30 points | §4.2 |
 
-The screen measures ring frequency. It measures no tap delay, so it transfers
-nothing to row 6a (§4.3), and no jitter or power, so it transfers nothing to
-rows 11 or 13.
+The screen measures ring frequency. It measures no tap delay, so it grades
+nothing in row 6a; its slowest-to-typical ratio is used only as the indication
+of §4.3. It measures no jitter or power, so it transfers nothing to rows 11 or
+13.
 
 ## 6. What this record does not do
 
@@ -472,7 +511,9 @@ until then every record in `spec/` reads **Proposed**.
   (0003 §2, option A).
 - Relaxes no limit. One number moves, and it tightens: row 11's Fallback
   clause, 2 % to 1 % (§3.7). The conditions of rows 4, 6b, 11l and 13 are
-  narrowed to what the cited method measures.
+  narrowed to what the cited method measures. Row 10's Stretch limit keeps its
+  5 µs and is graded at 25 and 50 MHz, no longer at 10 MHz, where row 9's
+  predicate alone takes longer (§4.5).
 - Touches no file under `design/` or `rtl/` and runs no simulation.
 - Rewrites nothing in 0003, 0002 or 0001 beyond what §3 lists: an amendment
   note at the top of 0003, decision 6 of 0001 and a sizing note in 0002.
@@ -530,7 +571,11 @@ the ratification lane. No agent posts them.
   already works. 30 / 54 ps (r = 1.8) meets both limits; 41 / 55 ps
   (r = 1.34) misses the typical one.
 - **Row 11.** 1 % of 10 ns is 100 ps; √2 × 50 ps = 70.7 ps is 0.71 % of
-  10 ns; 50 / √2 = 35.4 ps.
+  10 ns; 50 / √2 = 35.4 ps. At ρ = 1, √(2 × 2) × 50 = 100 ps and
+  50 / 2 = 25 ps.
+- **Ring ratio.** For each code column of the frequency table that
+  `python3 sim/dco/summarize.py` prints, divide the tt/1.80/25 value by the
+  column minimum: 1.66 to 1.99. 60 / 1.99 = 30 ps; 60 / 1.66 = 36 ps.
 - **Row 11l.** 100 cycles is 500 ns at 200 MHz, 1 µs at 100 MHz and 250 ns at
   400 MHz.
 - **Rows 9 and 10.** 64 reference cycles are 6.4 µs at 10 MHz, 2.56 µs at

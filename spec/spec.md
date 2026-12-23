@@ -116,12 +116,12 @@ one-sided. Typ is graded at TT/1.80 V/25 °C unless the condition says otherwise
 | 5s | Multiplication (Stretch) | integer 8 | — | fractional-N (sigma-delta, 1/2^k step) | Not designed until integer-N closes | C27 | — |
 | 6 | Phase detector | — | multi-bit TDC (delay line of `hd` cells) | — | See decision record | — | — |
 | 6a | TDC resolution (one LSB) | — | ≤ 40 ps | ≤ 60 ps | Mean per-tap delay under the extracted layout, with the DCO running | C27+skew | TDC cell SPICE, post-layout |
-| 6b | TDC range | ≥ 1 DCO period at the slowest corner (see note) | 1 DCO period | — | Linear range; systematic DNL ≤ 1 LSB over C27+skew at nominal local devices. Random mismatch DNL is not graded ([0004 §3.4](decisions/0004-key-review-reconciliation.md)) | C27+skew | TDC cell SPICE, post-layout |
+| 6b | TDC range | ≥ 1 DCO period at the slowest corner (see note) | 1 DCO period | — | Linear range; systematic DNL ≤ 1 LSB over C27+skew at nominal local devices. Random mismatch DNL is not graded; it is open item O10 ([0004 §3.4, §4.6](decisions/0004-key-review-reconciliation.md)) | C27+skew | TDC cell SPICE, post-layout |
 | 7 | Loop bandwidth | fref / 100 | fref / 50 | fref / 20 | Closed-loop −3 dB of the linearised model, then confirmed from step response | C27 | behavioural model, then loop sim |
 | 8 | Loop filter | — | digital PI: proportional gain Kp = 2^-a, integral gain Ki = 2^-b, power-of-two shifts | — | Structure fixed; values set by the behavioural model | — | behavioural model |
 | 8a | Word widths (initial) | — | phase error 9 b signed, integrator 24 b, DCO code 12 b (coarse 6 b + fine 6 b) + 2 b sigma-delta dither | — | Re-derived when O4 closes; any change is a spec change | — | behavioural model |
 | 9 | Lock definition | — | \|phase error\| ≤ 4 TDC LSB for 64 consecutive reference cycles, and `lock` asserted | — | Starting from reset, DCO at mid-code | C27 | RTL sim, loop sim |
-| 10 | Lock time | — | ≤ 20 µs | ≤ 20 µs (Fallback ≤ 100 µs, Stretch ≤ 5 µs) | Reset release to first `lock` assertion, worst case over fref 10–50 MHz and over starting code | C27 | RTL sim, loop sim |
+| 10 | Lock time | — | ≤ 20 µs | ≤ 20 µs (Fallback ≤ 100 µs, Stretch ≤ 5 µs) | Reset release to first `lock` assertion, worst case over starting code and over fref 10–50 MHz; the Stretch limit over row 1s's references only, 25 and 50 MHz ([0004 §4.5](decisions/0004-key-review-reconciliation.md)) | C27 | RTL sim, loop sim |
 | 11 | Period jitter (rms) | — | ≤ 1 % of output period (≤ 50 ps at 200 MHz) | ≤ 1 % at every corner (Fallback ≤ 1 % of the 100 MHz period, ≤ 100 ps; Stretch ≤ 0.5 %) | Method in "Jitter method" below; post-layout only. The Fallback allowance is [0004 §3.7](decisions/0004-key-review-reconciliation.md) | C27 | post-layout transient noise |
 | 11l | Long-term jitter (informational) | — | reported, not graded, with its observation interval | — | Same method; 100-cycle accumulated jitter, its interval stated beside the value: 500 ns at 200 MHz, 1 µs at 100 MHz, 250 ns at 400 MHz | C27 | post-layout transient noise |
 | 12 | Supply | 1.62 V | 1.80 V | 1.98 V | Single 1.8 V core supply, `hd` cells only | C27 | — |
@@ -146,9 +146,10 @@ pair is the operator's ([0004 §4.3](decisions/0004-key-review-reconciliation.md
 
 Note on rows 9 and 10: row 9's predicate counts reference cycles, so
 qualification alone takes 64 / fref: 6.4 µs at 10 MHz, 2.56 µs at 25 MHz and
-1.28 µs at 50 MHz. Row 10's Stretch limit therefore binds only at the
-references the joint lock decision names for that tier (0003 §1 D), and cannot
-cover 10 MHz under the present predicate. The lock window in ps and the
+1.28 µs at 50 MHz. Row 10's 5 µs Stretch limit therefore cannot cover 10 MHz
+under the present predicate, and is graded over row 1s's 25 and 50 MHz. The
+joint lock decision names each tier's reference and deadline (0003 §1 D). The
+lock window in ps and the
 reset-to-lock time are published by that decision
 ([0004 §4.5](decisions/0004-key-review-reconciliation.md)).
 
@@ -208,3 +209,4 @@ Each names the measurement that settles it. None is settled by guessing a number
 | O7 | Path from extracted placed-block parasitics into ngspice | See `placement-constraints.md` § Extraction hand-off: a round trip on a small ring within a tolerance declared before the run. A V1 result may exclude an architecture only after that round trip passes on the same route, or with a stated extraction-accuracy bound ([0004 §3.6](decisions/0004-key-review-reconciliation.md)) |
 | O8 | The DCO's (and, once selected, the detector's) placement region rectangles, tap order and expected pitch, and the `klt` / OpenROAD mechanism that enforces them | The first constrained placement (#29) and its passing check; until then only the approach of `placement-constraints.md` is put forward ([0004 §3.1](decisions/0004-key-review-reconciliation.md)). A TDC candidate layout built before detector selection (0003 §5 step 2) still declares and checks its own placement values; they do not settle this item. Placement-region and fixed ordered-instance support was built in [2AMLogic/klayout-tools#4804](https://github.com/2AMLogic/klayout-tools/issues/4804); confirming it in the wheel is part of the klt pin bump the ROADMAP names |
 | O9 | The duty range and the reference-jitter statistic and interval under which each claimed reference/output pair acquires and stays locked | A source-compatibility bench per 0003 §1 A, with acquisition and sustained-lock evidence at those limits for each pair, in the joint lock decision of 0003 §1 D ([0004 §4.4](decisions/0004-key-review-reconciliation.md)) |
+| O10 | Random tap-mismatch DNL and yield of the delay line, which row 6b's systematic figure does not cover. Applies only if the multi-bit TDC (B1) is selected | Monte Carlo mismatch on the extracted line over C27+skew, with sample count, seeds, estimator, confidence level and limit declared before the run (T1 item 6); owned by the detector decision of 0003 §2 ([0004 §4.6](decisions/0004-key-review-reconciliation.md)) |
