@@ -80,5 +80,7 @@ power miss. A V1 result may exclude an architecture only after the round trip
 passes on the same route, or with a stated extraction-accuracy bound for tap
 delay, the exclusion holding at the end of the bound that favours the
 architecture. Either way every admissible sizing must miss a limit, including
-the smallest one, with the fewest taps, that the delay bounds and resolution
-limits allow (0004 §3.6).
+the smallest one, with the fewest taps, that the delay bounds, resolution
+limits and row 6b's span allow: the count must cover the required DCO period
+at every C27+skew corner, so it is set by the fastest corner's tap delay
+(0004 §3.6).

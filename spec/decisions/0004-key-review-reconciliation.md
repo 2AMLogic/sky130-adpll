@@ -224,12 +224,21 @@ so delay-line power. The rule is now:
      architecture.
 - Either way, exclusion still needs what 0003 §2 asks: every admissible
   sizing misses a limit, including the smallest one compatible with the delay
-  bounds and row 6a's resolution limits. For a row 6a miss, the delay's lower
-  bound must still exceed the limit. For a power miss, take the **fewest**
-  taps: the count at the largest usable tap delay that the delay bounds and
-  row 6a's limits allow, with power at its lower bound. In 0003's worked
-  example a miss at 251 taps (26.6 ps) does not exclude a 191-tap line
-  (35 ps).
+  bounds, row 6a's resolution limits and row 6b's span. A sizing is admissible
+  only if its count covers the required DCO period at every C27+skew corner,
+  so the count is set by the usable tap delay at the fastest corner. For a
+  row 6a miss, the delay's lower bound must still exceed the limit. For a
+  power miss, take the **fewest** taps: the count at the largest
+  fastest-corner usable tap delay that the delay bounds and row 6a's limits
+  allow, with power at its lower bound.
+- Worked case, from 0003 §6's check: a 26.6 ps lower bound on the
+  fastest-corner tap delay suggests 251 taps, but "a 35 ps minimum" there
+  would need only 191 (before allowances). While the bounds allow that 35 ps,
+  a power miss at 251 taps alone does not exclude the line. This 35 ps is a
+  possible fastest-corner minimum, not the typical-point 35 ps of §3.2 and
+  0003 §2. If the fastest corner is known to reach 26.6 ps, 191 taps span only
+  191 × 26.6 ps = 5,080.6 ps of the 6,666.7 ps period, so that sizing is
+  inadmissible.
 - Otherwise the exclusion is inconclusive and the placeholder is retained.
 
 O7 accordingly gains a release condition. The round trip's tolerance is
@@ -459,8 +468,11 @@ given here: none has been simulated.
   detector selection (0003 §2, option B1), under which 0003 already leaves
   "random tap mismatch and yield" open.
 - **Releases on:** Monte Carlo mismatch DNL of the extracted delay line over
-  C27+skew, with the sample count, seeds, estimator, confidence level and
-  acceptance limit all declared before the run (T1 item 6).
+  C27+skew, combined with the corners rather than replacing them, with the
+  sample count, seeds, estimator, confidence level, acceptance limit and a
+  deterministic negative control (a seeded degradation of DNL that the
+  campaign must detect) all declared before the run, and graded in a
+  `klt yield` JSON report (T1 item 6).
 - **Until then:** no mismatch-DNL or yield claim is made, and B1 does not close
   on row 6b's systematic figure alone as linearity evidence for silicon.
 - **Under B2:** void with rows 6a and 6b.
@@ -560,7 +572,8 @@ the ratification lane. No agent posts them.
   The carry has two series: 36.24–51.45 % divides the drop by the starting
   frequency, (32,63); 44.264–69.269 % divides it by the midpoint.
 - **Tap counts.** 1 / 150 MHz = 6,666.7 ps. Divide by 40, 35 and 26.6 ps and
-  round up: 167, 191, 251. 251 / 167 = 1.50.
+  round up: 167, 191, 251. 251 / 167 = 1.50. 191 × 26.6 = 5,080.6 ps, short of
+  one period.
 - **C5.** Of its five points (`spec.md`, corner sets), exactly TT/1.80 V/25 °C,
   SS/1.62 V/125 °C and SS/1.62 V/−40 °C are at or below 1.80 V.
 - **Smoke provenance.** `jq -r '.environment.remote.worker_environment.pdk.stamp_text,

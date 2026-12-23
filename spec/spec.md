@@ -134,8 +134,8 @@ Note on 6b: range is stated relative to the DCO period at the *slowest* corner
 is set by the *fastest* tap corner, because one count must cover that period
 at every corner of [0003 §2](decisions/0003-spec-ratification.md). About 170
 taps (6,666.7 ps / 40 ps) is the typical-corner count at row 6a's typical
-limit; 0003's worked example needs 191 to 251 taps before allowances (35 ps
-and 26.6 ps). The area and power cost of that delay line is the main risk to
+limit; 0003's worked example gives 191 taps at its typical 35 ps and 251 at its
+fastest 26.6 ps before allowances, and sizes the line at 251. The area and power cost of that delay line is the main risk to
 row 13 and is open item O2.
 
 Note on 6a: ≤ 40 ps typical and ≤ 60 ps maximum together allow a
@@ -209,4 +209,4 @@ Each names the measurement that settles it. None is settled by guessing a number
 | O7 | Path from extracted placed-block parasitics into ngspice | See `placement-constraints.md` § Extraction hand-off: a round trip on a small ring within a tolerance declared before the run. A V1 result may exclude an architecture only after that round trip passes on the same route, or with a stated extraction-accuracy bound ([0004 §3.6](decisions/0004-key-review-reconciliation.md)) |
 | O8 | The DCO's (and, once selected, the detector's) placement region rectangles, tap order and expected pitch, and the `klt` / OpenROAD mechanism that enforces them | The first constrained placement (#29) and its passing check; until then only the approach of `placement-constraints.md` is put forward ([0004 §3.1](decisions/0004-key-review-reconciliation.md)). A TDC candidate layout built before detector selection (0003 §5 step 2) still declares and checks its own placement values; they do not settle this item. Placement-region and fixed ordered-instance support was built in [2AMLogic/klayout-tools#4804](https://github.com/2AMLogic/klayout-tools/issues/4804); confirming it in the wheel is part of the klt pin bump the ROADMAP names |
 | O9 | The duty range and the reference-jitter statistic and interval under which each claimed reference/output pair acquires and stays locked | A source-compatibility bench per 0003 §1 A, with acquisition and sustained-lock evidence at those limits for each pair, in the joint lock decision of 0003 §1 D ([0004 §4.4](decisions/0004-key-review-reconciliation.md)) |
-| O10 | Random tap-mismatch DNL and yield of the delay line, which row 6b's systematic figure does not cover. Applies only if the multi-bit TDC (B1) is selected | Monte Carlo mismatch on the extracted line over C27+skew, with sample count, seeds, estimator, confidence level and limit declared before the run (T1 item 6); owned by the detector decision of 0003 §2 ([0004 §4.6](decisions/0004-key-review-reconciliation.md)) |
+| O10 | Random tap-mismatch DNL and yield of the delay line, which row 6b's systematic figure does not cover. Applies only if the multi-bit TDC (B1) is selected | Monte Carlo mismatch on the extracted line over C27+skew, with sample count, seeds, estimator, confidence level, limit and a deterministic negative control declared before the run, reported by `klt yield` (T1 item 6); owned by the detector decision of 0003 §2 ([0004 §4.6](decisions/0004-key-review-reconciliation.md)) |
