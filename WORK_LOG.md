@@ -10,6 +10,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-22
 
+- **PR #246**: feat(sim/dco): hash the cell deck on the worker image and record its match with the installed deck
+- **PR #244**: fix: verify archived DCO reports against the checked-in bench
+- **Issue #51** (closed): Verify the worker-side cell-deck SHA-256 for the archived DCO screen
+- **Issue #243** (closed): Detect DCO bench changes that invalidate archived screen results
 - **PR #241**: refactor: share one klt release pin across setup, CI and regeneration
 - **PR #239**: chore(loom): resync installed Loom to v0.20.165
 - **PR #237**: chore(loom): resync installed Loom to v0.20.164
