@@ -34,8 +34,14 @@ rectangle in the floorplan), in ring order. This clause serves rows 2, 3 and
 **TDC delay line (0003 §1 B).** The delay-line cells are grouped in their own
 region with a fixed order along one axis, so adjacent taps are adjacent
 cells. This clause serves rows 6a and 6b, which are held with the
-phase-detector choice: it binds only if the operator selects the multi-bit
-TDC (B1) and is void under B2.
+phase-detector choice: as a production constraint it binds only if the
+operator selects the multi-bit TDC (B1) and is void under B2.
+
+A TDC candidate layout authorized before that selection (0003 §5 step 2) must
+still be constrained and placement-checked: its region, tap order and pitch
+are declared before the run, the check below runs against them, and the
+passing check is archived with the candidate's evidence. Those values are not
+the production values, which stay open (O8).
 
 Mechanism for either clause: OpenROAD placement regions/groups, or pre-placed
 instances with FIXED status, driven through `klt`. Which is available and how
@@ -50,7 +56,8 @@ After placement, and again after routing, a script reads the placed design
 (DEF/ODB) and fails if any group instance is outside its region, if tap order
 differs from the netlist order, or if instance pitch deviates from the
 expectation. The region rectangles, the order and the expected pitch it
-checks against are the O8 values, hashed as inputs to the check. The check
+checks against are the O8 values (for a TDC candidate layout, the values
+declared for that candidate), hashed as inputs to the check. The check
 output is stored with the result it supports. A result whose placement check
 is missing or failed is not recorded.
 
@@ -67,9 +74,11 @@ The gap found is filed as tool friction if it is awkward.
 
 Until then the path is uncharacterized, and what a result taken through it
 may conclude is bounded (0004 §3.6). A V1 result may **size** a detector: a
-lower bound on usable tap delay gives a sufficient tap count. It may not
-**exclude** one, because a pessimistic extraction inflates tap delay, so tap
-count, so delay-line power. A V1 result may exclude an architecture only
-after the round trip passes on the same route, or with a stated
-extraction-accuracy bound for tap delay, the exclusion holding at the bound's
-optimistic end.
+lower bound on usable tap delay gives a sufficient tap count. It may not yet
+**exclude** one, because an extraction error can manufacture a resolution or
+power miss. A V1 result may exclude an architecture only after the round trip
+passes on the same route, or with a stated extraction-accuracy bound for tap
+delay, the exclusion holding at the end of the bound that favours the
+architecture. Either way every admissible sizing must miss a limit, including
+the smallest one, with the fewest taps, that the delay bounds and resolution
+limits allow (0004 §3.6).

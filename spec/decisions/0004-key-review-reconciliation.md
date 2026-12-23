@@ -50,12 +50,12 @@ cited nowhere without them.
 | ID | Finding | Disposition | Where |
 |---|---|---|---|
 | E1 | §1 A puts region rectangles, tap order and pitch forward; the cited file holds none of the three | Fixed | §3.1. The approach only is put forward; values and mechanism are open item O8 |
-| E2 | The TDC-dependent placement clause sits in §1 A while its basis is held in §1 B | Fixed | §3.1. The clause moves to §1 B; `placement-constraints.md` separates the two |
+| E2 | The TDC-dependent placement clause sits in §1 A while its basis is held in §1 B | Fixed | §3.1. The production clause moves to §1 B; a TDC candidate layout still needs a declared, checked placement; `placement-constraints.md` separates the two |
 | E3 | O2's "≈170 taps" contradicts the record's own sizing rule | Fixed | §3.2. O2 is restated against 0003 §2: 191 to 251 taps before allowances in the worked example |
 | E4 | §1 E's smoke provenance blames the client's PDK revision | Fixed | §3.3. The executing worker's revision is the one off the pin |
 | E5 | The fine step is structurally far above row 3's 0.1 % maximum | Held | §4.1. Gate: the 0003 §1 C topology decision |
 | E6 | The coarse/fine code map is non-monotonic at carries | Held | §4.2. Same gate; V3 and B1's O4 check need a declared monotonic code map |
-| E7 | Row 6a's 40 ps typical / 60 ps maximum pair against the expected PVT spread | Held | §4.3. Gate: V1's measured worst-to-typical tap-delay ratio; an amendment is the operator's |
+| E7 | Row 6a's 40 ps typical / 60 ps maximum pair against the expected PVT spread | Held | §4.3. Gate: V1's measured typical and worst tap delays against both limits; an amendment is the operator's |
 | E8 | Row 6b's DNL needs mismatch evidence or a systematic-only statement | Fixed | §3.4. Row 6b claims systematic DNL only |
 | E9 | §1 A approves C5 while §1 E holds two of its points | Fixed | §3.5. The three runnable points are named |
 | E10 | V1 can exclude a TDC architecture on an uncharacterized extraction path | Fixed | §3.6. Exclusion needs the O7 round trip or a stated extraction-accuracy bound |
@@ -101,9 +101,19 @@ same way.
 
 The TDC delay-line clause of `placement-constraints.md` depends on rows 6a
 and 6b and on the TDC cells, all held in 0003 §1 B. It is therefore part of
-§1 B, not §1 A: it binds only if the operator selects the multi-bit TDC (B1)
-and is void under B2. `placement-constraints.md` now carries the DCO clause
-and the delay-line clause separately.
+§1 B, not §1 A: as a production constraint it binds only if the operator
+selects the multi-bit TDC (B1) and is void under B2.
+`placement-constraints.md` now carries the DCO clause and the delay-line
+clause separately.
+
+That hold does not free a candidate layout from placement control. Under 0003
+§5 step 2 a separately authorized TDC candidate supplies a constrained,
+placement-checked layout **before** the operator selects a detector. Its
+delay line is grouped in a region in tap order, with the region, order and
+pitch declared before the run and checked after placement and after routing,
+and the passing check is archived with the evidence. Those declared values
+belong to that candidate's evidence. They are not the production values,
+which stay held in §1 B and open under O8.
 
 ### 3.2 O2 restated (E3)
 
@@ -193,19 +203,31 @@ The C5 row of `spec.md` says the same.
 post-layout, and V0 covers model and corner provenance, not extraction
 accuracy. Yet the V1 extracted tap and 16-tap segment feed the power
 extrapolation that can exclude both TDC lines, and only their exclusion opens
-the bang-bang branch. A pessimistic uncharacterized extraction inflates tap
-delay, so tap count, so delay-line power. The rule is now:
+the bang-bang branch. An uncharacterized extraction can manufacture a miss in
+either direction: too much extracted capacitance inflates tap delay (a false
+row 6a miss) and power per tap, and too short a delay inflates the tap count,
+so delay-line power. The rule is now:
 
 - A V1 result may **size** an implementation. A lower bound on usable tap
-  delay gives a sufficient tap count, and area and power are estimated at it.
+  delay gives the largest, and therefore a sufficient, tap count, and that
+  sizing's area and power are estimated at it. A miss there applies to that
+  sizing only (0003 §2).
 - A V1 result may not **exclude** the full line or the hybrid, and so may not
   open the bang-bang branch (0003 §2, item 2), unless one of these holds for
   the extraction route its segment went through:
   1. the O7 round trip has been run on that route and passed within a
      tolerance declared before the run; or
   2. an extraction-accuracy bound for tap delay is stated with its source, and
-     the exclusion holds at the bound's optimistic end — tap delay at its
-     lower bound, which needs the fewest taps, and power at its lower bound.
+     the exclusion holds at whichever end of the bound favours the
+     architecture.
+- Either way, exclusion still needs what 0003 §2 asks: every admissible
+  sizing misses a limit, including the smallest one compatible with the delay
+  bounds and row 6a's resolution limits. For a row 6a miss, the delay's lower
+  bound must still exceed the limit. For a power miss, take the **fewest**
+  taps: the count at the largest usable tap delay that the delay bounds and
+  row 6a's limits allow, with power at its lower bound. In 0003's worked
+  example a miss at 251 taps (26.6 ps) does not exclude a 191-tap line
+  (35 ps).
 - Otherwise the exclusion is inconclusive and the placeholder is retained.
 
 O7 accordingly gains a release condition. The round trip's tolerance is
@@ -302,21 +324,27 @@ DCO screen figures are from §5.
 
 `design/dco.v` puts 63 `einvp_1` units in parallel with an `inv_2` stage for
 each bank, so one fine-code increment adds one unit of drive to one of five
-stages. The step is set by the netlist, not by a corner or by measurement,
-and no O3 sweep will bring it to row 3's 0.1 % maximum. The screen confirms
-it at its limits: the adjacent fine step (32,31)→(32,32) is −0.014 % to
-+0.515 % of f, and the 29 positive steps are 1.5–5.1× the maximum; the
-endpoint-derived mean step is +0.55 % to +1.16 %, 5.5–11.6× the maximum. An
-endpoint mean cannot show monotonicity, DNL or dither behaviour over the fine
-range, and the screen is not that sweep.
+stages. The netlist fixes that nominal drive increment. It does not fix the
+frequency increment, which varies across corners, and row 3 grades the step
+after dither over the whole fine range.
+
+The screen shows a miss at the points it sampled: eight static code pairs at
+30 of the 45 C27+skew points, without dither. At its 20 ps timestep the
+adjacent fine step (32,31)→(32,32) is positive at 29 points, at 1.5–5.1× the
+0.1 % maximum. At the thirtieth (sf/1.62 V/−40 °C) it is −0.0140 %, but its
+sign depends on the timestep: local repeats in
+[`sim/dco/README.md`](../../sim/dco/README.md) give +0.2353 % at 10 ps and
++0.2347 % at 5 ps. The endpoint-derived mean step is +0.55 % to +1.16 %,
+5.5–11.6× the maximum. An endpoint mean cannot show monotonicity, DNL or
+dither behaviour over the fine range. The full dithered result is O3's.
 
 - **Held under:** the topology decision of 0003 §1 C, which is the
   operator's.
-- **Releases on:** either a revised ring whose full-code O3 sweep over
-  C27+skew, pre- then post-layout, meets row 3; or a new record in which the
-  operator revises row 3.
-- **Until then:** row 3 is Proposed and missed by the committed netlist at
-  every screened point. Changing the unit weight is a circuit change to
+- **Releases on:** either a ring, revised or not, whose full-code O3 sweep
+  over C27+skew, pre- then post-layout, meets row 3 after dither; or a new
+  record in which the operator revises row 3.
+- **Until then:** row 3 is Proposed, and the committed netlist misses it in
+  the sampled screen. Changing the unit weight is a circuit change to
   `design/dco.v`: separate work, not filed by this record.
 
 The screen bears on rows 1, 1f and 2 the same way. Its sampled range is
@@ -345,19 +373,26 @@ fine bank's whole span exceeds the coarse bank's. The PI drives one monotone
 
 ### 4.3 Row 6a and the PVT spread (E7)
 
-Row 6a's two limits, ≤ 40 ps typical and ≤ 60 ps maximum over C27+skew, are
-inequalities and are jointly satisfiable: for a measured worst-to-typical
-delay ratio r, a typical delay of at most min(40, 60/r) ps meets both. But a
-tap at the 40 ps typical limit meets the maximum only if r ≤ 60 / 40 = 1.5,
-and 0002 §2 estimates 2–3× across C27+skew (an assumption there, unquantified).
-No tap delay has been measured. The screen measures ring frequency, not tap
-delay, and transfers nothing here.
+Row 6a's two limits, ≤ 40 ps typical (TT/1.80 V/25 °C) and ≤ 60 ps at every
+C27+skew corner, are inequalities and are jointly satisfiable. Each is applied
+to the measured delay on its own, as 0003 §2 requires. The worst-to-typical
+delay ratio r is a diagnostic, not a third limit: a 30 ps typical tap with a
+54 ps worst tap has r = 1.8 and meets both, while 41 ps and 55 ps have r below
+1.5 and miss the typical limit. r only says which limit binds: above
+60 / 40 = 1.5 a typical delay must be at most 60 / r ps.
 
-- **Held under:** V1, which 0003 §2 already requires to report the measured
-  worst-to-typical delay ratio at the sized tap load.
-- **Releases on:** that ratio. If it exceeds 1.5, an amendment to row 6a and
-  0001 decision 3 goes to the operator with the V1 data, as 0003 §2 already
-  provides.
+The concern behind the finding is 0002 §2's estimate of a 2–3× spread across
+C27+skew (an assumption there, unquantified). That is a slowest-to-fastest
+spread, not r, which is slowest-to-typical. No tap delay has been measured.
+The screen measures ring frequency, not tap delay, and transfers nothing here.
+
+- **Held under:** V1, which 0003 §2 already requires to check both limits at
+  the sized tap load and to report r.
+- **Releases on:** V1's typical and worst delays meeting both limits. A
+  demonstrated miss of either fails the row 6a screen, and any amendment to
+  row 6a or 0001 decision 3 goes to the operator with the V1 data. If V1
+  cannot bound the delay with the DCO running, that limit is inconclusive and
+  carries to the separately authorized stage 2 test (0003 §2).
 - **Until then:** row 6a is Proposed (group B). No number is changed here.
 
 ### 4.4 Row 4 and source tolerance (M2)
@@ -416,7 +451,7 @@ one worker build), and independently from the crossing timestamps in
 | Quantity | Value | Where used |
 |---|---|---|
 | Sampled frequency range | 236.3 MHz (ss/1.62 V/−40 °C, code (0,0)) to 1326.2 MHz (ff/1.80 V/125 °C, code (63,63)) | §3.7, §4.1, §4.2 |
-| Adjacent fine step (32,31)→(32,32) | −0.014 % to +0.515 % of f; 29 positive, 1 negative; the positive steps are 1.5–5.1× row 3's 0.1 % maximum | §4.1 |
+| Adjacent fine step (32,31)→(32,32) | −0.014 % to +0.515 % of f; 29 positive, 1 negative at a 20 ps timestep (the negative one, −0.0140 %, is +0.2347 % at 5 ps); the positive steps are 1.5–5.1× row 3's 0.1 % maximum | §4.1 |
 | Endpoint-derived mean fine step | +0.55 % to +1.16 % of f, 5.5–11.6× the maximum | §4.1 |
 | Coarse carry (32,63)→(33,0) | −36.24 % to −51.45 % of the starting frequency; −44.264 % to −69.269 % of the midpoint frequency | §4.2 |
 | Banks not ordered as named | Fine span exceeds coarse span at 21 of 30 points | §4.2 |
@@ -479,8 +514,10 @@ the ratification lane. No agent posts them.
   tables equal the committed block of `sim/dco/README.md` apart from heading
   level. The figures of §5 follow from the crossing timestamps: frequency is
   the reciprocal of the mean interval between consecutive
-  `clk_rise_xings.crossings.times` from 10 ns to 60 ns; each percentage
-  divides the signed step by the midpoint of its two frequencies.
+  `clk_rise_xings.crossings.times` from 10 ns to 60 ns. Each fine-step
+  percentage divides the signed step by the midpoint of its two frequencies.
+  The carry has two series: 36.24–51.45 % divides the drop by the starting
+  frequency, (32,63); 44.264–69.269 % divides it by the midpoint.
 - **Tap counts.** 1 / 150 MHz = 6,666.7 ps. Divide by 40, 35 and 26.6 ps and
   round up: 167, 191, 251. 251 / 167 = 1.50.
 - **C5.** Of its five points (`spec.md`, corner sets), exactly TT/1.80 V/25 °C,
@@ -490,7 +527,8 @@ the ratification lane. No agent posts them.
   sim/pdk-smoke/records.json` prints `open_pdks c6d73a35…` and `mismatch`;
   `scripts/pdk-pin.sh` sets `CIEL_SKY130_VERSION` to `f6eeac7dad08…`.
 - **Row 6a.** 60 / 40 = 1.5; for r = 1.8, 60 / r = 33.3 ps, the figure 0003 §2
-  already works.
+  already works. 30 / 54 ps (r = 1.8) meets both limits; 41 / 55 ps
+  (r = 1.34) misses the typical one.
 - **Row 11.** 1 % of 10 ns is 100 ps; √2 × 50 ps = 70.7 ps is 0.71 % of
   10 ns; 50 / √2 = 35.4 ps.
 - **Row 11l.** 100 cycles is 500 ns at 200 MHz, 1 µs at 100 MHz and 250 ns at

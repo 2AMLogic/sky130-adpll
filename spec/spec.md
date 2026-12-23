@@ -140,8 +140,9 @@ row 13 and is open item O2.
 
 Note on 6a: ≤ 40 ps typical and ≤ 60 ps maximum together allow a
 worst-to-typical delay ratio of at most 60 / 40 = 1.5 for a tap at the typical
-limit. V1 measures the ratio (0003 §2); any change to the pair is the
-operator's ([0004 §4.3](decisions/0004-key-review-reconciliation.md)).
+limit. Each limit applies to its measured delay on its own; the ratio is a
+diagnostic that V1 reports (0003 §2), not a further limit. Any change to the
+pair is the operator's ([0004 §4.3](decisions/0004-key-review-reconciliation.md)).
 
 Note on rows 9 and 10: row 9's predicate counts reference cycles, so
 qualification alone takes 64 / fref: 6.4 µs at 10 MHz, 2.56 µs at 25 MHz and
@@ -152,11 +153,13 @@ reset-to-lock time are published by that decision
 ([0004 §4.5](decisions/0004-key-review-reconciliation.md)).
 
 Note on rows 1, 1f, 2 and 3: the committed `design/dco.v` misses rows 2 and 3
-at every point of the pre-layout DCO screen (`sim/dco/README.md`: simulated,
+in the pre-layout DCO screen (`sim/dco/README.md`: simulated,
 ideal wires, 10 fF on `clk_out`, 30 of the 45 C27+skew points, eight code
 pairs). Its sampled range is 236.3–1326.2 MHz, so no sampled code runs at or
 below 200 MHz and 100 MHz is nowhere in range; its sampled fine step is
-−0.014 % to +0.515 % against the 0.1 % maximum. The rows stay Proposed, held
+−0.014 % to +0.515 % against the 0.1 % maximum (the one negative value changes
+sign at a finer timestep), taken from static codes without dither, so the full
+dithered result is O3's. The rows stay Proposed, held
 under 0003 §1 C
 ([0004 §4.1, §4.2](decisions/0004-key-review-reconciliation.md)).
 
@@ -203,5 +206,5 @@ Each names the measurement that settles it. None is settled by guessing a number
 | O5 | Calibration of equivalent noise injection to device thermal noise | Compare an ngspice small ring with injected noise against a published or analytical ring-oscillator phase-noise estimate |
 | O6 | Pinned harness reference from a sibling (for example `sky130-modexp`) | Tracked in #3; recorded in `reuse.lock.json` there, not here |
 | O7 | Path from extracted placed-block parasitics into ngspice | See `placement-constraints.md` § Extraction hand-off: a round trip on a small ring within a tolerance declared before the run. A V1 result may exclude an architecture only after that round trip passes on the same route, or with a stated extraction-accuracy bound ([0004 §3.6](decisions/0004-key-review-reconciliation.md)) |
-| O8 | The DCO's (and, once selected, the detector's) placement region rectangles, tap order and expected pitch, and the `klt` / OpenROAD mechanism that enforces them | The first constrained placement (#29) and its passing check; until then only the approach of `placement-constraints.md` is put forward ([0004 §3.1](decisions/0004-key-review-reconciliation.md)). Placement-region and fixed ordered-instance support was built in [2AMLogic/klayout-tools#4804](https://github.com/2AMLogic/klayout-tools/issues/4804); confirming it in the wheel is part of the klt pin bump the ROADMAP names |
+| O8 | The DCO's (and, once selected, the detector's) placement region rectangles, tap order and expected pitch, and the `klt` / OpenROAD mechanism that enforces them | The first constrained placement (#29) and its passing check; until then only the approach of `placement-constraints.md` is put forward ([0004 §3.1](decisions/0004-key-review-reconciliation.md)). A TDC candidate layout built before detector selection (0003 §5 step 2) still declares and checks its own placement values; they do not settle this item. Placement-region and fixed ordered-instance support was built in [2AMLogic/klayout-tools#4804](https://github.com/2AMLogic/klayout-tools/issues/4804); confirming it in the wheel is part of the klt pin bump the ROADMAP names |
 | O9 | The duty range and the reference-jitter statistic and interval under which each claimed reference/output pair acquires and stays locked | A source-compatibility bench per 0003 §1 A, with acquisition and sustained-lock evidence at those limits for each pair, in the joint lock decision of 0003 §1 D ([0004 §4.4](decisions/0004-key-review-reconciliation.md)) |
