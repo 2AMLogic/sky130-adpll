@@ -80,6 +80,11 @@ of S1 was not read from its record (GAP).
   6.67 ns / 40 ps ≈ 167 taps; at the 60 ps max in row 6a ≈ 111 taps. [D]
   Power per tap at sky130 `hd` and the toggle rate are not in the spec and not
   established by the sources consulted: **GAP**. See §4.
+  *Sizing note (decision [`0004`](0004-key-review-reconciliation.md) §3.2):*
+  167 and 111 are counts at a single tap delay. 0003 §2 sizes one tap count
+  to cover that period at every corner, so the count to build follows the
+  fastest tap: 251 taps at 26.6 ps in 0003's worked example, against 191 at
+  35 ps, before allowances. [D]
 - LSB varies with PVT. In `sky130_fd_sc_hd` the spread of a nominal cell delay
   across C27+skew is expected to be large (order of 2–3× between SS/1.62 V/125 °C
   and FF/1.98 V/−40 °C) [A, unquantified; must be measured — spec 6a]. A fixed
@@ -133,7 +138,8 @@ emphasis on loop delay (abstract-level; equations not full-text verified).
 Answer status: **GAP — not answerable from the sources consulted.**
 
 What is established: the tap count follows from the spec ([D], §2), 167 at
-40 ps and 111 at 60 ps. What is not: (a) dynamic power per `hd` tap at the
+40 ps and 111 at 60 ps, each a count at a single tap delay (see the sizing
+note in §2). What is not: (a) dynamic power per `hd` tap at the
 operating toggle rate, (b) the leakage at 125 °C/FF/1.98 V, (c) the fraction of
 2 mW left after the DCO. None of the consulted abstracts gives sky130 figures.
 

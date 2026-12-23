@@ -42,7 +42,10 @@ fixed corner set and a fixed jitter method before any result is recorded.
    *Rejected:* a jitter number from static timing or a pre-layout netlist;
    a periodic-noise analysis (not available in ngspice).
 6. **Placement.** Constrained and checked as in
-   [`../placement-constraints.md`](../placement-constraints.md).
+    [`../placement-constraints.md`](../placement-constraints.md): the approach
+    and its check only. The region rectangles, tap order, expected pitch and
+    the mechanism that enforces them are open item O8 of the spec
+    ([`0004`](0004-key-review-reconciliation.md) §3.1).
 
 ## Open items
 

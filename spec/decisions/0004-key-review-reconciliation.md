@@ -1,0 +1,505 @@
+# 0004 — Reconciliation of the EE and market key reviews on 0003
+
+- **Status: Proposed.** Not ratified. Only the operator ratifies; an agent
+  must not change this line to Ratified.
+- Issue: #2 (an issue, not a PR). Record reconciled:
+  [`0003-spec-ratification.md`](0003-spec-ratification.md) as merged at
+  `3aa3348b` in PR #149.
+- Authorization: operator ruling on #2, 2026-12-23, attended `/fleet:decide`
+  round `20261223-r48`, `r47-n109`, revision 2. Do not ratify yet; open a
+  reconciliation PR that answers the EE `request-changes` findings and the
+  market `uncompetitive` verdict on 0003. Final ratification returns to the
+  operator.
+- **Unchanged by this record:** every `Status` line, the README draft marker,
+  the phase-detector placeholder, and every file under `design/` and `rtl/`.
+  No simulation was run to write it.
+
+## 1. Context
+
+PR #149 merged at `3aa3348b` on 2026-12-04T04:30:05Z by Champion auto-merge
+under the 2026-12-03 keys ruling, while both keys read `approve` and
+`adequate-for-catalog` at that head. The key reviews kept posting on the same
+head after the merge. `loom-daemon ratification-lane status 149` reports the
+effective verdicts:
+
+| Key | Effective verdict | Review |
+|---|---|---|
+| EE | `request-changes` | [C](https://github.com/2AMLogic/sky130-adpll/pull/149#issuecomment-7401519699), 2026-12-04T04:41:08Z; earlier `request-changes` at [A](https://github.com/2AMLogic/sky130-adpll/pull/149#issuecomment-7401338616) and [B](https://github.com/2AMLogic/sky130-adpll/pull/149#issuecomment-7401470692) |
+| Market | `uncompetitive` | [M](https://github.com/2AMLogic/sky130-adpll/pull/149#issuecomment-7401471355), 2026-12-04T04:38:49Z |
+
+The answer is `GATE: HOLD`. On 2026-12-23 the operator ruled that the spec is
+not ratified and that this record answer the findings.
+
+Each finding has one of three dispositions. **Fixed**: the passage that gave
+rise to it is superseded by the text in §3, here and in the file it names.
+**Rebutted**: the record already required what the finding asks; the passage
+is cited and, where the row lives, made explicit. **Held**: the finding
+stands, and the change it needs is outside this record's reach — a circuit
+change, a measurement or an operator decision. A named gate and the evidence
+that releases it are stated.
+
+Findings are named as the tracker on #2 names them: E1–E10 from reviews A, B
+and C, M1–M5 from review M.
+
+Evidence that postdates the reviews is the pre-layout DCO screen in
+[`sim/dco/README.md`](../../sim/dco/README.md). §5 states its limits; it is
+cited nowhere without them.
+
+## 2. Dispositions
+
+| ID | Finding | Disposition | Where |
+|---|---|---|---|
+| E1 | §1 A puts region rectangles, tap order and pitch forward; the cited file holds none of the three | Fixed | §3.1. The approach only is put forward; values and mechanism are open item O8 |
+| E2 | The TDC-dependent placement clause sits in §1 A while its basis is held in §1 B | Fixed | §3.1. The clause moves to §1 B; `placement-constraints.md` separates the two |
+| E3 | O2's "≈170 taps" contradicts the record's own sizing rule | Fixed | §3.2. O2 is restated against 0003 §2: 191 to 251 taps before allowances in the worked example |
+| E4 | §1 E's smoke provenance blames the client's PDK revision | Fixed | §3.3. The executing worker's revision is the one off the pin |
+| E5 | The fine step is structurally far above row 3's 0.1 % maximum | Held | §4.1. Gate: the 0003 §1 C topology decision |
+| E6 | The coarse/fine code map is non-monotonic at carries | Held | §4.2. Same gate; V3 and B1's O4 check need a declared monotonic code map |
+| E7 | Row 6a's 40 ps typical / 60 ps maximum pair against the expected PVT spread | Held | §4.3. Gate: V1's measured worst-to-typical tap-delay ratio; an amendment is the operator's |
+| E8 | Row 6b's DNL needs mismatch evidence or a systematic-only statement | Fixed | §3.4. Row 6b claims systematic DNL only |
+| E9 | §1 A approves C5 while §1 E holds two of its points | Fixed | §3.5. The three runnable points are named |
+| E10 | V1 can exclude a TDC architecture on an uncharacterized extraction path | Fixed | §3.6. Exclusion needs the O7 round trip or a stated extraction-accuracy bound |
+| M1 | Row 11 lets the 100 MHz Fallback carry 200 ps rms against 3 ps maximum for the cited part | Fixed, tightened | §3.7. Fallback ≤ 1 % of its period (≤ 100 ps rms). No receiver is named, so the receiver budget stays held under 0003 §1 F |
+| M2 | Row 4's 50 % duty and 1 ps rms describe the test source, not a tolerance | Held | §4.4. Row 4 stays the stimulus; per-pair tolerance is open item O9 under the 0003 §1 D decision |
+| M3 | Publish the lock window in ps with reset-to-lock time; bind the 5 µs Stretch limit to its references | Held | §4.5. Rows 9 and 10 stay Proposed under 0003 §1 D; the note under the parameter table binds the limit |
+| M4 | Keep the 100-cycle interval beside each row 11l value | Fixed | §3.8. Row 11l and the jitter method state the interval per tier |
+| M5 | Report whole-block power at each claimed output and load | Rebutted, clarified | §3.9. 0003 §1 C already requires it; row 13's condition now says so |
+
+Nine findings are fixed (E1–E4, E8–E10, M1, M4), one is rebutted (M5) and
+five are held (E5–E7, M2, M3).
+
+## 3. Amendments
+
+Each item names the passage it supersedes. 0003 carries an amendment note at
+its top and is otherwise unchanged, so the reviews stay checkable against the
+text they reviewed.
+
+### 3.1 Placement scope (E1, E2)
+
+**Supersedes** the `placement-constraints.md` row of 0003 §1 A and the
+reading of 0001 decision 6 it carries. Both put forward "the region
+rectangles, tap order and expected pitch as hashed inputs to the placement
+check".
+
+[`placement-constraints.md`](../placement-constraints.md) at `3aa3348b` holds
+none of the three. It gives no rectangle coordinate and no pitch value, and
+names the mechanism as "the first thing to find out". The row now puts
+forward the approach only:
+
+> Constrain the DCO ring and tuning-bank cells as `placement-constraints.md`
+> describes: grouped, in an explicit region, in ring order, with the check
+> that reads the placed design after placement and after routing, and with
+> passing checks archived beside the result they support. O7 covers the
+> extraction hand-off.
+
+The region rectangles, the tap order, the expected pitch and the `klt` /
+OpenROAD mechanism that enforces them are open item **O8** of
+[`spec.md`](../spec.md). They are settled by the first constrained placement
+(#29) and its passing check. From then on they are hashed inputs to the
+check, and a change to them is a spec change. 0001 decision 6 is read the
+same way.
+
+The TDC delay-line clause of `placement-constraints.md` depends on rows 6a
+and 6b and on the TDC cells, all held in 0003 §1 B. It is therefore part of
+§1 B, not §1 A: it binds only if the operator selects the multi-bit TDC (B1)
+and is void under B2. `placement-constraints.md` now carries the DCO clause
+and the delay-line clause separately.
+
+### 3.2 O2 restated (E3)
+
+**Supersedes** the O2 row of 0003 §1 A ("Whether a ≈170-tap delay line is
+affordable in the power budget and area"), open item O2 of `spec.md` and the
+note on row 6b.
+
+0003 §2 sizes one tap count that covers the required span at every C27+skew
+corner, so the count follows the fastest tap, not the typical one. O2 now
+reads:
+
+> Whether a delay line sized by 0003 §2 — one tap count covering the slowest
+> DCO period at every C27+skew corner, set by the fastest tap — is affordable
+> in the power budget and area.
+
+The arithmetic, for the 6,666.7 ps period of a 150 MHz DCO:
+
+| Tap delay | Count | What it is |
+|---|---|---|
+| 40 ps | 6,666.7 / 40 = 166.7 → 167 | The typical-corner count at row 6a's typical limit: the former "≈170" |
+| 35 ps | 6,666.7 / 35 = 190.5 → 191 | 0003 §2's worked typical point |
+| 26.6 ps | 6,666.7 / 26.6 = 250.6 → 251 | 0003 §2's worked fastest point; the count to size, before allowances |
+
+"≈170" understates the line by about 1.5× (251 / 167 = 1.50). Row 6a's 60 ps
+maximum gives 111.1 taps at a single corner and is not a sizing count.
+0002 §2 and §4 derive 167 and 111 as single-delay counts; they carry a note
+saying so, and their arithmetic is unchanged.
+
+### 3.3 Smoke provenance (E4)
+
+**Supersedes** one sentence of 0003 §1 E: the smoke's "ngspice-42 binary hash
+and model-library hash came from the client, which used a different PDK
+revision".
+
+[`sim/pdk-smoke/records.json`](../../sim/pdk-smoke/records.json) records the
+other way round. Its `environment.remote.worker_environment.pdk.stamp_text`
+is `open_pdks c6d73a35…` and its `pdk_stamp_comparison.status` is `mismatch`;
+`f6eeac7dad08…`, the revision `scripts/pdk-pin.sh` pins, is the client's. The
+sentence now reads:
+
+> The 1.80 V inverter smoke ran on worker ngspice-46 with open_pdks
+> `c6d73a35`, which is off the repository pin. Its ngspice-42 binary hash and
+> model-library hash came from the client, which ran the pinned revision
+> `f6eeac7dad08`.
+
+The consequence 0003 draws is unchanged: the smoke stays a toolchain check.
+
+### 3.4 Row 6b: systematic DNL (E8)
+
+**Supersedes** the grading condition of `spec.md` row 6b at `3c5d332`,
+"Linear range, DNL ≤ 1 LSB".
+
+Differential nonlinearity is a matching figure, and no corner-only basis
+carries it. 0003 §2 measures DNL at each corner "with nominal local devices"
+and leaves random tap mismatch to separate characterization; row 6b claimed
+more than that method measures. It now claims what it measures:
+
+> Linear range; **systematic** DNL ≤ 1 LSB over C27+skew with nominal local
+> devices.
+
+Random tap mismatch (Monte Carlo) DNL and yield are not graded and not
+claimed. A mismatch DNL figure needs Monte Carlo evidence, which is T1 item 6;
+no issue yet schedules it. The ≤ 1 LSB number is unchanged. The claim is
+narrowed to the evidence 0003 specifies.
+
+### 3.5 C5's runnable points (E9)
+
+**Supersedes** the corner-set row of 0003 §1 A ("Use C27 and C27+skew to plan
+SPICE sweeps and C5 for iteration smoke").
+
+§1 A approved all five points of C5 while §1 E holds both of its FF/1.98 V
+points. The row now reads:
+
+> Use C27 and C27+skew to plan SPICE sweeps. For iteration smoke use three of
+> C5's five points: TT/1.80 V/25 °C, SS/1.62 V/125 °C and SS/1.62 V/−40 °C.
+> C5's other two points, FF/1.98 V/−40 °C and FF/1.98 V/125 °C, are held in
+> §1 E with every other 1.98 V point. Approval of the grading grids stays in
+> §1 E pending O1.
+
+The C5 row of `spec.md` says the same.
+
+### 3.6 What a V1 result may conclude (E10)
+
+**Amends** 0003 §2, stage 1, item 1, and open item O7.
+
+0003 requires the O7 round trip "within a stated tolerance" only for row 15
+post-layout, and V0 covers model and corner provenance, not extraction
+accuracy. Yet the V1 extracted tap and 16-tap segment feed the power
+extrapolation that can exclude both TDC lines, and only their exclusion opens
+the bang-bang branch. A pessimistic uncharacterized extraction inflates tap
+delay, so tap count, so delay-line power. The rule is now:
+
+- A V1 result may **size** an implementation. A lower bound on usable tap
+  delay gives a sufficient tap count, and area and power are estimated at it.
+- A V1 result may not **exclude** the full line or the hybrid, and so may not
+  open the bang-bang branch (0003 §2, item 2), unless one of these holds for
+  the extraction route its segment went through:
+  1. the O7 round trip has been run on that route and passed within a
+     tolerance declared before the run; or
+  2. an extraction-accuracy bound for tap delay is stated with its source, and
+     the exclusion holds at the bound's optimistic end — tap delay at its
+     lower bound, which needs the fewest taps, and power at its lower bound.
+- Otherwise the exclusion is inconclusive and the placeholder is retained.
+
+O7 accordingly gains a release condition. The round trip's tolerance is
+declared before the round trip is run and recorded with it; a round trip
+without a declared tolerance has not passed. No tolerance value is set here.
+0003 §6's check already asks for the same discipline ("a power miss at 251
+alone leaves the full line unresolved").
+
+### 3.7 Row 11: the Fallback allowance (M1)
+
+**Supersedes** the Fallback clause "≤ 2 %" of `spec.md` row 11 at `3c5d332`,
+and the sentence of 0003 §1 F that asks how "its proposed 200 ps RMS
+allowance fits the receiver timing budget".
+
+The market key's finding stands: 2 % of a 100 MHz period is 200 ps rms,
+against a 3 ps maximum for the 25 → 100 MHz part it cites. The allowance now
+reads:
+
+> ≤ 1 % at every corner. Fallback ≤ 1 % of the 100 MHz output period
+> (≤ 100 ps rms). Stretch ≤ 0.5 %.
+
+**Basis.** This repository names no receiver of `clk_out`; 0003 §1 C and §1 F
+ask for the intended receiver's load and timing requirement as things still
+to identify. No sourced receiver budget therefore exists for either tier, and
+none is offered. What the spec can do is stop carrying an allowance it never
+derived. The former 2 % was the middle step of a 1 % / 2 % / 0.5 % tier
+ladder, not a receiver's requirement. The Fallback now takes the Target's
+relative allowance, 1 % of its own period:
+
+- [D] A Fallback output divided from a 200 MHz ring (÷2) inherits the ring's
+  period jitter. With consecutive ring periods independent [A], the divided
+  period carries √2 × 50 ps = 70.7 ps rms, which is 0.71 % of 10 ns: inside
+  1 % and outside 0.5 %. The DCO screen makes the divider the likely route,
+  since its sampled minimum is 236.3 MHz (§5). For a direct 100 MHz ring the
+  screen gives no evidence: no sampled code runs that slowly.
+- [D] A 0.5 % Fallback would be 50 ps rms, which the divider route gets only
+  from a ring at 50 / √2 = 35.4 ps rms: tighter than the Target asks of the
+  same ring, which is not what a fallback is.
+
+Tags as in 0002: [D] derived by arithmetic from a spec row, [A] an assumption
+of this record.
+
+This is a tightening. It makes no result pass and no finding pass. It is a
+Proposed number like every other, for the operator to accept or replace. The
+Target's own 1 % is likewise not derived from a receiver, so 0003 §1 F's hold
+on row 11 stands unchanged for both tiers: before release, identify the clock
+consumer's timing requirement, and show how each tier's allowance fits its
+budget, or propose a different limit. A receiver budget may move this number
+either way; that decision is the operator's.
+
+The comparison the market key drew is not withdrawn: 100 ps rms remains far
+from the cited 3 ps maximum, and the block stays a digital-core clock, not a
+link or converter clock.
+
+The README table still shows ≤ 2 % for the Fallback. It is the draft summary
+(`README.md` is content-hashed in the T1 item 10 record) and is brought into
+line with `spec.md` when the operator ratifies (0001, Consequences). Until
+then `spec.md` row 11 is the reference.
+
+### 3.8 Row 11l: the observation interval (M4)
+
+0003 §1 F already requires each row 11l result "in ps with its 100-cycle
+observation interval". The row and the jitter method now say it where they
+live: every reported value carries its interval, 100 cycles being 500 ns at
+200 MHz, 1 µs at 100 MHz and 250 ns at 400 MHz, and is compared only with a
+figure taken over the same interval. The market key found no comparable at
+exactly 100 cycles; the interval beside each value is what makes a later
+comparison honest.
+
+### 3.9 Row 13: whole-block power at each output and load (M5)
+
+**Rebutted.** 0003 §1 C already requires what the finding asks: "Measure
+whole-block supply power with the loop locked at the corresponding output
+frequency over C27, including the selected detector and any output divider",
+at an external `clk_out` load fixed in fF before V1, with the external load
+and rail reported with each result. 0003 §3 claims no performance, so there
+is no power advantage to withdraw.
+
+**Clarified.** So that the requirement is visible where the row lives, the
+grading condition of `spec.md` row 13 now reads:
+
+> Average supply current × VDD with the loop locked at the tier's frequency:
+> the whole block (DCO + detector + digital, including any output divider),
+> at the external `clk_out` load declared under 0003 §1 C, with output
+> frequency, load and rail reported beside each value.
+
+## 4. Holds
+
+Each finding here stands. The change it needs is a circuit change, a
+measurement or an operator decision, none of which this record makes. The
+DCO screen figures are from §5.
+
+### 4.1 Row 3 and the fine step (E5)
+
+`design/dco.v` puts 63 `einvp_1` units in parallel with an `inv_2` stage for
+each bank, so one fine-code increment adds one unit of drive to one of five
+stages. The step is set by the netlist, not by a corner or by measurement,
+and no O3 sweep will bring it to row 3's 0.1 % maximum. The screen confirms
+it at its limits: the adjacent fine step (32,31)→(32,32) is −0.014 % to
++0.515 % of f, and the 29 positive steps are 1.5–5.1× the maximum; the
+endpoint-derived mean step is +0.55 % to +1.16 %, 5.5–11.6× the maximum. An
+endpoint mean cannot show monotonicity, DNL or dither behaviour over the fine
+range, and the screen is not that sweep.
+
+- **Held under:** the topology decision of 0003 §1 C, which is the
+  operator's.
+- **Releases on:** either a revised ring whose full-code O3 sweep over
+  C27+skew, pre- then post-layout, meets row 3; or a new record in which the
+  operator revises row 3.
+- **Until then:** row 3 is Proposed and missed by the committed netlist at
+  every screened point. Changing the unit weight is a circuit change to
+  `design/dco.v`: separate work, not filed by this record.
+
+The screen bears on rows 1, 1f and 2 the same way. Its sampled range is
+236.3–1326.2 MHz: the proposed 160–240 MHz margin window is inside the sampled
+range at none of the 30 points, and 100 MHz at none. The ring is too fast,
+not too slow. Those rows stay held under 0003 §1 C and no number changes.
+
+### 4.2 The code map at carries (E6)
+
+Both banks switch the same 63 cells with the same binary weights. At a carry
+(C,63)→(C+1,0) the fine word drops 63 units of drive while the coarse word
+adds one. The screen shows the (32,63)→(33,0) frequency falling by 36.24 % to
+51.45 % of its starting value at all 30 points, and at 21 of 30 points the
+fine bank's whole span exceeds the coarse bank's. The PI drives one monotone
+12-bit word; the netlist's frequency does not follow it across carries.
+
+- **Held under:** the same topology decision. It must name a code map that is
+  monotonic over its declared usable range.
+- **Releases on:** the O3 sweep's minimum signed frequency step across each
+  carry, including the fractional codes where dither clips at fine code 63,
+  and the usable monotonic code range it establishes.
+- **Until then:** V3 and B1's O4 bit-accurate check consume O3's local gain
+  and usable monotonic code range. They may not treat the present map as
+  monotonic. Re-weighting the banks or changing the code map is a change to
+  `design/` or `rtl/`: separate work, not filed by this record.
+
+### 4.3 Row 6a and the PVT spread (E7)
+
+Row 6a's two limits, ≤ 40 ps typical and ≤ 60 ps maximum over C27+skew, are
+inequalities and are jointly satisfiable: for a measured worst-to-typical
+delay ratio r, a typical delay of at most min(40, 60/r) ps meets both. But a
+tap at the 40 ps typical limit meets the maximum only if r ≤ 60 / 40 = 1.5,
+and 0002 §2 estimates 2–3× across C27+skew (an assumption there, unquantified).
+No tap delay has been measured. The screen measures ring frequency, not tap
+delay, and transfers nothing here.
+
+- **Held under:** V1, which 0003 §2 already requires to report the measured
+  worst-to-typical delay ratio at the sized tap load.
+- **Releases on:** that ratio. If it exceeds 1.5, an amendment to row 6a and
+  0001 decision 3 goes to the operator with the V1 data, as 0003 §2 already
+  provides.
+- **Until then:** row 6a is Proposed (group B). No number is changed here.
+
+### 4.4 Row 4 and source tolerance (M2)
+
+Row 4's 50 % duty and ≤ 1 ps rms describe the stimulus the testbench
+supplies, not a tolerance the block is claimed to meet. 0003 §1 A says so
+already: "Duty-cycle tolerance and the jitter a locked loop can tolerate from
+a real source are open." The row's condition now says "test stimulus".
+
+- **Held under:** open item **O9** of `spec.md` — the duty range and the
+  reference-jitter statistic and interval under which each claimed
+  reference/output pair acquires and stays locked — decided with rows 9 and
+  10 in the joint decision of 0003 §1 D.
+- **Releases on:** a source-compatibility bench per pair, with acquisition and
+  sustained-lock evidence at those limits, as 0003 §1 A specifies.
+- **Until then:** no source-compatibility claim is made.
+
+### 4.5 Rows 9 and 10 (M3)
+
+0003 §1 D already requires a later record to put the detector-specific
+predicate, each tier's reference frequency and its deadline to the operator
+together, to give the phase window in ps at each operating point, and to
+report reset-to-lock time separately from phase-step recovery. Nothing in
+this record can publish them earlier: the predicate depends on the detector.
+
+- **Held under:** the joint decision of 0003 §1 D.
+- **Releases on:** acquisition from reset over the specified starting codes
+  and corners, reported with the lock window in ps and the
+  reset-to-qualified-lock time.
+- **Made explicit now:** the note under the parameter table states that row
+  9's predicate takes 64 / fref to qualify — 6.4 µs at 10 MHz, 2.56 µs at
+  25 MHz and 1.28 µs at 50 MHz — so row 10's Stretch limit of 5 µs binds only
+  at the references that decision names for the tier and cannot cover 10 MHz
+  under the present predicate.
+
+## 5. Evidence used: the pre-layout DCO screen
+
+[`sim/dco/README.md`](../../sim/dco/README.md) screens the provisional ring of
+`design/dco.v` (revision `7a2bb5b`, unchanged since). It postdates the key
+reviews and is cited here with its limits:
+
+- Pre-layout, simulated, ideal wires, a 10 fF load on `clk_out`.
+- 30 of the 45 C27+skew points: the 15 points at 1.98 V are held under 0003
+  §1 E and were not run.
+- Eight code pairs per point: (0,0), (0,63), (63,0), (63,63), (32,31), (32,32),
+  (32,63), (33,0). It is not a sweep of the full code.
+- Frequency is the reciprocal of the mean interval between rising VDD/2
+  crossings of `clk` from 10 ns to 60 ns, at a 20 ps timestep.
+- Not a grade: row 2 is graded post-layout and O3 stays open.
+
+Figures cited in this record, recomputed on 2026-12-23 from the committed
+reports with `python3 sim/dco/summarize.py` (exit 0, all 240 units usable,
+one worker build), and independently from the crossing timestamps in
+`sim/dco/records.json` and `sim/dco/records-rest/*.json`:
+
+| Quantity | Value | Where used |
+|---|---|---|
+| Sampled frequency range | 236.3 MHz (ss/1.62 V/−40 °C, code (0,0)) to 1326.2 MHz (ff/1.80 V/125 °C, code (63,63)) | §3.7, §4.1, §4.2 |
+| Adjacent fine step (32,31)→(32,32) | −0.014 % to +0.515 % of f; 29 positive, 1 negative; the positive steps are 1.5–5.1× row 3's 0.1 % maximum | §4.1 |
+| Endpoint-derived mean fine step | +0.55 % to +1.16 % of f, 5.5–11.6× the maximum | §4.1 |
+| Coarse carry (32,63)→(33,0) | −36.24 % to −51.45 % of the starting frequency; −44.264 % to −69.269 % of the midpoint frequency | §4.2 |
+| Banks not ordered as named | Fine span exceeds coarse span at 21 of 30 points | §4.2 |
+
+The screen measures ring frequency. It measures no tap delay, so it transfers
+nothing to row 6a (§4.3), and no jitter or power, so it transfers nothing to
+rows 11 or 13.
+
+## 6. What this record does not do
+
+It is not ratified, and merging this PR does not ratify it.
+
+Key approval at a PR head is a review verdict. The operator ratifies on #2,
+by instructing that each `Status` line flip and the README marker come off;
+until then every record in `spec/` reads **Proposed**.
+
+- Chooses no phase detector. The multi-bit TDC stays the placeholder
+  (0003 §2, option A).
+- Relaxes no limit. One number moves, and it tightens: row 11's Fallback
+  clause, 2 % to 1 % (§3.7). The conditions of rows 4, 6b, 11l and 13 are
+  narrowed to what the cited method measures.
+- Touches no file under `design/` or `rtl/` and runs no simulation.
+- Rewrites nothing in 0003, 0002 or 0001 beyond what §3 lists: an amendment
+  note at the top of 0003, decision 6 of 0001 and a sizing note in 0002.
+- Files no issue. The circuit work that would release §4.1 and §4.2, and the
+  V1–V3 plan that would release §4.3, await the operator's direction on #2
+  (ROADMAP, open questions 2 and 3).
+- Changes no hold of 0003 §1 E: the 1.98 V endpoint and the grading grids
+  stay as they were.
+
+## 7. Return to the operator
+
+After this record merges, final ratification returns to the operator on #2.
+The decisions waiting there:
+
+1. Whether the scope 0003 §1 names, as amended here, is ratified.
+2. Which detector option to take: A, B1 or B2 (0003 §2).
+3. Whether row 11's Fallback allowance stands at 1 % (§3.7) or a named
+   receiver's timing budget replaces it.
+4. Whether the next step on the DCO is a redesigned ring against rows 2 and 3,
+   or a revision of those targets (§4.1, §4.2).
+
+The operator names the scope ratified so that the text approved and the text
+merged agree. The `Status` lines and the README marker then change on the
+operator's instruction.
+
+Fresh EE and market key verdicts at this record's head are requested through
+the ratification lane. No agent posts them.
+
+## 8. Validation of this record (what a reviewer should check)
+
+- **0003 is unchanged but for its amendment note, and `design/dco.v` is
+  unchanged.** `git diff --stat 3aa3348b HEAD --
+  spec/decisions/0003-spec-ratification.md design/dco.v` lists 0003 with
+  insertions only, at its top, and does not list `design/dco.v`.
+- **No status moved.** `grep -rn 'Status:' spec/ | grep -vc Proposed`
+  prints `0`. `README.md` is untouched: `git diff --stat 3c5d332 HEAD --
+  README.md` prints nothing.
+- **The screen reproduces.** `python3 sim/dco/summarize.py` exits 0, and its
+  tables equal the committed block of `sim/dco/README.md` apart from heading
+  level. The figures of §5 follow from the crossing timestamps: frequency is
+  the reciprocal of the mean interval between consecutive
+  `clk_rise_xings.crossings.times` from 10 ns to 60 ns; each percentage
+  divides the signed step by the midpoint of its two frequencies.
+- **Tap counts.** 1 / 150 MHz = 6,666.7 ps. Divide by 40, 35 and 26.6 ps and
+  round up: 167, 191, 251. 251 / 167 = 1.50.
+- **C5.** Of its five points (`spec.md`, corner sets), exactly TT/1.80 V/25 °C,
+  SS/1.62 V/125 °C and SS/1.62 V/−40 °C are at or below 1.80 V.
+- **Smoke provenance.** `jq -r '.environment.remote.worker_environment.pdk.stamp_text,
+  .environment.remote.worker_environment.pdk_stamp_comparison.status'
+  sim/pdk-smoke/records.json` prints `open_pdks c6d73a35…` and `mismatch`;
+  `scripts/pdk-pin.sh` sets `CIEL_SKY130_VERSION` to `f6eeac7dad08…`.
+- **Row 6a.** 60 / 40 = 1.5; for r = 1.8, 60 / r = 33.3 ps, the figure 0003 §2
+  already works.
+- **Row 11.** 1 % of 10 ns is 100 ps; √2 × 50 ps = 70.7 ps is 0.71 % of
+  10 ns; 50 / √2 = 35.4 ps.
+- **Row 11l.** 100 cycles is 500 ns at 200 MHz, 1 µs at 100 MHz and 250 ns at
+  400 MHz.
+- **Rows 9 and 10.** 64 reference cycles are 6.4 µs at 10 MHz, 2.56 µs at
+  25 MHz and 1.28 µs at 50 MHz.
+- **Every disposition points somewhere.** For each row of the §2 table, the
+  section named exists and quotes the passage it supersedes.
+- **Links resolve.** Every relative link in this record and in the files it
+  names.
+- **The one test that reads `spec.md` still passes.**
+  `python3 -m unittest discover -s verification -p 'test_dco_screen.py'`.
