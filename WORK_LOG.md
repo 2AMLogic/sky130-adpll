@@ -8,6 +8,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-24
+
+- **PR #249**: chore(loom): resync installed Loom to v0.20.176
+
 ### 2026-12-22
 
 - **PR #246**: feat(sim/dco): hash the cell deck on the worker image and record its match with the installed deck
@@ -248,11 +252,3 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 - **Issue #37** (closed): Bump klayout-tools pin 267ea83a0510, dac2b5daceb6 → 0.8.0
 - **PR #34**: feat(rtl): add ADPLL loop filter, divider, lock detector, DCO code path and top
 
-### 2026-10-24
-
-- **PR #26**: docs(spec): verify S1 citation and renumber sources in record 0002
-- **Issue #23** (closed): Resolve unverified source S1 in decision record 0002
-- **PR #22**: docs(spec): add proposed phase-detector comparison record 0002
-- **Issue #20** (closed): Prepare the multi-bit TDC vs bang-bang phase-detector comparison (authorized on #2, 2026-10-19)
-- **PR #7**: ci: add klt signoff manifest, committed T1 record and drift check
-- **Issue #5** (closed): Signoff scaffolding: block manifest, committed klt signoff record, and CI (T1 item 10)

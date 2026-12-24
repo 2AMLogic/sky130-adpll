@@ -2,6 +2,14 @@
 
 Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon work-docs archive`.
 
+### 2026-10-24
+
+- **PR #26**: docs(spec): verify S1 citation and renumber sources in record 0002
+- **Issue #23** (closed): Resolve unverified source S1 in decision record 0002
+- **PR #22**: docs(spec): add proposed phase-detector comparison record 0002
+- **Issue #20** (closed): Prepare the multi-bit TDC vs bang-bang phase-detector comparison (authorized on #2, 2026-10-19)
+- **PR #7**: ci: add klt signoff manifest, committed T1 record and drift check
+- **Issue #5** (closed): Signoff scaffolding: block manifest, committed klt signoff record, and CI (T1 item 10)
 ### 2026-10-21
 
 - **PR #15**: Bump Repo Skills 0.24.3 -> 0.24.7
