@@ -72,7 +72,7 @@ T1 checklist (`klt signoff`, klt 0.10.10). The manifest is now mixed-signal
 | 6 Monte Carlo for statistical claims | unmet | unmet | no issue |
 | 7 Post-layout verification | unmet | unmet | no issue; needs items 2 and 5 and the O7 extraction path |
 | 8 Characterization report | unmet | unmet | no issue; needs items 5–7 |
-| 9 Testbenches shipped | met | met | `manifests/item9.attestation.json`; DCO and TDC benches not in it (#51, #52) |
+| 9 Testbenches shipped | met | met | `manifests/item9.attestation.json`; includes the DCO screen bench (pre-layout, partial, sampled misses on rows 2, 3); TDC benches not in it (#52) |
 | 10 Repo hygiene | met | met | `manifests/item10.attestation.json` |
 | 11 Power delivery | unmet | unmet | #33, needs items 2 and 4 |
 

@@ -3,15 +3,36 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 9,
-  "summary": "T1 item 9 (Testbenches shipped): 24/24 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 9 (Testbenches shipped): 49/49 attestation checks passed (klt signoff --attest)",
   "source": "manifests/item9.inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 24,
-    "passed_count": 24,
+    "check_count": 49,
+    "passed_count": 49,
     "checks": [
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/dco/dco_tb.spice",
+        "passed": true,
+        "content_hash": "sha256:d70701dda878eca1fd7f4dbd60a9e6aa1b39e6c3baa334c77738bdb774b2a797"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/dco/request.json",
+        "passed": true,
+        "content_hash": "sha256:e04fbb53ddd4dd5464c5933b9e9dda6827baef850b74d18caebfdd98bbcc3e73"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/dco/summarize.py",
+        "passed": true,
+        "content_hash": "sha256:1e1309c5841d2f65467aeffe0a99d6cf03073b0ae00a4cee5f567bdaef349dbd"
+      },
       {
         "check": "present",
         "role": "testbench",
@@ -50,6 +71,13 @@
       {
         "check": "present",
         "role": "testbench",
+        "path": "verification/test_dco_screen.py",
+        "passed": true,
+        "content_hash": "sha256:e7b943aeeb72e23c436d645feed828989ec5f9aba350e7439a98f82a1d57f928"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
         "path": "verification/test_divider.py",
         "passed": true,
         "content_hash": "sha256:5df46d2aa1bc7c03beb6034c63e4a22e22de573f25a73e52af3994e7af6ebac3"
@@ -83,17 +111,174 @@
         "content_hash": "sha256:d9930ae60f0a430d185f03a9393309a4bc6f4b9f3b6919cd3a25f6cc6d635be0"
       },
       {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "sim/dco/summarize.py",
+        "path": "sim/dco/records-rest/ff.json",
+        "passed": true,
+        "content_hash": "sha256:c2e87c933d70da7d8db7a5a8c26e839884b4a5dc99cd12cdaa44b0cb8fe72ccf"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "sim/dco/summarize.py",
+        "path": "sim/dco/records-rest/fs-n40.json",
+        "passed": true,
+        "content_hash": "sha256:017087f906c24f224ce7d58c9733483be675d48fe62d03bbd726a6e277ee83f0"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "sim/dco/summarize.py",
+        "path": "sim/dco/records-rest/fs.json",
+        "passed": true,
+        "content_hash": "sha256:7298921740689237938e84f2d197f32b3a705392000d16b6f3855d3d89a08566"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "sim/dco/summarize.py",
+        "path": "sim/dco/records-rest/sf.json",
+        "passed": true,
+        "content_hash": "sha256:6337d3eaf91074d32463e69e05b13476ebdee6f39da22c10e8f9569fd5207477"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "sim/dco/summarize.py",
+        "path": "sim/dco/records-rest/ss-25.json",
+        "passed": true,
+        "content_hash": "sha256:53bda61db52960270c544fa2bb1a868a65bf7ee48402e6e7305d12fb8fa6ff3e"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "sim/dco/summarize.py",
+        "path": "sim/dco/records-rest/ss-n40.json",
+        "passed": true,
+        "content_hash": "sha256:2f68015734a1ba8db46d04732265ffd06a05221be13d792ebfa7556b6d67c811"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "sim/dco/summarize.py",
+        "path": "sim/dco/records.json",
+        "passed": true,
+        "content_hash": "sha256:cddea1dbdad1e708a341ab0b3de34789f8826dd4d16298c326ae6601f7b27be4"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "verification/test_dco_screen.py",
+        "path": "sim/dco/worker-digest/rs-20261222T221707Z-e17ee9ee/digest.json",
+        "passed": true,
+        "content_hash": "sha256:35411b165dfabd3cc738c164e81195f00d7d068995ed52b2ae472a7f80f96b0b"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "verification/test_dco_screen.py",
+        "path": "sim/dco/worker-digest/rs-20261222T221707Z-e17ee9ee/group.json",
+        "passed": true,
+        "content_hash": "sha256:d09d0bc8ce1f861e2b8a00b901d0d5d49c0a424a6e689257116955380cb51e51"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "verification/test_dco_screen.py",
+        "path": "sim/dco/worker-digest/rs-20261222T221707Z-e17ee9ee/run.json",
+        "passed": true,
+        "content_hash": "sha256:7cb04359295d99e2319917417cbe4fa1514333ef4c63ebc4597d5b58b9a965bd"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "verification/test_dco_screen.py",
+        "path": "sim/dco/worker-digest/rs-20261222T221707Z-e17ee9ee/status.json",
+        "passed": true,
+        "content_hash": "sha256:fa5b789f449df1cbd51681688ff674c77c064e84105189ac196b2e8a4be606a8"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "verification/test_dco_screen.py",
+        "path": "sim/dco/worker-digest/rs-20261222T222225Z-f409f081/digest.json",
+        "passed": true,
+        "content_hash": "sha256:d09b6ce7adaea5261107267f377bfe70234d51f3af31953bb092df634f699e40"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "verification/test_dco_screen.py",
+        "path": "sim/dco/worker-digest/rs-20261222T222225Z-f409f081/group.json",
+        "passed": true,
+        "content_hash": "sha256:811d1b749dbdfadc9d6a54a1c41761700c0588e5cb680a216032f4d07d6e3013"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "verification/test_dco_screen.py",
+        "path": "sim/dco/worker-digest/rs-20261222T222225Z-f409f081/run.json",
+        "passed": true,
+        "content_hash": "sha256:e3a8ea0e2ec805f3b7633a64ae50bc591daa92697ad53723dbb678e821f205c3"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "verification/test_dco_screen.py",
+        "path": "sim/dco/worker-digest/rs-20261222T222225Z-f409f081/status.json",
+        "passed": true,
+        "content_hash": "sha256:3077ae19f820117886d5ac1e26b751e311d2f4a549f528eba62c3f57becdb2cd"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "verification/test_dco_screen.py",
+        "path": "sim/dco/worker_deck_digest.py",
+        "passed": true,
+        "content_hash": "sha256:6bbe0ebea3d70676307f8ed212ce52112190d34a340b50c365d7d6051f289344"
+      },
+      {
+        "check": "present",
+        "role": "testbench_dependency",
+        "testbench": "verification/test_dco_screen.py",
+        "path": "sim/pdk-smoke/records.json",
+        "passed": true,
+        "content_hash": "sha256:93ee61a99fccaa23af87e86ecd90591cf0b667bb6be37e4f3370e386db1b8d63"
+      },
+      {
         "check": "command",
         "role": "cold_start",
         "argv": [
           "sh",
           "-c",
-          "uv venv --allow-existing .venv && uv pip install --python .venv/bin/python -r verification/requirements.txt && .venv/bin/python verification/run_tests.py && .venv/bin/python verification/check_records.py"
+          "uv venv --allow-existing .venv && uv pip install --python .venv/bin/python -r verification/requirements.txt && .venv/bin/python verification/run_tests.py && .venv/bin/python verification/check_records.py && python3 -m unittest discover -s verification -p 'test_dco_screen.py' && python3 sim/dco/summarize.py"
         ],
         "cwd": ".",
         "exit_status": 0,
         "passed": true,
         "local_only": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/dco/dco_tb.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/dco/request.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/dco/summarize.py",
+        "declared": 7,
+        "passed": true
       },
       {
         "check": "dependency_binding",
@@ -128,6 +313,13 @@
         "role": "testbench",
         "testbench": "verification/test_dco_code.py",
         "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "verification/test_dco_screen.py",
+        "declared": 10,
         "passed": true
       },
       {
@@ -194,7 +386,7 @@
         "value": "0.10.10"
       }
     ],
-    "description": "Testbench inventory for sky130-adpll: the five RTL cocotb suites (loop filter, divider, lock detect, DCO code, top), the record-schema unit tests (test_record_schema.py, pins check_records.py's gating), and the sim/pdk-smoke inverter bench (toolchain proof, not a design result). The cold start re-runs the cocotb suites and checks their run records. DCO (spec rows 2, 3) and TDC (rows 6a, 6b) benches are not inventoried: they are added by #51 and #52 and this attestation is regenerated then. Pre-layout, simulated; nothing here is a measurement."
+    "description": "Testbench inventory for sky130-adpll: the five RTL cocotb suites (loop filter, divider, lock detect, DCO code, top), the record-schema unit tests (test_record_schema.py, pins check_records.py's gating), the sim/pdk-smoke inverter bench (toolchain proof, not a design result), and the sim/dco DCO screen bench (spec rows 2, 3): dco_tb.spice, request.json, the reducer summarize.py and its tests test_dco_screen.py, with the committed reports and worker-digest records they read bound as dependencies. The DCO screen is pre-layout and partial (30 of the 45 C27+skew points; the 1.98 V points were not run) and is not a pass: it reported sampled misses on rows 2 and 3. The cold start re-runs the cocotb suites, checks their run records, and runs the DCO tests and reducer over the committed reports; it runs no SPICE and needs no PDK for the DCO part. TDC (rows 6a, 6b) benches are not inventoried: they are added by #52 and this attestation is regenerated then. Simulated; nothing here is a measurement."
   },
   "provenance": {
     "klt_version": "0.10.10",
@@ -208,7 +400,7 @@
         "path": "manifests/item9.inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:24f03fad559726d3a8157b8f03f24daae3d3bb8acc5d15d36e82c03314b33089"
+      "content_hash": "sha256:60677cd462c691cc75c467232917179ac8895a6954c45ab7c167143ea297c57a"
     }
   }
 }

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "kind": "t1-attestation-inventory",
   "t1_item": 9,
-  "description": "Testbench inventory for sky130-adpll: the five RTL cocotb suites (loop filter, divider, lock detect, DCO code, top), the record-schema unit tests (test_record_schema.py, pins check_records.py's gating), and the sim/pdk-smoke inverter bench (toolchain proof, not a design result). The cold start re-runs the cocotb suites and checks their run records. DCO (spec rows 2, 3) and TDC (rows 6a, 6b) benches are not inventoried: they are added by #51 and #52 and this attestation is regenerated then. Pre-layout, simulated; nothing here is a measurement.",
+  "description": "Testbench inventory for sky130-adpll: the five RTL cocotb suites (loop filter, divider, lock detect, DCO code, top), the record-schema unit tests (test_record_schema.py, pins check_records.py's gating), the sim/pdk-smoke inverter bench (toolchain proof, not a design result), and the sim/dco DCO screen bench (spec rows 2, 3): dco_tb.spice, request.json, the reducer summarize.py and its tests test_dco_screen.py, with the committed reports and worker-digest records they read bound as dependencies. The DCO screen is pre-layout and partial (30 of the 45 C27+skew points; the 1.98 V points were not run) and is not a pass: it reported sampled misses on rows 2 and 3. The cold start re-runs the cocotb suites, checks their run records, and runs the DCO tests and reducer over the committed reports; it runs no SPICE and needs no PDK for the DCO part. TDC (rows 6a, 6b) benches are not inventoried: they are added by #52 and this attestation is regenerated then. Simulated; nothing here is a measurement.",
   "testbenches": [
     "verification/test_loop_filter.py",
     "verification/test_divider.py",
@@ -13,12 +13,42 @@
     "verification/check_records.py",
     "verification/test_record_schema.py",
     "sim/pdk-smoke/inv_tb.spice",
-    "sim/pdk-smoke/request.json"
+    "sim/pdk-smoke/request.json",
+    "sim/dco/dco_tb.spice",
+    "sim/dco/request.json",
+    {
+      "path": "sim/dco/summarize.py",
+      "depends_on": [
+        "sim/dco/records.json",
+        "sim/dco/records-rest/ff.json",
+        "sim/dco/records-rest/fs-n40.json",
+        "sim/dco/records-rest/fs.json",
+        "sim/dco/records-rest/sf.json",
+        "sim/dco/records-rest/ss-25.json",
+        "sim/dco/records-rest/ss-n40.json"
+      ]
+    },
+    {
+      "path": "verification/test_dco_screen.py",
+      "depends_on": [
+        "sim/dco/worker_deck_digest.py",
+        "sim/pdk-smoke/records.json",
+        "sim/dco/worker-digest/rs-20261222T221707Z-e17ee9ee/digest.json",
+        "sim/dco/worker-digest/rs-20261222T221707Z-e17ee9ee/group.json",
+        "sim/dco/worker-digest/rs-20261222T221707Z-e17ee9ee/run.json",
+        "sim/dco/worker-digest/rs-20261222T221707Z-e17ee9ee/status.json",
+        "sim/dco/worker-digest/rs-20261222T222225Z-f409f081/digest.json",
+        "sim/dco/worker-digest/rs-20261222T222225Z-f409f081/group.json",
+        "sim/dco/worker-digest/rs-20261222T222225Z-f409f081/run.json",
+        "sim/dco/worker-digest/rs-20261222T222225Z-f409f081/status.json"
+      ]
+    }
   ],
   "cold_start": {
     "argv": [
-      "sh", "-c",
-      "uv venv --allow-existing .venv && uv pip install --python .venv/bin/python -r verification/requirements.txt && .venv/bin/python verification/run_tests.py && .venv/bin/python verification/check_records.py"
+      "sh",
+      "-c",
+      "uv venv --allow-existing .venv && uv pip install --python .venv/bin/python -r verification/requirements.txt && .venv/bin/python verification/run_tests.py && .venv/bin/python verification/check_records.py && python3 -m unittest discover -s verification -p 'test_dco_screen.py' && python3 sim/dco/summarize.py"
     ],
     "local_only": true,
     "timeout_s": 900
