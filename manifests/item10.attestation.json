@@ -66,7 +66,7 @@
         "role": "hygiene",
         "path": "scripts/klt-pin.sh",
         "passed": true,
-        "content_hash": "sha256:8e4499464216b2c75377f886ad0273cf083c982fd8af534459fa4da0b46901cb"
+        "content_hash": "sha256:b7d6e6a510fbd2e1125f13008e6c7113cc6b13fd567d7d5eb53eafdbf28113ac"
       },
       {
         "check": "present",
@@ -109,11 +109,14 @@
         "exit_status": 0,
         "passed": true
       }
-    ]
+    ],
+    "description": "Repo hygiene inventory for sky130-adpll: the README, licence, both CI workflows, the hygiene checkers, the CI path-gate base selector and its selftest, the klt release pin and its selftest, the RTL lint script and the sibling-reuse lock (reuse.lock.json). The verification suite itself is item 9's inventory, not this one."
   },
   "provenance": {
-    "klt_version": "0.9.2",
-    "klayout_version": null,
+    "klt_version": "0.10.10",
+    "klt_git_commit": "a798840becfaaf58afc60767ee10e6721539611d",
+    "klt_reinstall_spec": "klayout-tools==0.10.10",
+    "klayout_version": "0.30.14",
     "pdk": null,
     "deck": null,
     "input": {

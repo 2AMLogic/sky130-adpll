@@ -1,0 +1,387 @@
+{
+  "clock_roots": [
+    {
+      "port": "clk",
+      "period_ns": 10,
+      "clocked_registers": 4
+    }
+  ],
+  "generated_clocks": [],
+  "timing_coverage": {
+    "unclocked_registers": 0,
+    "corner_sweep_excludes_unclocked_registers": false
+  },
+  "schema_version": 1,
+  "engine": "openroad",
+  "engine_version": "26Q3-1510-g6cb3f2b704",
+  "engine_logs": [
+    {
+      "invocation_id": "5699e1a65cbb47caa9d3cbe8fdbc987a",
+      "script_name": "pnr_smoke_counter_floorplan.tcl",
+      "script_path": {
+        "path": "flow/placement-features/.klt/place-and-route/pnr_smoke_counter_floorplan.tcl",
+        "scope": "repo"
+      },
+      "script_sha256": "964f9de62768e68e9793818dcb302a9b8fc6bd18ddd43c571122e6a9c7150b7b",
+      "metrics_path": {
+        "path": "flow/placement-features/.klt/place-and-route/smoke_counter_floorplan_metrics.json",
+        "scope": "repo"
+      },
+      "argv": [
+        "openroad",
+        "-no_init",
+        "-exit",
+        "-threads",
+        "1",
+        "-metrics",
+        "flow/placement-features/.klt/place-and-route/smoke_counter_floorplan_metrics.json",
+        "flow/placement-features/.klt/place-and-route/pnr_smoke_counter_floorplan.tcl"
+      ],
+      "env_overrides": {
+        "KLT_OPENROAD_INVOCATION_ID": "5699e1a65cbb47caa9d3cbe8fdbc987a",
+        "KLT_OPENROAD_CIDFILE": "flow/placement-features/.klt/place-and-route/openroad-logs/5699e1a65cbb47caa9d3cbe8fdbc987a/container.cid"
+      },
+      "outcome": "exited",
+      "returncode": 0,
+      "container_id": null,
+      "directory": {
+        "path": "flow/placement-features/.klt/place-and-route/openroad-logs/5699e1a65cbb47caa9d3cbe8fdbc987a",
+        "scope": "repo"
+      },
+      "stdout_path": {
+        "path": "flow/placement-features/.klt/place-and-route/openroad-logs/5699e1a65cbb47caa9d3cbe8fdbc987a/stdout.log",
+        "scope": "repo"
+      },
+      "stderr_path": {
+        "path": "flow/placement-features/.klt/place-and-route/openroad-logs/5699e1a65cbb47caa9d3cbe8fdbc987a/stderr.log",
+        "scope": "repo"
+      },
+      "metadata_path": {
+        "path": "flow/placement-features/.klt/place-and-route/openroad-logs/5699e1a65cbb47caa9d3cbe8fdbc987a/invocation.json",
+        "scope": "repo"
+      },
+      "retention_errors": []
+    },
+    {
+      "invocation_id": "297faa181db74f7d9d341a60e617ad6e",
+      "script_name": "pnr_smoke_counter_place.tcl",
+      "script_path": {
+        "path": "flow/placement-features/.klt/place-and-route/pnr_smoke_counter_place.tcl",
+        "scope": "repo"
+      },
+      "script_sha256": "3c8c49b7fd4c6bbbb76c88016bac9aab6502dabd2c14bb48be454cd076fbeb8c",
+      "metrics_path": {
+        "path": "flow/placement-features/.klt/place-and-route/smoke_counter_place_metrics.json",
+        "scope": "repo"
+      },
+      "argv": [
+        "openroad",
+        "-no_init",
+        "-exit",
+        "-threads",
+        "1",
+        "-metrics",
+        "flow/placement-features/.klt/place-and-route/smoke_counter_place_metrics.json",
+        "flow/placement-features/.klt/place-and-route/pnr_smoke_counter_place.tcl"
+      ],
+      "env_overrides": {
+        "KLT_OPENROAD_INVOCATION_ID": "297faa181db74f7d9d341a60e617ad6e",
+        "KLT_OPENROAD_CIDFILE": "flow/placement-features/.klt/place-and-route/openroad-logs/297faa181db74f7d9d341a60e617ad6e/container.cid"
+      },
+      "outcome": "exited",
+      "returncode": 0,
+      "container_id": null,
+      "directory": {
+        "path": "flow/placement-features/.klt/place-and-route/openroad-logs/297faa181db74f7d9d341a60e617ad6e",
+        "scope": "repo"
+      },
+      "stdout_path": {
+        "path": "flow/placement-features/.klt/place-and-route/openroad-logs/297faa181db74f7d9d341a60e617ad6e/stdout.log",
+        "scope": "repo"
+      },
+      "stderr_path": {
+        "path": "flow/placement-features/.klt/place-and-route/openroad-logs/297faa181db74f7d9d341a60e617ad6e/stderr.log",
+        "scope": "repo"
+      },
+      "metadata_path": {
+        "path": "flow/placement-features/.klt/place-and-route/openroad-logs/297faa181db74f7d9d341a60e617ad6e/invocation.json",
+        "scope": "repo"
+      },
+      "retention_errors": []
+    }
+  ],
+  "hdl_toplevel": "smoke_counter",
+  "netlist": {
+    "path": "flow/smoke/records/smoke_counter_synth.v",
+    "scope": "repo"
+  },
+  "status": "ok",
+  "stage_reached": "place",
+  "environment": {
+    "threads": 1
+  },
+  "seed": 42,
+  "power_basis": {
+    "activity_source": "engine_default",
+    "activity": null,
+    "duty": null,
+    "parasitics": "estimate_only"
+  },
+  "timing_repair": {
+    "setup_margin_ns": null,
+    "hold_margin_ns": null,
+    "parasitic_basis": "placement"
+  },
+  "applied": {
+    "placement_density": 0.6,
+    "route_congestion_iterations": null,
+    "route_allow_congestion": false,
+    "signal_layers": "met1-met5"
+  },
+  "coverage": {
+    "metal_density_fill": {
+      "status": "unsupported",
+      "inserted": false,
+      "reason": "no metal density fill is inserted at any stage; standard-cell gap fillers are not metal fill"
+    },
+    "density_compliance": {
+      "status": "unsupported",
+      "evaluated": false,
+      "reason": "metal density rules are not evaluated by place-and-route; a zero route_drc_violation_count does not imply density compliance"
+    }
+  },
+  "interconnect_corner": "nom",
+  "die_area_um2": 3800.11,
+  "core_area_um2": 2757.64,
+  "utilization_pct": 5.2178,
+  "wirelength_um": 306.637,
+  "worst_slack_ns": 9.28324,
+  "total_negative_slack_ns": 0,
+  "fmax_mhz": 1395.18,
+  "setup_violation_count": 0,
+  "hold_violation_count": 0,
+  "nominal_hold_slack_ns": 0.45065,
+  "antenna_violation_count": null,
+  "route_drc_violation_count": null,
+  "estimated_power_mw": 0.0165,
+  "clock_skew_ns": null,
+  "worst_setup_slack_ns": null,
+  "worst_hold_slack_ns": null,
+  "corners": null,
+  "congestion": null,
+  "max_transition_violation_count": null,
+  "max_capacitance_violation_count": null,
+  "max_transition_violation_count_vs_library": null,
+  "max_capacitance_violation_count_vs_library": null,
+  "library_limit_report_path": null,
+  "timing_status": "constrained",
+  "stages": [
+    {
+      "name": "floorplan",
+      "die_area_um2": 3800.11,
+      "core_area_um2": 2757.64,
+      "utilization_pct": 5.2178,
+      "worst_slack_ns": 9.30978,
+      "total_negative_slack_ns": 0,
+      "timing_status": "constrained",
+      "threads": 1,
+      "clock_roots": [
+        {
+          "port": "clk",
+          "period_ns": 10,
+          "clocked_registers": 4
+        }
+      ],
+      "generated_clocks": [],
+      "unclocked_registers": 0
+    },
+    {
+      "name": "place",
+      "die_area_um2": 3800.11,
+      "core_area_um2": 2757.64,
+      "utilization_pct": 5.2178,
+      "worst_slack_ns": 9.28324,
+      "total_negative_slack_ns": 0,
+      "wirelength_um": 306.637,
+      "fmax_mhz": 1395.18,
+      "estimated_power_mw": 0.0165,
+      "setup_violation_count": 0,
+      "hold_violation_count": 0,
+      "nominal_hold_slack_ns": 0.45065,
+      "timing_status": "constrained",
+      "threads": 1,
+      "clock_roots": [
+        {
+          "port": "clk",
+          "period_ns": 10,
+          "clocked_registers": 4
+        }
+      ],
+      "generated_clocks": [],
+      "unclocked_registers": 0
+    }
+  ],
+  "macros": [],
+  "def_path": null,
+  "pins": [
+    {
+      "name": "clk",
+      "edge": "south",
+      "x_um": 29.67,
+      "y_um": 0.2425,
+      "layer": "met2"
+    },
+    {
+      "name": "q[0]",
+      "edge": "west",
+      "x_um": 0.4,
+      "y_um": 34.34,
+      "layer": "met3"
+    },
+    {
+      "name": "q[1]",
+      "edge": "west",
+      "x_um": 0.4,
+      "y_um": 31.62,
+      "layer": "met3"
+    },
+    {
+      "name": "q[2]",
+      "edge": "west",
+      "x_um": 0.4,
+      "y_um": 32.98,
+      "layer": "met3"
+    },
+    {
+      "name": "q[3]",
+      "edge": "south",
+      "x_um": 31.51,
+      "y_um": 0.2425,
+      "layer": "met2"
+    },
+    {
+      "name": "rst_n",
+      "edge": "south",
+      "x_um": 30.59,
+      "y_um": 0.2425,
+      "layer": "met2"
+    }
+  ],
+  "pin_abutment": [],
+  "instance_groups": [
+    {
+      "name": "chain",
+      "matched": 3,
+      "bbox": {
+        "x_min_um": 16.1,
+        "x_max_um": 34.5,
+        "y_min_um": 32.64,
+        "y_max_um": 32.64
+      },
+      "max_extent_um": null,
+      "within_extent": null,
+      "order": {
+        "axis": "x",
+        "members": [
+          "_06_",
+          "_04_",
+          "_05_"
+        ],
+        "ordered": true,
+        "pitch_um_measured": [
+          9.2,
+          9.2
+        ],
+        "pitch_ok": true,
+        "pitch_um": 9.2
+      }
+    }
+  ],
+  "unrouted_def_path": "flow/placement-features/.klt/place-and-route/smoke_counter.place.def",
+  "gds_path": null,
+  "layer_map": null,
+  "def_net_names": null,
+  "min_area_repair": null,
+  "via_pad_trim": null,
+  "power_stack_repair": null,
+  "m4_grid_repair": null,
+  "pin_conductor": null,
+  "gds_dbu_um": null,
+  "verilog_path": null,
+  "spef_sta": null,
+  "power": {
+    "preset": null,
+    "connects_overridden": false,
+    "pdn": false,
+    "global_connect": false,
+    "power_net": null,
+    "ground_net": null,
+    "tapcell_master": null,
+    "tapless": false,
+    "endcap_master": null,
+    "tapcell_distance_um": null,
+    "filler_masters": [],
+    "straps": [],
+    "connects": [],
+    "row_rail": {
+      "emitted": false,
+      "layer": null,
+      "power_net": null,
+      "ground_net": null,
+      "filler_masters": []
+    },
+    "placed": {
+      "evidence": "def",
+      "def_path": "flow/placement-features/.klt/place-and-route/smoke_counter.place.def",
+      "unavailable_reason": null,
+      "status": "absent",
+      "missing": [
+        "tapcells",
+        "special_nets",
+        "followpin_segments",
+        "stripe_segments",
+        "pdn_vias"
+      ],
+      "components": 10,
+      "tapcells": 0,
+      "endcaps": 0,
+      "fillers": 0,
+      "special_nets": []
+    },
+    "split_cuts_drc": null
+  },
+  "warnings": [
+    "request.power was omitted: no power delivery was requested for this run, and the produced DEF has no tapcell instances, a SPECIALNETS section, FOLLOWPIN rail segments, STRIPE strap segments, PDN vias (0 tapcell(s), 0 endcap(s), 0 filler cell(s), 0 power special net(s), 0 FOLLOWPIN rail segment(s), 0 STRIPE strap segment(s), 0 PDN via(s)). The layout has no power delivery, no substrate/well taps and no fill -- its area, timing and DRC numbers are not a signoff result. Supply request.power (see docs/cli/place-and-route.md, 'Power delivery') to build one."
+  ],
+  "provenance": {
+    "klt_version": "0.10.10",
+    "klt_git_commit": "a798840becfaaf58afc60767ee10e6721539611d",
+    "klt_reinstall_spec": "klayout-tools==0.10.10",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "sky130A",
+      "source": "PDK_ROOT environment variable",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T06:50:51Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "sky130_fd_sc_hd__tt_025C_1v80",
+      "content_hash": "sha256:8e78e14442062dba34d414fca6490b2f6b96038d4510d1438ca44fee31487135",
+      "released": false,
+      "path": {
+        "path": null,
+        "scope": "external"
+      }
+    },
+    "input": {
+      "content_hash": "sha256:fd08aff1608af478f87f169e9bf6204e20b0a92fe196f78d54a628038517f0eb",
+      "role": "netlist"
+    }
+  }
+}

@@ -1,0 +1,96 @@
+VERSION 5.8 ;
+DIVIDERCHAR "/" ;
+BUSBITCHARS "[]" ;
+DESIGN smoke_counter ;
+UNITS DISTANCE MICRONS 1000 ;
+DIEAREA ( 0 0 ) ( 61645 61645 ) ;
+ROW ROW_0 unithd 4140 5440 N DO 116 BY 1 STEP 460 0 ;
+ROW ROW_1 unithd 4140 8160 FS DO 116 BY 1 STEP 460 0 ;
+ROW ROW_2 unithd 4140 10880 N DO 116 BY 1 STEP 460 0 ;
+ROW ROW_3 unithd 4140 13600 FS DO 116 BY 1 STEP 460 0 ;
+ROW ROW_4 unithd 4140 16320 N DO 116 BY 1 STEP 460 0 ;
+ROW ROW_5 unithd 4140 19040 FS DO 116 BY 1 STEP 460 0 ;
+ROW ROW_6 unithd 4140 21760 N DO 116 BY 1 STEP 460 0 ;
+ROW ROW_7 unithd 4140 24480 FS DO 116 BY 1 STEP 460 0 ;
+ROW ROW_8 unithd 4140 27200 N DO 116 BY 1 STEP 460 0 ;
+ROW ROW_9 unithd 4140 29920 FS DO 116 BY 1 STEP 460 0 ;
+ROW ROW_10 unithd 4140 32640 N DO 116 BY 1 STEP 460 0 ;
+ROW ROW_11 unithd 4140 35360 FS DO 116 BY 1 STEP 460 0 ;
+ROW ROW_12 unithd 4140 38080 N DO 116 BY 1 STEP 460 0 ;
+ROW ROW_13 unithd 4140 40800 FS DO 116 BY 1 STEP 460 0 ;
+ROW ROW_14 unithd 4140 43520 N DO 116 BY 1 STEP 460 0 ;
+ROW ROW_15 unithd 4140 46240 FS DO 116 BY 1 STEP 460 0 ;
+ROW ROW_16 unithd 4140 48960 N DO 116 BY 1 STEP 460 0 ;
+ROW ROW_17 unithd 4140 51680 FS DO 116 BY 1 STEP 460 0 ;
+ROW ROW_18 unithd 4140 54400 N DO 116 BY 1 STEP 460 0 ;
+TRACKS X 230 DO 134 STEP 460 LAYER li1 ;
+TRACKS Y 170 DO 181 STEP 340 LAYER li1 ;
+TRACKS X 170 DO 181 STEP 340 LAYER met1 ;
+TRACKS Y 170 DO 181 STEP 340 LAYER met1 ;
+TRACKS X 230 DO 134 STEP 460 LAYER met2 ;
+TRACKS Y 230 DO 134 STEP 460 LAYER met2 ;
+TRACKS X 340 DO 90 STEP 680 LAYER met3 ;
+TRACKS Y 340 DO 90 STEP 680 LAYER met3 ;
+TRACKS X 460 DO 67 STEP 920 LAYER met4 ;
+TRACKS Y 460 DO 67 STEP 920 LAYER met4 ;
+TRACKS X 1700 DO 18 STEP 3400 LAYER met5 ;
+TRACKS Y 1700 DO 18 STEP 3400 LAYER met5 ;
+REGIONS 1 ;
+    - klt_fence_0 ( 4140 32640 ) ( 27140 48960 ) + TYPE FENCE ;
+END REGIONS
+COMPONENTS 10 ;
+    - _04_ sky130_fd_sc_hd__nand2_1 + PLACED ( 23920 13600 ) FS ;
+    - _05_ sky130_fd_sc_hd__xnor2_1 + PLACED ( 23000 16320 ) N ;
+    - _06_ sky130_fd_sc_hd__nand3_2 + PLACED ( 23460 5440 ) N ;
+    - _07_ sky130_fd_sc_hd__xnor2_1 + PLACED ( 23000 8160 ) FS ;
+    - _08_ sky130_fd_sc_hd__xor2_1 + PLACED ( 21160 29920 ) FS ;
+    - _09_ sky130_fd_sc_hd__inv_1 + PLACED ( 18860 29920 ) FS ;
+    - _10_ sky130_fd_sc_hd__dfrtp_1 + PLACED ( 14260 40800 ) FS ;
+    - _11_ sky130_fd_sc_hd__dfrtp_1 + PLACED ( 14260 38080 ) N ;
+    - _12_ sky130_fd_sc_hd__dfrtp_1 + PLACED ( 21620 19040 ) FS ;
+    - _13_ sky130_fd_sc_hd__dfrtp_1 + PLACED ( 20240 10880 ) N ;
+END COMPONENTS
+PINS 6 ;
+    - clk + NET clk + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER met2 ( -70 -242 ) ( 70 243 )
+        + PLACED ( 33350 242 ) N ;
+    - q[0] + NET q[0] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER met2 ( -70 -242 ) ( 70 243 )
+        + PLACED ( 30590 242 ) N ;
+    - q[1] + NET q[1] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER met2 ( -70 -242 ) ( 70 243 )
+        + PLACED ( 32430 242 ) N ;
+    - q[2] + NET q[2] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER met2 ( -70 -242 ) ( 70 243 )
+        + PLACED ( 31510 242 ) N ;
+    - q[3] + NET q[3] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER met2 ( -70 -242 ) ( 70 243 )
+        + PLACED ( 29670 242 ) N ;
+    - rst_n + NET rst_n + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER met2 ( -70 -242 ) ( 70 243 )
+        + PLACED ( 28750 242 ) N ;
+END PINS
+NETS 12 ;
+    - _00_ ( _07_ B ) ( _06_ Y ) + USE SIGNAL ;
+    - _01_ ( _05_ B ) ( _04_ Y ) + USE SIGNAL ;
+    - _02_[0] ( _10_ D ) ( _09_ Y ) + USE SIGNAL ;
+    - _03_[1] ( _11_ D ) ( _08_ X ) + USE SIGNAL ;
+    - _03_[2] ( _12_ D ) ( _05_ Y ) + USE SIGNAL ;
+    - _03_[3] ( _13_ D ) ( _07_ Y ) + USE SIGNAL ;
+    - clk ( PIN clk ) ( _13_ CLK ) ( _12_ CLK ) ( _11_ CLK ) ( _10_ CLK ) + USE CLOCK ;
+    - q[0] ( PIN q[0] ) ( _10_ Q ) ( _09_ A ) ( _08_ A ) ( _06_ A ) ( _04_ A ) + USE SIGNAL ;
+    - q[1] ( PIN q[1] ) ( _11_ Q ) ( _08_ B ) ( _06_ B ) ( _04_ B ) + USE SIGNAL ;
+    - q[2] ( PIN q[2] ) ( _12_ Q ) ( _06_ C ) ( _05_ A ) + USE SIGNAL ;
+    - q[3] ( PIN q[3] ) ( _13_ Q ) ( _07_ A ) + USE SIGNAL ;
+    - rst_n ( PIN rst_n ) ( _13_ RESET_B ) ( _12_ RESET_B ) ( _11_ RESET_B ) ( _10_ RESET_B ) + USE SIGNAL ;
+END NETS
+GROUPS 1 ;
+    - klt_fence_0 _11_ _10_ + REGION klt_fence_0 ;
+END GROUPS
+END DESIGN

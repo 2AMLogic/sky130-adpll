@@ -44,7 +44,7 @@ Done and evidenced on `main`:
   in CI ([`verification/`](verification/README.md)).
 - **Synthesized netlist** (#49, #69): `flow/adpll/records/adpll_top_synth.v`,
   515 `sky130_fd_sc_hd` leaf cells, byte-reproducible with the pinned klt
-  0.9.2 ([`flow/adpll/README.md`](flow/adpll/README.md)).
+  0.10.10 ([`flow/adpll/README.md`](flow/adpll/README.md)).
 - **Gate-level functional re-run** (#70, #114): the `top` suite runs on that
   netlist, zero-delay, with the graded netlist's sha256 recorded and checked
   ([`verification/gate-level/README.md`](verification/gate-level/README.md)).
@@ -52,11 +52,14 @@ Done and evidenced on `main`:
 - **DCO structural netlist** (#48): `design/dco.v`, library cells only,
   provisional until cell SPICE (O3). There is no phase-detector netlist.
 - **Pinned environment and smoke runs** (#10): `flow/smoke/`, `sim/pdk-smoke/`.
+- **Placement features in the pinned klt** (#251): region enforcement and fixed
+  ordered placement are present in 0.10.10, checked on the smoke netlist at the
+  place stage only ([`flow/placement-features/`](flow/placement-features/README.md)).
 
 Not on `main`: any DCO or TDC SPICE record, any layout, any locked-loop,
 extracted or post-layout result, any jitter number.
 
-T1 checklist (`klt signoff`, klt 0.9.2). The manifest is now mixed-signal
+T1 checklist (`klt signoff`, klt 0.10.10). The manifest is now mixed-signal
 (#175), so each item is graded once per partition: 5 of 22 met.
 
 | Item | Analog (DCO, TDC) | Digital (loop) | Evidence or gap |
@@ -98,11 +101,6 @@ One item is in flight; everything else open is held (see Blocked and waiting).
   on one V1 corner grid, the hybrid sizing (V2) and the behavioural loop
   model with acquisition tests (V3, O4). No issue is filed for V1–V3; see the
   first open question before filing one.
-- **Bump the klt pin from 0.9.2 to 0.10.0** (`scripts/klt-pin.sh`) and
-  confirm region enforcement and fixed ordered placement are in the wheel.
-  #29's recheck of 2026-12-07 lists this as a prerequisite; it needs no
-  ratification and has no issue of its own yet. Regenerating the netlist and
-  attestations goes with it, as in #140.
 
 ## Later
 

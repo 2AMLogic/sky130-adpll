@@ -24,7 +24,7 @@
 # and pin note in manifests/README.md, manifests/item9.inventory.json and
 # ROADMAP.md, and regenerate the attestations (manifests/README.md).
 
-KLT_VERSION="0.9.2"
+KLT_VERSION="0.10.10"
 
 case "${KLT_VERSION}" in
   ''|.*|*.|*..*|*[!0-9.]*)
