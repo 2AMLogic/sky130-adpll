@@ -37,9 +37,15 @@ The committed record is the verdict of record; it is graded, not hand-read.
   the analog partition's item 1 stays unmet until a DCO/TDC netlist derived from
   its sources exists (the TDC has no netlist yet).
 - `item9.inventory.json`: item 9 (testbenches shipped) attestation inventory. It
-  lists the five RTL cocotb suites, the runner/checker and `sim/pdk-smoke/`, the
-  cold-start command, and the PDK revision and tool versions. DCO and TDC benches
-  are not in it (#51, #52); regenerate when they land.
+  lists the five RTL cocotb suites, the runner/checker, `sim/pdk-smoke/` and the
+  `sim/dco/` screen bench (deck, request, reducer and its tests), the cold-start
+  command, and the PDK revision and tool versions. The committed DCO reports and
+  worker-digest records are bound as `depends_on` files; a new report or record
+  must be added to that list by hand. `sim/dco/README.md` and `spec/spec.md`,
+  which the DCO tests also read, are not bound. The DCO screen is pre-layout and
+  partial and reported sampled misses on rows 2 and 3, so its presence here is
+  not a pass of those rows. TDC benches are not in it (#52); regenerate when
+  they land.
 - `item9.attestation.json`: tool-produced envelope from `klt signoff --attest 9`.
   The cold start is `local_only` (needs iverilog/verilator), so CI skips it and
   carries the committed outcome; re-run it locally when you regenerate. It
