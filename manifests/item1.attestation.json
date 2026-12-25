@@ -85,11 +85,14 @@
         "passed": true,
         "local_only": true
       }
-    ]
+    ],
+    "description": "Design-source inventory for sky130-adpll: the synthesizable RTL, the structural DCO netlist and the synthesize request. The phase detector is not inventoried; its choice waits on decision 0002. Pre-layout sources only; no DCO frequency, tuning, timing or post-layout behaviour is attested."
   },
   "provenance": {
-    "klt_version": "0.9.2",
-    "klayout_version": null,
+    "klt_version": "0.10.10",
+    "klt_git_commit": "a798840becfaaf58afc60767ee10e6721539611d",
+    "klt_reinstall_spec": "klayout-tools==0.10.10",
+    "klayout_version": "0.30.14",
     "pdk": null,
     "deck": null,
     "input": {

@@ -47,16 +47,31 @@ C5. No 1.98 V SPICE run, debug probe included, is permitted until O1 has
 device-bias evidence or the operator revises the endpoint (#2). This is a
 screen of 30 of the 45 C27+skew points.
 
-The fleet runner is klt 0.10.0 and refuses a 0.9.2 client outright (exit 87,
+At the time of this screen the fleet runner was klt 0.10.0 and refused a 0.9.2 client outright (exit 87,
 `batch_runner_version_mismatch`, job `klt-sim-ba13d007a639`), so every submit
 went through a throwaway client of the runner's release, not the repo's pinned
-venv (`scripts/setup-env.sh` still pins 0.9.2):
+venv (which then pinned 0.9.2). The submit as it was run:
 
 ```bash
 PDK_ROOT=$HOME/.ciel uvx --from "klayout-tools==0.10.0" klt sim sim/dco/request.json \
   --backend batch -o sim/dco/build --resume --wait-for-capacity 600 \
   --format json --report-out sim/dco/records.json
 ```
+
+**Future submits** use the repo's pinned client (`scripts/klt-pin.sh`,
+installed by `./scripts/setup-env.sh`), with no throwaway client. The runner
+check compares klt **major.minor** only, so any 0.10.x client passes against a
+0.10.x runner:
+
+```bash
+PDK_ROOT=$HOME/.ciel .venv/bin/klt sim sim/dco/request.json \
+  --backend batch -o sim/dco/build --wait-for-capacity 600 \
+  --format json --report-out sim/dco/build/records.json
+```
+
+Write a new run's report beside the committed records, not over them. Only
+`--dry-run` has been run with the current pin (240 units); no job was
+submitted with it.
 
 30 shards of 8 units (`batch.max_units_per_job`), at most 6 in flight, 300 s
 per unit (serial bound 2520 s, under the fleet's 3600 s ceiling). A small
@@ -327,7 +342,7 @@ in every launched job's `runner_netlist_closure` matches the submitted
 Overlap check (0003 §1 E). The 30 jobs report the same simulator binary,
 AMI, PDK stamp and model-library hash. As a further check, the same
 unit — tt/1.80 V/25 °C at (32,32) — was run locally with the
-pinned klt 0.9.2 on this host's ngspice-47 (built 2026-11-13, binary sha256
+then-pinned klt 0.9.2 on this host's ngspice-47 (built 2026-11-13, binary sha256
 `39ca1adb…ee2`; `local-overlap-report.json`) and on the fleet (ngspice-47
 built 2026-12-07, `b53a1e33…c9e`): identical mean period 9.842385839968858e-10
 s, 50 settled periods each, 0.0 ppm. The two builds agree on this deck and

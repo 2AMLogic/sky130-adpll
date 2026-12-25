@@ -12,7 +12,7 @@ cp ".klt/synthesize/$run_id/adpll_top_synth.v" records/
 ```
 
 `records/adpll_top_synth.v` is the generated gate-level netlist; rerunning the
-request reproduces it byte for byte (checked with klt 0.9.2, YoWASP Yosys 0.68,
+request reproduces it byte for byte (checked with klt 0.10.10, YoWASP Yosys 0.68,
 open_pdks `f6eeac7dad08`).
 
 ## Scope and caveats

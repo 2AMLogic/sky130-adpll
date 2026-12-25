@@ -1,7 +1,7 @@
 # Block manifest and tier-verdict record
 
 `klt signoff` input and committed output for T1 of
-[`klayout-tools` `docs/design-evidence-tiers.md`](https://github.com/2AMLogic/klayout-tools/blob/v0.9.2/docs/design-evidence-tiers.md).
+[`klayout-tools` `docs/design-evidence-tiers.md`](https://github.com/2AMLogic/klayout-tools/blob/v0.10.10/docs/design-evidence-tiers.md).
 The committed record is the verdict of record; it is graded, not hand-read.
 
 ## Files
@@ -83,18 +83,23 @@ The committed record is the verdict of record; it is graded, not hand-read.
 
 ## klt pin
 
-`klayout-tools==0.9.2` from PyPI (`klt 0.9.2`), pinned once in
+`klayout-tools==0.10.10` from PyPI (`klt 0.10.10`), pinned once in
 `scripts/klt-pin.sh`. `scripts/setup-env.sh` installs that release, CI
 (`.github/workflows/signoff.yml`) installs it and fails if `klt --version`
-does not print `klt 0.9.2`, and the recipe below derives its `uvx --from`
+does not print `klt 0.10.10`, and the recipe below derives its `uvx --from`
 requirement from the same file. All three source the pin and none scrapes
 it, so a re-pin is one edit there plus the records that file names; a
 missing, empty or malformed pin fails the install rather than running
 unpinned (`scripts/selftest_klt_pin.sh` holds the three to that, and CI
 runs it before the install).
 
-The grader reads the checklist bundled in this wheel. The v0.9.2 link at the
+The grader reads the checklist bundled in this wheel. The v0.10.10 link at the
 top of this page shows the same checklist.
+
+0.10.10 was the newest release on PyPI when the pin moved
+(2AMLogic/sky130-adpll#251), and the repository's checks passed with it, so no
+older 0.10.x was tried. The two placement features it was needed for are
+checked in [`flow/placement-features/`](../flow/placement-features/README.md).
 
 ## Regenerate the evidence and report
 
