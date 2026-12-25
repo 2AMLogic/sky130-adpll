@@ -8,6 +8,11 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-25
+
+- **PR #255**: chore(deps): pin klayout-tools 0.10.10 and refresh ADPLL signoff evidence
+- **Issue #251** (closed): Bump the klt pin from 0.9.2 to a 0.10.x release and refresh the netlist, attestations and signoff record
+
 ### 2026-12-24
 
 - **PR #249**: chore(loom): resync installed Loom to v0.20.176
