@@ -10,6 +10,8 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-25
 
+- **PR #257**: Add the DCO screen bench to the T1 item 9 inventory
+- **Issue #252** (closed): Add the DCO screen bench to the T1 item 9 inventory and regenerate its attestation
 - **PR #255**: chore(deps): pin klayout-tools 0.10.10 and refresh ADPLL signoff evidence
 - **Issue #251** (closed): Bump the klt pin from 0.9.2 to a 0.10.x release and refresh the netlist, attestations and signoff record
 
