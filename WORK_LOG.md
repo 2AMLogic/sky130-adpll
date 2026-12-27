@@ -8,8 +8,15 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-26
+
+- **PR #261**: chore(loom): resync installed Loom to v0.20.187
+- **Issue #253** (closed): Remove the unused ad-hoc DUT flags from run_tests.py and select tests only by --suite
+- **PR #260**: chore(loom): resync installed Loom to v0.20.186
+
 ### 2026-12-25
 
+- **PR #259**: chore(loom): resync installed Loom to v0.20.184
 - **PR #257**: Add the DCO screen bench to the T1 item 9 inventory
 - **Issue #252** (closed): Add the DCO screen bench to the T1 item 9 inventory and regenerate its attestation
 - **PR #255**: chore(deps): pin klayout-tools 0.10.10 and refresh ADPLL signoff evidence
@@ -252,10 +259,4 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 - **PR #40**: refactor(verification): drop the counter placeholder suite and require --sources args
 - **Issue #36** (closed): Remove verification/placeholder counter suite: its stated reason (empty rtl/) is gone
-
-### 2026-10-27
-
-- **PR #38**: chore(deps): pin klayout-tools to the 0.8.0 PyPI release
-- **Issue #37** (closed): Bump klayout-tools pin 267ea83a0510, dac2b5daceb6 → 0.8.0
-- **PR #34**: feat(rtl): add ADPLL loop filter, divider, lock detector, DCO code path and top
 

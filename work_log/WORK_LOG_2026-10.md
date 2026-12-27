@@ -2,6 +2,12 @@
 
 Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon work-docs archive`.
 
+### 2026-10-27
+
+- **PR #38**: chore(deps): pin klayout-tools to the 0.8.0 PyPI release
+- **Issue #37** (closed): Bump klayout-tools pin 267ea83a0510, dac2b5daceb6 → 0.8.0
+- **PR #34**: feat(rtl): add ADPLL loop filter, divider, lock detector, DCO code path and top
+
 ### 2026-10-24
 
 - **PR #26**: docs(spec): verify S1 citation and renumber sources in record 0002
