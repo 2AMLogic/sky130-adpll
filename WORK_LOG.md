@@ -8,6 +8,12 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-28
+
+- **PR #266**: test(top): count fb_clk rises over exactly 80 DCO intervals
+- **PR #264**: chore(loom): resync installed Loom to v0.20.196
+- **Issue #265** (closed): test_top: fb_clk edge count treats an already-high first sample as a rising edge
+
 ### 2026-12-26
 
 - **PR #261**: chore(loom): resync installed Loom to v0.20.187
@@ -254,9 +260,4 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 - **PR #43**: chore: remove vendored OpenROAD smoke test
 - **Issue #42** (closed): Remove vendored OpenROAD smoke test: flow/smoke already proves the toolchain
-
-### 2026-10-28
-
-- **PR #40**: refactor(verification): drop the counter placeholder suite and require --sources args
-- **Issue #36** (closed): Remove verification/placeholder counter suite: its stated reason (empty rtl/) is gone
 
