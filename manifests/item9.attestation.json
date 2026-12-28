@@ -108,7 +108,7 @@
         "role": "testbench",
         "path": "verification/test_top.py",
         "passed": true,
-        "content_hash": "sha256:d9930ae60f0a430d185f03a9393309a4bc6f4b9f3b6919cd3a25f6cc6d635be0"
+        "content_hash": "sha256:5a6982aa787cefc7903163e59873533225a3f2264215528b6d8d2283b2f94f55"
       },
       {
         "check": "present",
