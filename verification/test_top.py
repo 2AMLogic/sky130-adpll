@@ -42,13 +42,22 @@ async def test_integrates_and_locks(dut):
     word = (int(dut.dco_coarse.value) << 6) | int(dut.dco_fine.value)
     assert word > 32 << 6, f"code did not rise: {word}"
     # fb_clk toggles at dco_clk / N.
-    edges, prev = 0, 0
-    for _ in range(8 * 10):
+    edges = await count_fb_rises(dut, 8 * 10)
+    assert edges == 10, f"fb_clk rising edges in 80 dco cycles: {edges}"
+
+
+async def count_fb_rises(dut, intervals):
+    """fb_clk rises over `intervals` DCO sample intervals. The first sample
+    is only the baseline, so an already-high level is not a rise."""
+    await RisingEdge(dut.dco_clk)
+    prev = int(dut.fb_clk.value)
+    edges = 0
+    for _ in range(intervals):
         await RisingEdge(dut.dco_clk)
         v = int(dut.fb_clk.value)
         edges += v and not prev
         prev = v
-    assert edges in (9, 10), f"fb_clk rising edges in 80 dco cycles: {edges}"
+    return edges
 
 
 @cocotb.test()
