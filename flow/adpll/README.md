@@ -99,3 +99,7 @@ mkdir -p flow/build
 python flow/adpll/sta/report.py > flow/build/timing.md
 diff -u flow/adpll/sta/timing.md flow/build/timing.md
 ```
+
+With the same OpenROAD build on `PATH`, run `flow/adpll/sta/check-setup.sh`
+to provision an empty PDK root and compare the regenerated ten-corner report
+with the committed file.
