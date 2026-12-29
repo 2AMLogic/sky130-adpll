@@ -1,0 +1,24 @@
+{
+  "schema": "klt.sta.request/1",
+  "_comment": "Internal register paths. Both ideal port clocks use the default 50% duty cycle. Their phases are independent at the digital boundary. See flow/adpll/README.md for the I/O assumptions.",
+  "hdl_toplevel": "adpll_top",
+  "verilog": "../records/adpll_top_synth.v",
+  "pdk": {
+    "cell_library": "sky130_fd_sc_hd",
+    "corners": [
+      "ss_n40C_1v60", "ss_n40C_1v76", "ss_100C_1v60",
+      "tt_025C_1v80", "tt_100C_1v80",
+      "ff_n40C_1v65", "ff_n40C_1v76", "ff_n40C_1v95",
+      "ff_100C_1v65", "ff_100C_1v95"
+    ]
+  },
+  "constraints": {
+    "clocks": [
+      {"port": "ref_clk", "period_ns": 20},
+      {"port": "dco_clk", "period_ns": 5}
+    ],
+    "clock_groups": [["ref_clk"], ["dco_clk"]],
+    "wire_load_model": "Small",
+    "wire_load_mode": "top"
+  }
+}

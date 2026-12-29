@@ -5,8 +5,9 @@ synthesized or post-route netlist. The synthesized leg is now exercised: a
 netlist exists (`flow/adpll/records/adpll_top_synth.v`) and the `top` suite's
 test module runs on it unmodified.
 
-Still not done: **timing back-annotation (SDF)** and the post-route leg. This
-directory contains no timing result.
+The functional run uses zero delay. The same netlist has a separate
+[digital pre-layout static timing record](../../flow/adpll/sta/timing.md).
+Timing back-annotation (SDF) and the post-route leg remain open.
 
 ## What was run
 

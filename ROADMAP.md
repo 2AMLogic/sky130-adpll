@@ -48,7 +48,9 @@ Done and evidenced on `main`:
 - **Gate-level functional re-run** (#70, #114): the `top` suite runs on that
   netlist, zero-delay, with the graded netlist's sha256 recorded and checked
   ([`verification/gate-level/README.md`](verification/gate-level/README.md)).
-  No SDF, no timing result.
+  [Digital pre-layout STA](flow/adpll/sta/timing.md) separately reports both clock
+  domains and the divider limit at ten Liberty corners. SDF and post-layout
+  timing remain open.
 - **DCO structural netlist** (#48): `design/dco.v`, library cells only,
   provisional until cell SPICE (O3). There is no phase-detector netlist.
 - **Pinned environment and smoke runs** (#10): `flow/smoke/`, `sim/pdk-smoke/`.
