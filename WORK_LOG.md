@@ -8,6 +8,14 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-29
+
+- **PR #273**: feat: report digital pre-layout timing across ten Liberty corners
+- **PR #272**: chore(loom): resync installed Loom to v0.20.203
+- **PR #269**: chore(loom): resync installed Loom to v0.20.200
+- **PR #267**: chore(loom): resync installed Loom to v0.20.199
+- **Issue #270** (closed): Report pre-layout timing of the digital part at every corner
+
 ### 2026-12-28
 
 - **PR #266**: test(top): count fb_clk rises over exactly 80 DCO intervals
@@ -255,9 +263,4 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 ### 2026-11-01
 
 - **PR #45**: Bump Repo Skills 0.24.7 -> 0.25.1
-
-### 2026-10-30
-
-- **PR #43**: chore: remove vendored OpenROAD smoke test
-- **Issue #42** (closed): Remove vendored OpenROAD smoke test: flow/smoke already proves the toolchain
 
