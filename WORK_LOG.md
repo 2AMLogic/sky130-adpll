@@ -8,6 +8,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-31
+
+- **PR #247**: docs(spec): add record 0004 reconciling the key reviews on 0003
+
 ### 2026-12-29
 
 - **PR #273**: feat: report digital pre-layout timing across ten Liberty corners
