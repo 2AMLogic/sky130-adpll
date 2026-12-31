@@ -122,7 +122,7 @@ one-sided. Typ is graded at TT/1.80 V/25 °C unless the condition says otherwise
 | 8 | Loop filter | — | digital PI: proportional gain Kp = 2^-a, integral gain Ki = 2^-b, power-of-two shifts | — | Structure fixed; values set by the behavioural model | — | behavioural model |
 | 8a | Word widths (initial) | — | phase error 9 b signed, integrator 24 b, DCO code 12 b (coarse 6 b + fine 6 b) + 2 b sigma-delta dither | — | Re-derived when O4 closes; any change is a spec change | — | behavioural model |
 | 9 | Lock definition | — | \|phase error\| ≤ 4 TDC LSB for 64 consecutive reference cycles, and `lock` asserted | — | Starting from reset, DCO at mid-code | C27 | RTL sim, loop sim |
-| 10 | Lock time | — | ≤ 20 µs | ≤ 20 µs (Fallback ≤ 100 µs, Stretch ≤ 5 µs) | Reset release to first `lock` assertion, worst case over starting code and over fref 10–50 MHz; the Stretch limit over row 1s's references only, 25 and 50 MHz ([0004 §4.5](decisions/0004-key-review-reconciliation.md)) | C27 | RTL sim, loop sim |
+| 10 | Lock time | — | ≤ 20 µs | Target ≤ 20 µs, Fallback ≤ 100 µs, Stretch ≤ 5 µs | Reset release to first `lock` assertion, worst case over starting codes at each reference → output pair (MHz). Target (200/N) → 200 for every integer N from 4 to 20. Fallback 25 → 100 (N = 4). Stretch 25 → 400 (N = 16) and 50 → 400 (N = 8). [0004 §4.5](decisions/0004-key-review-reconciliation.md) | C27 | RTL sim, loop sim |
 | 11 | Period jitter (rms) | — | ≤ 1 % of output period (≤ 50 ps at 200 MHz) | ≤ 1 % at every corner (Fallback ≤ 1 % of the 100 MHz period, ≤ 100 ps; Stretch ≤ 0.5 %) | Method in "Jitter method" below; post-layout only. The Fallback allowance is [0004 §3.7](decisions/0004-key-review-reconciliation.md) | C27 | post-layout transient noise |
 | 11l | Long-term jitter (informational) | — | reported, not graded, with its observation interval | — | Same method; 100-cycle accumulated jitter, its interval stated beside the value: 500 ns at 200 MHz, 1 µs at 100 MHz, 250 ns at 400 MHz | C27 | post-layout transient noise |
 | 12 | Supply | 1.62 V | 1.80 V | 1.98 V | Single 1.8 V core supply, `hd` cells only | C27 | — |
@@ -145,14 +145,10 @@ limit. Each limit applies to its measured delay on its own; the ratio is a
 diagnostic that V1 reports (0003 §2), not a further limit. Any change to the
 pair is the operator's ([0004 §4.3](decisions/0004-key-review-reconciliation.md)).
 
-Note on rows 9 and 10: row 9's predicate counts reference cycles, so
-qualification alone takes 64 / fref: 6.4 µs at 10 MHz, 2.56 µs at 25 MHz and
-1.28 µs at 50 MHz. Row 10's 5 µs Stretch limit therefore cannot cover 10 MHz
-under the present predicate, and is graded over row 1s's 25 and 50 MHz. The
-joint lock decision names each tier's reference and deadline (0003 §1 D). The
-lock window in ps and the
-reset-to-lock time are published by that decision
-([0004 §4.5](decisions/0004-key-review-reconciliation.md)).
+For rows 9 and 10, qualification alone takes 64 / fref with a valid in-window
+sample every reference cycle. That is 6.4 µs at 10 MHz, 2.56 µs at 25 MHz and
+1.28 µs at 50 MHz. The joint lock decision (0003 §1 D) requires the detector
+predicate, phase window in ps and reset-to-lock time for each operating point.
 
 Note on rows 1, 1f, 2 and 3: the committed `design/dco.v` misses rows 2 and 3
 in the pre-layout DCO screen (`sim/dco/README.md`: simulated,
@@ -187,10 +183,12 @@ The table states design requirements. None of them is a delivered capability
 - **Fractional-N (row 5s).** No smallest ratio step and no usable output range
   is claimed (O11).
 - **Loop and lock (rows 7, 9, 10).** A tier's bandwidth, lock window in ps and
-  reset-to-lock time are claimed only together, at a stated reference. If the
-  multi-bit TDC is selected and row 6a holds, row 9's ±4 LSB is at most
-  ±160 ps at the typical LSB limit (40 ps) and ±240 ps at the maximum (60 ps).
-  These are arithmetic bounds from the rows, not results.
+  reset-to-lock time are claimed only together, at a stated reference. For
+  the multi-bit TDC, row 9 accepts signed codes −4 through +4. Row 6a limits
+  the mean tap delay, while the widths of the accepted bins can vary. The TDC
+  window stays held until the signed code map and bounded transitions from
+  the extracted phase sweep establish both edges in ps at each operating point.
+  [0004 §4.5](decisions/0004-key-review-reconciliation.md)
 - **Long-term jitter (row 11l).** No comparison with another part is claimed.
 - **Supply and temperature (row 12, corner sets).** Temperature is the
   simulated device (die) temperature. No ambient-temperature or package rating

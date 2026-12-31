@@ -61,7 +61,7 @@ cited nowhere without them.
 | E10 | V1 can exclude a TDC architecture on an uncharacterized extraction path | Fixed | §3.6. Exclusion needs the O7 round trip or a stated extraction-accuracy bound |
 | M1 | Row 11 lets the 100 MHz Fallback carry 200 ps rms against 3 ps maximum for the cited part | Fixed, tightened | §3.7. Fallback ≤ 1 % of its period (≤ 100 ps rms). No receiver is named, so the receiver budget stays held under 0003 §1 F |
 | M2 | Row 4's 50 % duty and 1 ps rms describe the test source, not a tolerance | Held | §4.4. Row 4 stays the stimulus; per-pair tolerance is open item O9 under the 0003 §1 D decision |
-| M3 | Publish the lock window in ps with reset-to-lock time; bind the 5 µs Stretch limit to its references | Held | §4.5. Rows 9 and 10 stay Proposed under 0003 §1 D; row 10's condition grades the Stretch limit over row 1s's references |
+| M3 | Publish the lock window in ps with reset-to-lock time; bind the 5 µs Stretch limit to its references | Held | §4.5. Rows 9 and 10 stay Proposed under 0003 §1 D. Row 10 gives the reference/output pairs for each tier's deadline |
 | M4 | Keep the 100-cycle interval beside each row 11l value | Fixed | §3.8. Row 11l and the jitter method state the interval per tier |
 | M5 | Report whole-block power at each claimed output and load | Rebutted, clarified | §3.9. 0003 §1 C already requires it; row 13's condition now says so |
 
@@ -346,15 +346,10 @@ called passed. Its findings are numbered P1–P8 here (F1–F8 in the review).
 | P2 | Rows 1/1f/1s: no locked output | No output frequency is claimed | Loaded, locked output across each row's corners |
 | P3 | Rows 4/5: no source tolerance | Ideal stimulus only; the pairs to be verified are listed and none is supported | O9 |
 | P4 | Row 5s: `k` open | No fractional step or range is claimed | O11 |
-| P5 | Rows 7/9/10: bandwidth, window and lock time not published together | Claimed only together, at a stated reference. A conditional window bound from rows 6a and 9 is given; no measured value exists | The joint decision of 0003 §1 D |
+| P5 | Rows 7/9/10: bandwidth, window and lock time not published together | Claimed only together, at a stated reference. Row 9 gives the accepted TDC codes. The physical window stays held | Both window edges at each operating point and the joint decision of 0003 §1 D (§4.5) |
 | P6 | Row 11l: no comparable | No comparison is claimed; the interval stays beside each value (§3.8) | A figure over the same interval |
 | P7 | Row 12 and temperature | Die temperature, no ambient rating; no 1.98 V operation while held | 0003 §1 E |
 | P8 | Row 13: power boundary differs | No advantage is claimed (§3.9) | Total locked power per tier with output, rail and load |
-
-**Supersedes**, in §4.5, "Nothing in this record can publish them earlier" for
-the window bound alone: ±4 LSB × 40 ps = ±160 ps and ±4 LSB × 60 ps =
-±240 ps follow from rows 6a and 9 if B1 is selected. They are not the
-published window of 0003 §1 D.
 
 The operator's 2026-12-23
 [ruling](https://github.com/2AMLogic/sky130-adpll/pull/247#issuecomment-8016387897)
@@ -468,24 +463,33 @@ a real source are open." The row's condition now says "test stimulus".
 
 ### 4.5 Rows 9 and 10 (M3)
 
-0003 §1 D already requires a later record to put the detector-specific
-predicate, each tier's reference frequency and its deadline to the operator
-together, to give the phase window in ps at each operating point, and to
-report reset-to-lock time separately from phase-step recovery. Nothing in
-this record can publish them earlier: the predicate depends on the detector.
+**Held under 0003 §1 D.** The operator considers the detector-specific
+predicate, each tier's reference and its deadline together. For a multi-bit
+TDC, row 9 accepts signed codes −4 through +4 inclusive. Row 6a limits the
+mean tap delay. To obtain the physical window, use the signed code map of the
+extracted TDC and sweep phase at each operating point as in 0003 §2. Bound
+the transitions into and out of the accepted codes relative to zero phase,
+including sweep resolution and capture ambiguity. Report the lower and upper
+edges in ps separately. If either edge is unresolved, the window stays held.
 
-- **Held under:** the joint decision of 0003 §1 D.
-- **Releases on:** acquisition from reset over the specified starting codes
-  and corners, reported with the lock window in ps and the
-  reset-to-qualified-lock time.
-- **Made explicit now:** the note under the parameter table states that row
-  9's predicate takes 64 / fref to qualify — 6.4 µs at 10 MHz, 2.56 µs at
-  25 MHz and 1.28 µs at 50 MHz. Row 10's grading condition took the worst case
-  over 10–50 MHz for every limit, and no loop can meet the Stretch limit of
-  5 µs at 10 MHz under this predicate. **Supersedes** that condition at
-  `3c5d332` for the Stretch limit only: it is graded over row 1s's references,
-  25 and 50 MHz. The Target and Fallback limits keep the 10–50 MHz condition.
-  The joint decision still names each tier's reference and deadline.
+**Proposed row 10 grading.** This supersedes the “over fref 10–50 MHz”
+condition at `3c5d332`. Grade the worst time from reset release to first
+`lock` assertion over the specified starting codes at every C27 corner for
+each pair below.
+
+| Tier | Reference (MHz) | N | Output (MHz) | Deadline |
+|---|---|---|---|---|
+| Target | 200/N | Every integer from 4 to 20 | 200 | ≤ 20 µs |
+| Fallback | 25 | 4 | 100 | ≤ 100 µs |
+| Stretch | 25 | 16 | 400 | ≤ 5 µs |
+| Stretch | 50 | 8 | 400 | ≤ 5 µs |
+
+Qualification alone takes 64 / fref with a valid in-window sample every
+reference cycle. This consumes 2.56 and 1.28 µs at the two Stretch references.
+At 10 MHz it would take 6.4 µs, already longer than the 5 µs Stretch deadline.
+The joint decision requires acquisition evidence from reset for each pair
+with its physical lock window and elapsed time to qualified lock. Report
+phase-step recovery separately.
 
 ### 4.6 Random tap-mismatch DNL (E8, the half row 6b no longer claims)
 
@@ -553,9 +557,8 @@ until then every record in `spec/` reads **Proposed**.
 - Relaxes no limit. One number moves, and it tightens: row 11's Fallback
   clause, 2 % to 1 % (§3.7). The conditions of rows 4, 6b, 11l and 13 are
   narrowed to what the cited method measures. §3.10 narrows the claims made
-  from the rows and adds open item O11; it changes no limit. Row 10's Stretch limit keeps its
-  5 µs and is graded at 25 and 50 MHz, no longer at 10 MHz, where row 9's
-  predicate alone takes longer (§4.5).
+  from the rows and adds open item O11; it changes no limit. Row 10 grades
+  each tier's deadline at the reference/output pairs in §4.5.
 - Touches no file under `design/` or `rtl/` and runs no simulation.
 - Rewrites nothing in 0003, 0002 or 0001 beyond what §3 lists: an amendment
   note at the top of 0003, decision 6 of 0001 and a sizing note in 0002.
@@ -619,13 +622,21 @@ the ratification lane. No agent posts them.
 - **Ring ratio.** For each code column of the frequency table that
   `python3 sim/dco/summarize.py` prints, divide the tt/1.80/25 value by the
   column minimum: 1.66 to 1.99. 60 / 1.99 = 30 ps; 60 / 1.66 = 36 ps.
-- **Claim boundaries (§3.10).** 200 MHz / 4 = 50 MHz and 200 MHz / 20 =
-  10 MHz; 25 × 16 and 50 × 8 are 400 MHz; 4 × 40 = 160 ps and 4 × 60 =
-  240 ps.
+- **TDC lock-window check (§4.5).** Put the transition from code −1 to 0 at
+  zero phase. Give codes −4 through −1 widths of 50 ps each and codes 0
+  through +3 widths of 30 ps each, with 40 ps bins elsewhere. The mean is
+  40 ps and each bin is within ±0.25 LSB DNL, yet the lower lock edge is
+  −200 ps. Repeat with widths of 75, 45 and 60 ps respectively. The mean is
+  60 ps and the lower edge is −300 ps. A window derived from four mean tap
+  delays misses the accepted edge in both cases.
 - **Row 11l.** 100 cycles is 500 ns at 200 MHz, 1 µs at 100 MHz and 250 ns at
   400 MHz.
-- **Rows 9 and 10.** 64 reference cycles are 6.4 µs at 10 MHz, 2.56 µs at
-  25 MHz and 1.28 µs at 50 MHz.
+- **Row 10 test points (§4.5).** Check each pair using fout = N × fref.
+  All 17 Target ratios give 200 MHz, the sole Fallback pair gives 100 MHz,
+  and both Stretch pairs give 400 MHz. As negative controls for Fallback,
+  10 and 50 MHz at fixed N = 4 give 40 and 200 MHz. Exclude both from the
+  100 µs grade. At 10, 25 and 50 MHz the 64-cycle qualification intervals
+  are 6.4, 2.56 and 1.28 µs respectively.
 - **Every disposition points somewhere.** For each row of the §2 table, the
   section named exists and quotes the passage it supersedes.
 - **Links resolve.** Every relative link in this record and in the files it
