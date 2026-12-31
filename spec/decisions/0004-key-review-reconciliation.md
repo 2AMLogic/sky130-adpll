@@ -332,6 +332,35 @@ grading condition of `spec.md` row 13 now reads:
 > at the external `clk_out` load declared under 0003 §1 C, with output
 > frequency, load and rail reported beside each value.
 
+### 3.10 Market review of this record at `fe372d1`: claims narrowed
+
+The market key read this record at `fe372d1` as
+[`uncompetitive`](https://github.com/2AMLogic/sky130-adpll/pull/247#issuecomment-8004339490).
+`spec.md` § "Claim boundaries" answers it by narrowing what the rows may be
+read to offer. No limit moves, no evidence is added, and no finding below is
+called passed. Its findings are numbered P1–P8 here (F1–F8 in the review).
+
+| ID | Finding | Answer | Still needed |
+|---|---|---|---|
+| P1 | Row 11: 100 ps rms against a 3 ps part, with no receiver | No receiver compatibility is claimed. The finding stands | A named receiver and its timing budget, per tier (operator) |
+| P2 | Rows 1/1f/1s: no locked output | No output frequency is claimed | Loaded, locked output across each row's corners |
+| P3 | Rows 4/5: no source tolerance | Ideal stimulus only; the pairs to be verified are listed and none is supported | O9 |
+| P4 | Row 5s: `k` open | No fractional step or range is claimed | O11 |
+| P5 | Rows 7/9/10: bandwidth, window and lock time not published together | Claimed only together, at a stated reference. A conditional window bound from rows 6a and 9 is given; no measured value exists | The joint decision of 0003 §1 D |
+| P6 | Row 11l: no comparable | No comparison is claimed; the interval stays beside each value (§3.8) | A figure over the same interval |
+| P7 | Row 12 and temperature | Die temperature, no ambient rating; no 1.98 V operation while held | 0003 §1 E |
+| P8 | Row 13: power boundary differs | No advantage is claimed (§3.9) | Total locked power per tier with output, rail and load |
+
+**Supersedes**, in §4.5, "Nothing in this record can publish them earlier" for
+the window bound alone: ±4 LSB × 40 ps = ±160 ps and ±4 LSB × 60 ps =
+±240 ps follow from rows 6a and 9 if B1 is selected. They are not the
+published window of 0003 §1 D.
+
+The operator's 2026-12-23
+[ruling](https://github.com/2AMLogic/sky130-adpll/pull/247#issuecomment-8016387897)
+keeps the hold until a named receiver's timing budget justifies the 100 ps
+limit. Narrowing the claim does not release it.
+
 ## 4. Holds
 
 Each finding here stands. The change it needs is a circuit change, a
@@ -523,7 +552,8 @@ until then every record in `spec/` reads **Proposed**.
   (0003 §2, option A).
 - Relaxes no limit. One number moves, and it tightens: row 11's Fallback
   clause, 2 % to 1 % (§3.7). The conditions of rows 4, 6b, 11l and 13 are
-  narrowed to what the cited method measures. Row 10's Stretch limit keeps its
+  narrowed to what the cited method measures. §3.10 narrows the claims made
+  from the rows and adds open item O11; it changes no limit. Row 10's Stretch limit keeps its
   5 µs and is graded at 25 and 50 MHz, no longer at 10 MHz, where row 9's
   predicate alone takes longer (§4.5).
 - Touches no file under `design/` or `rtl/` and runs no simulation.
@@ -589,6 +619,9 @@ the ratification lane. No agent posts them.
 - **Ring ratio.** For each code column of the frequency table that
   `python3 sim/dco/summarize.py` prints, divide the tt/1.80/25 value by the
   column minimum: 1.66 to 1.99. 60 / 1.99 = 30 ps; 60 / 1.66 = 36 ps.
+- **Claim boundaries (§3.10).** 200 MHz / 4 = 50 MHz and 200 MHz / 20 =
+  10 MHz; 25 × 16 and 50 × 8 are 400 MHz; 4 × 40 = 160 ps and 4 × 60 =
+  240 ps.
 - **Row 11l.** 100 cycles is 500 ns at 200 MHz, 1 µs at 100 MHz and 250 ns at
   400 MHz.
 - **Rows 9 and 10.** 64 reference cycles are 6.4 µs at 10 MHz, 2.56 µs at

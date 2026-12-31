@@ -12,7 +12,8 @@ Tiers match the README table: **Target** = 200 MHz integer-N, **Fallback** =
 Integer-N must close before fractional-N influences the loop architecture.
 The README table is the draft summary, made to match this file at ratification;
 until then, where the two differ (row 11's Fallback allowance), this file is
-the reference.
+the reference. "Claim boundaries" below limits what any row, here or in the
+README table, may be read to offer.
 
 ## Corner sets
 
@@ -113,7 +114,7 @@ one-sided. Typ is graded at TT/1.80 V/25 °C unless the condition says otherwise
 | 4 | Reference input frequency | 10 MHz | 25 MHz | 50 MHz | Test stimulus: an ideal source at the block boundary, 50 % duty, ≤ 1 ps rms jitter. Tolerance to a real source's duty and jitter is open (O9) | n/a (boundary) | testbench |
 | 5 | Multiplication N (integer-N, Target) | 4 | 8 | 20 | N = fout / fref, integer, fout = 200 MHz | C27 | RTL + loop sim |
 | 5f | Multiplication (Fallback) | fixed N = 4 | N = 4 | fixed N = 4 | fref = 25 MHz fixed | C27 | RTL + loop sim |
-| 5s | Multiplication (Stretch) | integer 8 | — | fractional-N (sigma-delta, 1/2^k step) | Not designed until integer-N closes | C27 | — |
+| 5s | Multiplication (Stretch) | integer 8 | — | fractional-N (sigma-delta, 1/2^k step; k open, O11) | Not designed until integer-N closes; no fractional ratio or range is claimed | C27 | — |
 | 6 | Phase detector | — | multi-bit TDC (delay line of `hd` cells) | — | See decision record | — | — |
 | 6a | TDC resolution (one LSB) | — | ≤ 40 ps | ≤ 60 ps | Mean per-tap delay under the extracted layout, with the DCO running | C27+skew | TDC cell SPICE, post-layout |
 | 6b | TDC range | ≥ 1 DCO period at the slowest corner (see note) | 1 DCO period | — | Linear range; systematic DNL ≤ 1 LSB over C27+skew at nominal local devices. Random mismatch DNL is not graded; it is open item O10 ([0004 §3.4, §4.6](decisions/0004-key-review-reconciliation.md)) | C27+skew | TDC cell SPICE, post-layout |
@@ -164,6 +165,40 @@ dithered result is O3's. The rows stay Proposed, held
 under 0003 §1 C
 ([0004 §4.1, §4.2](decisions/0004-key-review-reconciliation.md)).
 
+## Claim boundaries
+
+The table states design requirements. None of them is a delivered capability
+([0004 §3.10](decisions/0004-key-review-reconciliation.md)).
+
+- **Receiver (row 11).** No receiver of `clk_out` is named. No tier's jitter
+  limit is derived from a receiver's timing budget, and no compatibility with
+  any receiver, interface standard, converter clock or link clock is claimed.
+  The operator's hold of 2026-12-23
+  ([ruling](https://github.com/2AMLogic/sky130-adpll/pull/247#issuecomment-8016387897))
+  stands until a named receiver's timing budget justifies the 100 ps limit.
+- **Output frequency (rows 1, 1f, 1s).** None is claimed until the loop is
+  shown locked, with its output loaded, at every corner of that row. The
+  open-loop DCO screen establishes no locked output.
+- **Reference and N (rows 4, 5, 5f, 5s).** The only source considered is row
+  4's ideal stimulus. No real-source duty or jitter tolerance is claimed (O9).
+  The pairs still to be verified are: Target, integer N = 4 to 20 with
+  fref = 200 MHz / N (50 MHz down to 10 MHz); Fallback, 25 MHz with N = 4;
+  Stretch, 25 MHz with N = 16 and 50 MHz with N = 8. No pair is supported yet.
+- **Fractional-N (row 5s).** No smallest ratio step and no usable output range
+  is claimed (O11).
+- **Loop and lock (rows 7, 9, 10).** A tier's bandwidth, lock window in ps and
+  reset-to-lock time are claimed only together, at a stated reference. If the
+  multi-bit TDC is selected and row 6a holds, row 9's ±4 LSB is at most
+  ±160 ps at the typical LSB limit (40 ps) and ±240 ps at the maximum (60 ps).
+  These are arithmetic bounds from the rows, not results.
+- **Long-term jitter (row 11l).** No comparison with another part is claimed.
+- **Supply and temperature (row 12, corner sets).** Temperature is the
+  simulated device (die) temperature. No ambient-temperature or package rating
+  is claimed. No operation at 1.98 V is claimed while those points are held.
+- **Power (row 13).** No power advantage over any other part is claimed. Row
+  13's boundary is the whole block, which may differ from a vendor's per-PLL
+  current.
+
 ## Jitter method
 
 Every recorded jitter figure must restate these items next to the number.
@@ -210,3 +245,4 @@ Each names the measurement that settles it. None is settled by guessing a number
 | O8 | The DCO's (and, once selected, the detector's) placement region rectangles, tap order and expected pitch, and the `klt` / OpenROAD mechanism that enforces them | The first constrained placement (#29) and its passing check; until then only the approach of `placement-constraints.md` is put forward ([0004 §3.1](decisions/0004-key-review-reconciliation.md)). A TDC candidate layout built before detector selection (0003 §5 step 2) still declares and checks its own placement values; they do not settle this item. Placement-region and fixed ordered-instance support was built in [2AMLogic/klayout-tools#4804](https://github.com/2AMLogic/klayout-tools/issues/4804); confirming it in the wheel is part of the klt pin bump the ROADMAP names |
 | O9 | The duty range and the reference-jitter statistic and interval under which each claimed reference/output pair acquires and stays locked | A source-compatibility bench per 0003 §1 A, with acquisition and sustained-lock evidence at those limits for each pair, in the joint lock decision of 0003 §1 D ([0004 §4.4](decisions/0004-key-review-reconciliation.md)) |
 | O10 | Random tap-mismatch DNL and yield of the delay line, which row 6b's systematic figure does not cover. Applies only if the multi-bit TDC (B1) is selected | Monte Carlo mismatch on the extracted line over C27+skew, with sample count, seeds, estimator, confidence level, limit and a deterministic negative control declared before the run, reported by `klt yield` (T1 item 6); owned by the detector decision of 0003 §2 ([0004 §4.6](decisions/0004-key-review-reconciliation.md)) |
+| O11 | Fractional-N resolution and range: `k` in the `1/2^k` ratio step, the smallest supported output step in Hz for each reference, and the usable ratio and output range | The release record for row 5s that [0003](decisions/0003-spec-ratification.md) calls for, after integer-N closes ([0004 §3.10](decisions/0004-key-review-reconciliation.md)) |
