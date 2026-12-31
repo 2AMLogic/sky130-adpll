@@ -76,15 +76,18 @@ of S1 was not read from its record (GAP).
 
 **Costs and risks.**
 - **Range/area/power (the O2 question).** Row 6b asks for ≥ 1 DCO period at the
-  slowest corner: 1 / 150 MHz = 6.67 ns. At 40 ps/tap that is
-  6.67 ns / 40 ps ≈ 167 taps; at the 60 ps max in row 6a ≈ 111 taps. [D]
+  slowest corner: 1 / 150 MHz ≈ 6,666.7 ps. For a full line, round up
+  the count to cover that period: 167 taps at 40 ps/tap and 112 taps at
+  the 60 ps max in row 6a. [D]
   Power per tap at sky130 `hd` and the toggle rate are not in the spec and not
   established by the sources consulted: **GAP**. See §4.
   *Sizing note (decision [`0004`](0004-key-review-reconciliation.md) §3.2):*
-  167 and 111 are counts at a single tap delay. 0003 §2 sizes one tap count
-  to cover that period at every corner, so the count to build follows the
-  fastest tap: 251 taps at 26.6 ps in 0003's worked example, against 191 at
-  35 ps, before allowances. [D]
+  167 and 112 are counts at a single tap delay. For the full line, 0003 §2
+  sizes one tap count to cover that period at every corner, so the count to
+  build follows the fastest tap: 251 taps at 26.6 ps in 0003's worked
+  example, against 191 at 35 ps, before allowances. A hybrid uses a coarse
+  counter and a fine line that covers the coarse interval, with continuous
+  combined coverage of the period across rollover. [D]
 - LSB varies with PVT. In `sky130_fd_sc_hd` the spread of a nominal cell delay
   across C27+skew is expected to be large (order of 2–3× between SS/1.62 V/125 °C
   and FF/1.98 V/−40 °C) [A, unquantified; must be measured — spec 6a]. A fixed
@@ -138,8 +141,8 @@ emphasis on loop delay (abstract-level; equations not full-text verified).
 Answer status: **GAP — not answerable from the sources consulted.**
 
 What is established: the tap count follows from the spec ([D], §2), 167 at
-40 ps and 111 at 60 ps, each a count at a single tap delay (see the sizing
-note in §2). What is not: (a) dynamic power per `hd` tap at the
+40 ps and 112 at 60 ps, each a full-line count at a single tap delay (see
+the sizing note in §2). What is not: (a) dynamic power per `hd` tap at the
 operating toggle rate, (b) the leakage at 125 °C/FF/1.98 V, (c) the fraction of
 2 mW left after the DCO. None of the consulted abstracts gives sky130 figures.
 
@@ -218,7 +221,8 @@ is authorised by this record.
 - S1 was resolved on 2026-10-24 against the DOI registry and IEEE Xplore
   record (see Source verification status); confirm the DOI resolves to the
   cited paper.
-- Confirm arithmetic: 1/150 MHz = 6.67 ns; /40 ps = 167; /60 ps = 111.
+- Confirm arithmetic: 1/150 MHz ≈ 6,666.7 ps; rounding up gives 167 taps
+  at 40 ps and 112 at 60 ps. At 60 ps, 111 taps span only 6,660 ps.
 - Confirm no row of `spec.md` or the README changed (`git diff --stat`).
 
 ## References

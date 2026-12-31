@@ -2,9 +2,10 @@
 
 Status: Proposed (part of decision 0001; amended by decision
 [`0004`](decisions/0004-key-review-reconciliation.md) §3.1 and §3.6). This
-records the approach and how it is checked. Nothing here has been run; the
-exact `klt` and OpenROAD commands are open until the first attempt, and every
-gap found is filed against `2AMLogic/klayout-tools` as generic tool friction.
+records the approach and how it is checked. Placement checks for this block
+are still to be run. The block-specific `klt` and OpenROAD commands are open
+until the first attempt, and every gap found is filed against
+`2AMLogic/klayout-tools` as generic tool friction.
 
 ## Scope of this file
 
@@ -44,8 +45,11 @@ passing check is archived with the candidate's evidence. Those values are not
 the production values, which stay open (O8).
 
 Mechanism for either clause: OpenROAD placement regions/groups, or pre-placed
-instances with FIXED status, driven through `klt`. Which is available and how
-`klt` expresses it is the first thing to find out (O8).
+instances with FIXED status, driven through `klt`.
+[Placement-feature smoke evidence on main](https://github.com/2AMLogic/sky130-adpll/blob/c3a74244b80b2d77a108ad1b525f06c2373870ea/flow/placement-features/README.md)
+checks both mechanisms with its pinned klt 0.10.10 wheel at the place stage
+only. The block-specific commands, values and checks through routing
+remain open (O8).
 
 Routing of the ring and delay-line nets is kept inside the region (no
 detours) where the router allows it.
@@ -73,14 +77,20 @@ recorded with it. A round trip without a declared tolerance has not passed.
 The gap found is filed as tool friction if it is awkward.
 
 Until then the path is uncharacterized, and what a result taken through it
-may conclude is bounded (0004 §3.6). A V1 result may **size** a detector: a
-lower bound on usable tap delay gives a sufficient tap count. It may not yet
-**exclude** one, because an extraction error can manufacture a resolution or
-power miss. A V1 result may exclude an architecture only after the round trip
-passes on the same route, or with a stated extraction-accuracy bound for tap
-delay, the exclusion holding at the end of the bound that favours the
-architecture. Either way every admissible sizing must miss a limit, including
-the smallest one, with the fewest taps, that the delay bounds, resolution
-limits and row 6b's span allow: the count must cover the required DCO period
-at every C27+skew corner, so it is set by the fastest corner's tap delay
-(0004 §3.6).
+may conclude is bounded (0004 §3.6). A V1 result may **size** a detector. For
+a full line, a lower bound on usable tap delay gives a sufficient tap count
+to cover the required DCO period at every C27+skew corner. For a hybrid, size
+the fine line to cover its coarse interval and bound the combined span
+through rollover. A V1 result may **exclude** an architecture only after
+the round trip passes on the same route, or with a stated extraction-accuracy
+bound for tap delay and a miss that survives the allowed uncertainty.
+
+Either way, demonstrate a limit miss for every admissible sizing under 0003
+§2. For the full line this includes the smallest count compatible with the
+delay bounds, row 6a's resolution limits and full-period span. For the hybrid,
+check every admissible counter width, coarse interval and fine-line length
+combination, bounding continuous full-period coverage across rollover at
+every C27+skew corner. Assess both row 6a limits and whole-block power for
+each implementation with its actual tap load and any counter and readout
+power included, as in 0003 §2 and 0004 §3.6. Unresolved sizings leave the
+exclusion inconclusive.

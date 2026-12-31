@@ -121,8 +121,8 @@ one-sided. Typ is graded at TT/1.80 V/25 °C unless the condition says otherwise
 | 7 | Loop bandwidth | fref / 100 | fref / 50 | fref / 20 | Closed-loop −3 dB of the linearised model, then confirmed from step response | C27 | behavioural model, then loop sim |
 | 8 | Loop filter | — | digital PI: proportional gain Kp = 2^-a, integral gain Ki = 2^-b, power-of-two shifts | — | Structure fixed; values set by the behavioural model | — | behavioural model |
 | 8a | Word widths (initial) | — | phase error 9 b signed, integrator 24 b, DCO code 12 b (coarse 6 b + fine 6 b) + 2 b sigma-delta dither | — | Re-derived when O4 closes; any change is a spec change | — | behavioural model |
-| 9 | Lock definition | — | \|phase error\| ≤ 4 TDC LSB for 64 consecutive reference cycles, and `lock` asserted | — | Starting from reset, DCO at mid-code | C27 | RTL sim, loop sim |
-| 10 | Lock time | — | ≤ 20 µs | Target ≤ 20 µs, Fallback ≤ 100 µs, Stretch ≤ 5 µs | Reset release to first `lock` assertion, worst case over starting codes at each reference → output pair (MHz). Target (200/N) → 200 for every integer N from 4 to 20. Fallback 25 → 100 (N = 4). Stretch 25 → 400 (N = 16) and 50 → 400 (N = 8). [0004 §4.5](decisions/0004-key-review-reconciliation.md) | C27 | RTL sim, loop sim |
+| 9 | Lock definition | — | \|phase error\| ≤ 4 TDC LSB for 64 consecutive reference cycles, and `lock` asserted | — | Starting from reset, DCO at mid-code. Each qualifying cycle needs a fresh valid in-window result. | C27 | RTL sim, loop sim |
+| 10 | Lock time | — | ≤ 20 µs | Target ≤ 20 µs, Fallback ≤ 100 µs, Stretch ≤ 5 µs | Reset release to first `lock` assertion, independently qualified as in the note below. Reject an assertion before qualification; record the first independently qualified window's elapsed time. Worst case over starting codes at each reference → output pair (MHz). Target (200/N) → 200 for every integer N from 4 to 20. Fallback 25 → 100 (N = 4). Stretch 25 → 400 (N = 16) and 50 → 400 (N = 8). [0004 §4.5](decisions/0004-key-review-reconciliation.md) | C27 | RTL sim, loop sim |
 | 11 | Period jitter (rms) | — | ≤ 1 % of output period (≤ 50 ps at 200 MHz) | ≤ 1 % at every corner (Fallback ≤ 1 % of the 100 MHz period, ≤ 100 ps; Stretch ≤ 0.5 %) | Method in "Jitter method" below; post-layout only. The Fallback allowance is [0004 §3.7](decisions/0004-key-review-reconciliation.md) | C27 | post-layout transient noise |
 | 11l | Long-term jitter (informational) | — | reported, not graded, with its observation interval | — | Same method; 100-cycle accumulated jitter, its interval stated beside the value: 500 ns at 200 MHz, 1 µs at 100 MHz, 250 ns at 400 MHz | C27 | post-layout transient noise |
 | 12 | Supply | 1.62 V | 1.80 V | 1.98 V | Single 1.8 V core supply, `hd` cells only | C27 | — |
@@ -131,13 +131,17 @@ one-sided. Typ is graded at TT/1.80 V/25 °C unless the condition says otherwise
 | 15 | Signoff | DRC clean, LVS clean, STA and post-layout re-verified | | | Through `klt` | — | layout flow |
 
 Note on 6b: range is stated relative to the DCO period at the *slowest* corner
-(about 6.7 ns if the slow-corner DCO is at its 150 MHz floor). The tap count
-is set by the *fastest* tap corner, because one count must cover that period
-at every corner of [0003 §2](decisions/0003-spec-ratification.md). About 170
-taps (6,666.7 ps / 40 ps) is the typical-corner count at row 6a's typical
-limit; 0003's worked example gives 191 taps at its typical 35 ps and 251 at its
-fastest 26.6 ps before allowances, and sizes the line at 251. The area and power cost of that delay line is the main risk to
-row 13 and is open item O2.
+(about 6.7 ns if the slow-corner DCO is at its 150 MHz floor). For the full
+line, the tap count is set by the *fastest* tap corner, because one count
+must cover that period at every corner of
+[0003 §2](decisions/0003-spec-ratification.md). About 170 taps
+(6,666.7 ps / 40 ps) is the typical-corner count at row 6a's typical
+limit; 0003's worked example gives 191 taps at its typical 35 ps and 251 at
+its fastest 26.6 ps before allowances, and sizes the line at 251.
+For a hybrid, the fine line covers the coarse interval and the combined
+counter/fine code map must cover the period continuously through rollover
+at every required corner. The area and power of the sized TDC are the
+main risk to row 13 and open item O2.
 
 Note on 6a: ≤ 40 ps typical and ≤ 60 ps maximum together allow a
 worst-to-typical delay ratio of at most 60 / 40 = 1.5 for a tap at the typical
@@ -147,18 +151,28 @@ pair is the operator's ([0004 §4.3](decisions/0004-key-review-reconciliation.md
 
 For rows 9 and 10, qualification alone takes 64 / fref with a valid in-window
 sample every reference cycle. That is 6.4 µs at 10 MHz, 2.56 µs at 25 MHz and
-1.28 µs at 50 MHz. The joint lock decision (0003 §1 D) requires the detector
-predicate, phase window in ps and reset-to-lock time for each operating point.
+1.28 µs at 50 MHz. The grader independently counts consecutive qualifying
+reference cycles. A missing, invalid, stale or out-of-window result restarts
+qualification. At the first `lock` assertion the count must be at least 64,
+including the asserting cycle. An early assertion fails even if a later
+window qualifies. Record elapsed cycles and accepted samples at first
+assertion, and the elapsed time from reset release to the first assertion
+and to the end of the first independently qualified window (its 64th
+qualifying cycle). Both times must meet the row 10 deadline. A missing assertion or
+qualification timeout fails. The joint lock decision (0003 §1 D) requires
+the detector predicate, phase window in ps and reset-to-lock time for each
+operating point and 0003 §2's physical acquisition criteria for
+detector-selection evidence.
 
-Note on rows 1, 1f, 2 and 3: the committed `design/dco.v` misses rows 2 and 3
-in the pre-layout DCO screen (`sim/dco/README.md`: simulated,
-ideal wires, 10 fF on `clk_out`, 30 of the 45 C27+skew points, eight code
-pairs). Its sampled range is 236.3–1326.2 MHz, so no sampled code runs at or
-below 200 MHz and 100 MHz is nowhere in range; its sampled fine step is
-−0.014 % to +0.515 % against the 0.1 % maximum (the one negative value changes
-sign at a finer timestep), taken from static codes without dither, so the full
-dithered result is O3's. The rows stay Proposed, held
-under 0003 §1 C
+Note on rows 1, 1f, 2 and 3: the pre-layout screen of `design/dco.v`
+(`sim/dco/README.md`: simulated, ideal wires, 10 fF on `clk_out`, 30 of the
+45 C27+skew points, eight code pairs) gives a sampled range of
+236.3–1326.2 MHz. No sampled code runs at or below 200 MHz, and the sampled
+range misses row 2's lower end. The sampled adjacent fine step is
+−0.014 % to +0.515 % from static codes without dither. The 29 positive steps
+exceed row 3's numerical 0.1 % threshold, and the one negative value changes
+sign at a finer timestep. The full range and after-dither grade remain O3's.
+The rows stay Proposed, held under 0003 §1 C
 ([0004 §4.1, §4.2](decisions/0004-key-review-reconciliation.md)).
 
 ## Claim boundaries
@@ -234,13 +248,13 @@ Each names the measurement that settles it. None is settled by guessing a number
 | ID | Question | Settled by |
 |---|---|---|
 | O1 | Which PDK corner files implement C27 / C27+skew for `sky130_fd_sc_hd` | **File mapping recorded** ("Corner sets" above); `sim/dco/records.json` carries the executing worker's PDK stamp, model-library hash and simulator identity, and `sim/dco/worker-digest/` the worker image's cell-deck digest, which equals the installed deck. **Still open under 0003 §1 E (#2):** 1.98 V device-bias evidence for the 15 held points, the STA grading-set definition, and approval of the grading grids |
-| O2 | Is a delay line sized by [0003 §2](decisions/0003-spec-ratification.md) affordable in the 2 mW budget and area: one tap count covering the slowest DCO period at every C27+skew corner, so set by the fastest tap (191 to 251 taps before allowances in 0003's worked example; about 170 is the typical-corner count) | Characterize one tap and a 16-tap segment extracted; extrapolate; revisit row 6b range or add a coarse counter. A V1 result may size a line; it may exclude one only under [0004 §3.6](decisions/0004-key-review-reconciliation.md) |
+| O2 | Is a TDC sized by [0003 §2](decisions/0003-spec-ratification.md) affordable in the 2 mW budget and area: a full line sized by the fastest tap (191 to 251 taps before allowances in the worked example) or a hybrid sized by the coarse interval and fine-line span through rollover, with continuous coverage of the slowest DCO period at every C27+skew corner | Characterize one tap and a 16-tap segment extracted; extrapolate using each implementation's tap load, including any counter and readout. A V1 result may size a detector; it may exclude an architecture only under [0004 §3.6](decisions/0004-key-review-reconciliation.md) |
 | O3 | DCO tuning range and fine LSB actually achieved by the chosen structure at each corner | SPICE sweep of the DCO code over C27+skew, pre- then post-layout |
 | O4 | PI gains and word widths | Behavioural loop model (see `placement-constraints.md` for the layout side); gains must meet rows 7, 9, 10 over the DCO gain spread from O3 |
 | O5 | Calibration of equivalent noise injection to device thermal noise | Compare an ngspice small ring with injected noise against a published or analytical ring-oscillator phase-noise estimate |
 | O6 | Pinned harness reference from a sibling (for example `sky130-modexp`) | Tracked in #3; recorded in `reuse.lock.json` there, not here |
 | O7 | Path from extracted placed-block parasitics into ngspice | See `placement-constraints.md` § Extraction hand-off: a round trip on a small ring within a tolerance declared before the run. A V1 result may exclude an architecture only after that round trip passes on the same route, or with a stated extraction-accuracy bound ([0004 §3.6](decisions/0004-key-review-reconciliation.md)) |
-| O8 | The DCO's (and, once selected, the detector's) placement region rectangles, tap order and expected pitch, and the `klt` / OpenROAD mechanism that enforces them | The first constrained placement (#29) and its passing check; until then only the approach of `placement-constraints.md` is put forward ([0004 §3.1](decisions/0004-key-review-reconciliation.md)). A TDC candidate layout built before detector selection (0003 §5 step 2) still declares and checks its own placement values; they do not settle this item. Placement-region and fixed ordered-instance support was built in [2AMLogic/klayout-tools#4804](https://github.com/2AMLogic/klayout-tools/issues/4804); confirming it in the wheel is part of the klt pin bump the ROADMAP names |
+| O8 | The DCO's (and, once selected, the detector's) placement region rectangles, tap order and expected pitch, and the `klt` / OpenROAD mechanism that enforces them | The first constrained placement (#29) and its passing checks after placement and routing; until then only the approach of `placement-constraints.md` is put forward ([0004 §3.1](decisions/0004-key-review-reconciliation.md)). A TDC candidate layout built before detector selection (0003 §5 step 2) still declares and checks its own placement values. [Placement-feature smoke evidence on main](https://github.com/2AMLogic/sky130-adpll/blob/c3a74244b80b2d77a108ad1b525f06c2373870ea/flow/placement-features/README.md) verifies region enforcement and fixed order in the pinned klt 0.10.10 wheel at the place stage. The PLL's placement inputs, mechanism and post-route check remain open |
 | O9 | The duty range and the reference-jitter statistic and interval under which each claimed reference/output pair acquires and stays locked | A source-compatibility bench per 0003 §1 A, with acquisition and sustained-lock evidence at those limits for each pair, in the joint lock decision of 0003 §1 D ([0004 §4.4](decisions/0004-key-review-reconciliation.md)) |
 | O10 | Random tap-mismatch DNL and yield of the delay line, which row 6b's systematic figure does not cover. Applies only if the multi-bit TDC (B1) is selected | Monte Carlo mismatch on the extracted line over C27+skew, with sample count, seeds, estimator, confidence level, limit and a deterministic negative control declared before the run, reported by `klt yield` (T1 item 6); owned by the detector decision of 0003 §2 ([0004 §4.6](decisions/0004-key-review-reconciliation.md)) |
 | O11 | Fractional-N resolution and range: `k` in the `1/2^k` ratio step, the smallest supported output step in Hz for each reference, and the usable ratio and output range | The release record for row 5s that [0003](decisions/0003-spec-ratification.md) calls for, after integer-N closes ([0004 §3.10](decisions/0004-key-review-reconciliation.md)) |

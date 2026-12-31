@@ -100,6 +100,12 @@ OpenROAD mechanism that enforces them are open item **O8** of
 check, and a change to them is a spec change. 0001 decision 6 is read the
 same way.
 
+The [placement-feature smoke on main](https://github.com/2AMLogic/sky130-adpll/blob/c3a74244b80b2d77a108ad1b525f06c2373870ea/flow/placement-features/README.md)
+establishes region enforcement and fixed ordered placement at the place
+stage using main's pinned klt 0.10.10 wheel. It uses the 10-cell smoke
+netlist. O8 still needs the PLL's actual placement inputs, their enforcement
+and passing checks after placement and after routing.
+
 The TDC delay-line clause of `placement-constraints.md` depends on rows 6a
 and 6b and on the TDC cells, all held in 0003 §1 B. It is therefore part of
 §1 B, not §1 A: as a production constraint it binds only if the operator
@@ -122,26 +128,29 @@ which stay held in §1 B and open under O8.
 affordable in the power budget and area"), open item O2 of `spec.md` and the
 note on row 6b.
 
-0003 §2 sizes one tap count that covers the required span at every C27+skew
-corner, so the count follows the fastest tap, not the typical one. O2 now
-reads:
+For the full line, 0003 §2 sizes one tap count that covers the required span
+at every C27+skew corner, so the count follows the fastest tap. For a hybrid,
+the coarse counter and fine line jointly cover that same period across
+rollover. O2 now reads:
 
-> Whether a delay line sized by 0003 §2 — one tap count covering the slowest
-> DCO period at every C27+skew corner, set by the fastest tap — is affordable
-> in the power budget and area.
+> Whether a TDC sized by 0003 §2 is affordable in the power budget and area:
+> a full line with one tap count covering the slowest DCO period at every
+> C27+skew corner, or a hybrid with the same continuous coverage from its
+> coarse counter and fine line together.
 
-The arithmetic, for the 6,666.7 ps period of a 150 MHz DCO:
+The full-line arithmetic, for the 6,666.7 ps period of a 150 MHz DCO:
 
 | Tap delay | Count | What it is |
 |---|---|---|
 | 40 ps | 6,666.7 / 40 = 166.7 → 167 | The typical-corner count at row 6a's typical limit: the former "≈170" |
+| 60 ps | 6,666.7 / 60 = 111.1 → 112 | A single-corner count at row 6a's maximum |
 | 35 ps | 6,666.7 / 35 = 190.5 → 191 | 0003 §2's worked typical point |
 | 26.6 ps | 6,666.7 / 26.6 = 250.6 → 251 | 0003 §2's worked fastest point; the count to size, before allowances |
 
-"≈170" understates the line by about 1.5× (251 / 167 = 1.50). Row 6a's 60 ps
-maximum gives 111.1 taps at a single corner and is not a sizing count.
-0002 §2 and §4 derive 167 and 111 as single-delay counts; they carry a note
-saying so, and their arithmetic is unchanged.
+"≈170" understates the full line by about 1.5× in this example
+(251 / 167 = 1.50). The single-delay counts in 0002 §2 and §4 are covering
+counts of 167 at 40 ps and 112 at 60 ps, rounded up. The 60 ps example's
+111 taps would span only 6,660 ps. Hybrid sizing follows §3.6.
 
 ### 3.3 Smoke provenance (E4)
 
@@ -210,27 +219,41 @@ either direction: too much extracted capacitance inflates tap delay (a false
 row 6a miss) and power per tap, and too short a delay inflates the tap count,
 so delay-line power. The rule is now:
 
-- A V1 result may **size** an implementation. A lower bound on usable tap
-  delay gives the largest, and therefore a sufficient, tap count, and that
-  sizing's area and power are estimated at it. A miss there applies to that
-  sizing only (0003 §2).
+- A V1 result may **size** an implementation. For the full line, a lower
+  bound on usable tap delay across C27+skew gives a sufficient tap count
+  for the required DCO period, with allowances for loading and end effects.
+  For a hybrid, size the counter for the required period and the fine line
+  for the coarse interval, bounding continuous coverage across rollover.
+  Estimate area and power for the implementation so sized. A miss there
+  applies to that sizing only (0003 §2).
 - A V1 result may not **exclude** the full line or the hybrid, and so may not
   open the bang-bang branch (0003 §2, item 2), unless one of these holds for
   the extraction route its segment went through:
   1. the O7 round trip has been run on that route and passed within a
      tolerance declared before the run; or
-  2. an extraction-accuracy bound for tap delay is stated with its source, and
-     the exclusion holds at whichever end of the bound favours the
-     architecture.
+  2. an extraction-accuracy bound for tap delay is stated with its source,
+     and the miss holds throughout the allowed extraction uncertainty,
+     using bounds on the quantities that establish it.
 - Either way, exclusion still needs what 0003 §2 asks: every admissible
-  sizing misses a limit, including the smallest one compatible with the delay
-  bounds, row 6a's resolution limits and row 6b's span. A sizing is admissible
-  only if its count covers the required DCO period at every C27+skew corner,
-  so the count is set by the usable tap delay at the fastest corner. For a
-  row 6a miss, the delay's lower bound must still exceed the limit. For a
-  power miss, take the **fewest** taps: the count at the largest
-  fastest-corner usable tap delay that the delay bounds and row 6a's limits
-  allow, with power at its lower bound.
+  sizing demonstrably misses a limit. Apply the architecture's span rule:
+  - **Full line.** One installed tap count must cover the required DCO
+    period at every C27+skew corner, including loading and end effects.
+    For exclusion consider even the **fewest** taps compatible with that
+    span: the count at the largest fastest-corner usable tap delay that the
+    bounds and row 6a's limits allow.
+  - **Hybrid.** For each admissible split, use the counter width, coarse
+    interval and fine-line length at the actual tap load. Bound the
+    continuous span of the combined code map across coarse/fine rollover
+    at every C27+skew corner, including end effects and capture ambiguity.
+    The fine line covers the coarse interval; the combined span must cover
+    the required DCO period.
+- For each sizing check both row 6a limits at its tap load. A resolution
+  miss requires the delay's lower bound to exceed the applicable limit.
+  A power miss requires a whole-block lower bound above the power limit
+  at a required operating point. Include all installed taps, capture and
+  readout, any coarse counter, the DCO, digital logic and output driver at
+  the declared load and activity (0003 §2). Each admissible split needs
+  this assessment or a bound that covers it.
 - Worked case, from 0003 §6's check: a 26.6 ps lower bound on the
   fastest-corner tap delay suggests 251 taps, but "a 35 ps minimum" there
   would need only 191 (before allowances). While the bounds allow that 35 ps,
@@ -239,13 +262,21 @@ so delay-line power. The rule is now:
   0003 §2. If the fastest corner is known to reach 26.6 ps, 191 taps span only
   191 × 26.6 ps = 5,080.6 ps of the 6,666.7 ps period, so that sizing is
   inadmissible.
+- Hybrid coverage example: at 26.6 ps per usable tap, 64 fine taps span
+  1,702.4 ps. A counter resolving four contiguous 1,680 ps intervals could
+  cover 6,720 ps with that fine line. If the continuous span is established
+  through rollover at all required corners, it meets the example's
+  6,666.7 ps range with fewer than 251 fine taps. The full-line power
+  estimate cannot exclude this hybrid. Its resolution and whole-block
+  power remain to be checked.
 - Otherwise the exclusion is inconclusive and the placeholder is retained.
 
 O7 accordingly gains a release condition. The round trip's tolerance is
 declared before the round trip is run and recorded with it; a round trip
 without a declared tolerance has not passed. No tolerance value is set here.
 0003 §6's check already asks for the same discipline ("a power miss at 251
-alone leaves the full line unresolved").
+alone leaves the full line unresolved"). Both full-line and hybrid exclusion
+must be established before the bang-bang branch opens.
 
 ### 3.7 Row 11: the Fallback allowance (M1)
 
@@ -370,24 +401,26 @@ stages. The netlist fixes that nominal drive increment. It does not fix the
 frequency increment, which varies across corners, and row 3 grades the step
 after dither over the whole fine range.
 
-The screen shows a miss at the points it sampled: eight static code pairs at
-30 of the 45 C27+skew points, without dither. At its 20 ps timestep the
-adjacent fine step (32,31)→(32,32) is positive at 29 points, at 1.5–5.1× the
-0.1 % maximum. At the thirtieth (sf/1.62 V/−40 °C) it is −0.0140 %, but its
-sign depends on the timestep: local repeats in
+The screen tests eight static code pairs at 30 of the 45 C27+skew points,
+without dither. At its 20 ps timestep the adjacent fine step
+(32,31)→(32,32) is positive at 29 points, at 1.5–5.1× the numerical 0.1 %
+threshold of row 3. At the thirtieth (sf/1.62 V/−40 °C) it is −0.0140 %,
+but its sign depends on the timestep: local repeats in
 [`sim/dco/README.md`](../../sim/dco/README.md) give +0.2353 % at 10 ps and
 +0.2347 % at 5 ps. The endpoint-derived mean step is +0.55 % to +1.16 %,
-5.5–11.6× the maximum. An endpoint mean cannot show monotonicity, DNL or
-dither behaviour over the fine range. The full dithered result is O3's.
+5.5–11.6× that numerical threshold. An endpoint mean cannot show
+monotonicity, DNL or dither behaviour over the fine range. The full
+after-dither grade is O3's.
 
 - **Held under:** the topology decision of 0003 §1 C, which is the
   operator's.
 - **Releases on:** either a ring, revised or not, whose full-code O3 sweep
   over C27+skew, pre- then post-layout, meets row 3 after dither; or a new
   record in which the operator revises row 3.
-- **Until then:** row 3 is Proposed, and the committed netlist misses it in
-  the sampled screen. Changing the unit weight is a circuit change to
-  `design/dco.v`: separate work, not filed by this record.
+- **Until then:** row 3 is Proposed. Sampled static steps exceed its
+  numerical threshold and the after-dither grade remains open. Changing
+  the unit weight is a circuit change to `design/dco.v`: separate work,
+  not filed by this record.
 
 The screen bears on rows 1, 1f and 2 the same way. Its sampled range is
 236.3–1326.2 MHz: the proposed 160–240 MHz margin window is inside the sampled
@@ -473,9 +506,22 @@ including sweep resolution and capture ambiguity. Report the lower and upper
 edges in ps separately. If either edge is unresolved, the window stays held.
 
 **Proposed row 10 grading.** This supersedes the “over fref 10–50 MHz”
-condition at `3c5d332`. Grade the worst time from reset release to first
-`lock` assertion over the specified starting codes at every C27 corner for
-each pair below.
+condition at `3c5d332`. Independently count consecutive reference cycles
+from reset release with a fresh valid result satisfying row 9's in-window
+predicate. A missing, invalid or stale result, or an out-of-window sample,
+restarts that count. Apply the physical edge and frequency criteria of
+0003 §2 to detector-selection evidence.
+
+At the first `lock` assertion the independent count must be at least 64,
+including the asserting cycle. Reject any assertion before qualification,
+even if a later run qualifies. Record elapsed cycles and accepted samples
+at first assertion, and elapsed time from reset release to the end of the
+first independently qualified 64-cycle window. Both the first assertion
+and independent qualification must occur by the tier's deadline. A missing
+assertion or a qualification timeout also fails. Grade the worst elapsed
+time from reset release to the qualified first assertion over the specified
+starting codes at every C27 corner for each pair below, including pipeline
+fill as in 0003 §2.
 
 | Tier | Reference (MHz) | N | Output (MHz) | Deadline |
 |---|---|---|---|---|
@@ -523,7 +569,8 @@ reviews and is cited here with its limits:
   (32,63), (33,0). It is not a sweep of the full code.
 - Frequency is the reciprocal of the mean interval between rising VDD/2
   crossings of `clk` from 10 ns to 60 ns, at a 20 ps timestep.
-- Not a grade: row 2 is graded post-layout and O3 stays open.
+- Partial screen: row 2 is graded post-layout, row 3 after dither, and
+  O3 stays open.
 
 Figures cited in this record, recomputed on 2026-12-23 from the committed
 reports with `python3 sim/dco/summarize.py` (exit 0, all 240 units usable,
@@ -533,8 +580,8 @@ one worker build), and independently from the crossing timestamps in
 | Quantity | Value | Where used |
 |---|---|---|
 | Sampled frequency range | 236.3 MHz (ss/1.62 V/−40 °C, code (0,0)) to 1326.2 MHz (ff/1.80 V/125 °C, code (63,63)) | §3.7, §4.1, §4.2 |
-| Adjacent fine step (32,31)→(32,32) | −0.014 % to +0.515 % of f; 29 positive, 1 negative at a 20 ps timestep (the negative one, −0.0140 %, is +0.2347 % at 5 ps); the positive steps are 1.5–5.1× row 3's 0.1 % maximum | §4.1 |
-| Endpoint-derived mean fine step | +0.55 % to +1.16 % of f, 5.5–11.6× the maximum | §4.1 |
+| Adjacent fine step (32,31)→(32,32) | −0.014 % to +0.515 % of f; 29 positive, 1 negative at a 20 ps timestep (the negative one, −0.0140 %, is +0.2347 % at 5 ps); the positive static steps are 1.5–5.1× row 3's numerical 0.1 % threshold | §4.1 |
+| Endpoint-derived mean fine step | +0.55 % to +1.16 % of f, 5.5–11.6× that numerical threshold | §4.1 |
 | Coarse carry (32,63)→(33,0) | −36.24 % to −51.45 % of the starting frequency; −44.264 % to −69.269 % of the midpoint frequency | §4.2 |
 | Typical / slowest frequency at one code (TT/1.80 V/25 °C over ss/1.62 V/−40 °C) | 1.66 to 1.99 over the eight codes; 1.81 at (32,32) | §4.3 |
 | Banks not ordered as named | Fine span exceeds coarse span at 21 of 30 points | §4.2 |
@@ -561,7 +608,8 @@ until then every record in `spec/` reads **Proposed**.
   each tier's deadline at the reference/output pairs in §4.5.
 - Touches no file under `design/` or `rtl/` and runs no simulation.
 - Rewrites nothing in 0003, 0002 or 0001 beyond what §3 lists: an amendment
-  note at the top of 0003, decision 6 of 0001 and a sizing note in 0002.
+  note at the top of 0003, decision 6 of 0001, and the sizing note and
+  covering-count arithmetic in 0002.
 - Files no issue. The circuit work that would release §4.1 and §4.2, and the
   V1–V3 plan that would release §4.3, await the operator's direction on #2
   (ROADMAP, open questions 2 and 3).
@@ -604,9 +652,17 @@ the ratification lane. No agent posts them.
   percentage divides the signed step by the midpoint of its two frequencies.
   The carry has two series: 36.24–51.45 % divides the drop by the starting
   frequency, (32,63); 44.264–69.269 % divides it by the midpoint.
-- **Tap counts.** 1 / 150 MHz = 6,666.7 ps. Divide by 40, 35 and 26.6 ps and
-  round up: 167, 191, 251. 251 / 167 = 1.50. 191 × 26.6 = 5,080.6 ps, short of
-  one period.
+- **Tap counts.** 1 / 150 MHz ≈ 6,666.7 ps. Divide by 60, 40, 35 and
+  26.6 ps and round up: 112, 167, 191, 251. 111 × 60 = 6,660 ps, short of one
+  period. 251 / 167 = 1.50. 191 × 26.6 = 5,080.6 ps, also short of one period.
+- **V1 hybrid exclusion (§3.6).** With usable taps of 26.6 ps, four contiguous
+  coarse intervals of 1,680 ps and 64 fine taps give 6,720 ps combined span
+  and 1,702.4 ps fine span, enough to cover one 150 MHz period through
+  rollover in this idealized example. Reject an exclusion based only on
+  the full line's 251-tap power miss. As negative controls, 63 taps span
+  1,675.8 ps and leave a rollover gap, while three intervals cover only
+  5,040 ps. The span check must reject either. A power bound straddling the
+  limit for an otherwise admissible hybrid leaves exclusion inconclusive.
 - **C5.** Of its five points (`spec.md`, corner sets), exactly TT/1.80 V/25 °C,
   SS/1.62 V/125 °C and SS/1.62 V/−40 °C are at or below 1.80 V.
 - **Smoke provenance.** `jq -r '.environment.remote.worker_environment.pdk.stamp_text,
@@ -637,6 +693,19 @@ the ratification lane. No agent posts them.
   10 and 50 MHz at fixed N = 4 give 40 and 200 MHz. Exclude both from the
   100 µs grade. At 10, 25 and 50 MHz the 64-cycle qualification intervals
   are 6.4, 2.56 and 1.28 µs respectively.
+- **Row 10 qualification (§4.5).** At the 25 MHz Stretch reference, use
+  63 fresh valid in-window samples, one invalid cycle, then at least
+  64 fresh valid in-window samples, with all other acquisition criteria
+  satisfied. For this cycle-aligned example the present RTL's held counter
+  can first assert at cycle 65 (2.60 µs), when the independent count is one.
+  Reject that assertion and report the first uninterrupted window ending
+  at cycle 128 (5.12 µs), also beyond 5 µs. Repeat at 50 MHz. Both the
+  assertion and independent qualification times (1.30 and 2.56 µs) meet
+  the 5 µs deadline, yet the early assertion still fails. As a positive
+  control, a contiguous 64-sample run with assertion at cycle 64 at
+  25 MHz (2.56 µs) qualifies.
+  As another negative control, a qualifying window by cycle 64 with no
+  assertion until cycle 126 (5.04 µs) misses the deadline.
 - **Every disposition points somewhere.** For each row of the §2 table, the
   section named exists and quotes the passage it supersedes.
 - **Links resolve.** Every relative link in this record and in the files it
