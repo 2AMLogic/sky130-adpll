@@ -8,7 +8,8 @@ driving [klayout-tools](https://github.com/2AMLogic/klayout-tools),
 cocotb + Icarus and Yosys/OpenROAD on the digital side, and ngspice for the
 timing-critical cells.
 
-**Status: spec Proposed (not ratified), design under way.** The digital RTL —
+**Status: partial spec ratification on merge of [decision 0005](spec/decisions/0005-group-a-ratification.md).**
+The output frequencies, jitter, lock time and power are still Proposed. The digital RTL —
 loop filter, divider, lock detect, DCO code path, top level — is written and
 verified at the RTL level with cocotb suites, and a pre-layout synthesized
 gate-level netlist of the top level is recorded under `flow/adpll/records/`.
@@ -56,25 +57,29 @@ somewhere a purely digital or purely analog block does not.
   that repo's ring VCO, charge pump, and analog loop filter have no
   counterpart here.
 
-## Target specification (DRAFT — engineering to ratify, see issue #2)
+## Target specification
 
-| Parameter | Target | Fallback | Stretch |
-|---|---|---|---|
-| Output frequency | 200 MHz | 100 MHz | 400 MHz |
-| Reference input | 10–50 MHz | 25 MHz fixed | — |
-| Multiplication | integer-N | fixed N | fractional-N |
-| Period jitter (rms, simulated, post-layout) | ≤ 1% of the output period | ≤ 2% | ≤ 0.5% |
-| Lock time | ≤ 20 µs | ≤ 100 µs | ≤ 5 µs |
-| Supply / power | 1.8 V core cells; ≤ 2 mW | ≤ 5 mW | ≤ 1 mW |
-| Implementation | standard cells only, no custom analog | — | — |
-| Signoff | DRC + LVS clean, STA and post-layout re-verified | — | — |
+Only the clauses in the **Group A** column take effect on merge after both
+current-head keys pass. Every other entry is **Proposed**. The
+[full spec](spec/spec.md) also covers the digital PI, corner planning and
+DCO placement requirements.
+
+| Parameter | Target | Fallback | Stretch | Group A |
+|---|---|---|---|---|
+| Output frequency | 200 MHz | 100 MHz | 400 MHz | — |
+| Reference input | 10–50 MHz | 25 MHz fixed | 25 or 50 MHz at 400 MHz | Ideal test stimulus only (row 4). Real-source tolerance is open. |
+| Multiplication | integer-N | fixed N | integer-N at 400 MHz, fractional-N separately proposed | Integer-N first. Ratios stay Proposed. |
+| Period jitter (rms, post-layout target) | ≤ 1% of the output period | ≤ 1% (100 ps at 100 MHz) | ≤ 0.5% | — |
+| Lock time | ≤ 20 µs | ≤ 100 µs | ≤ 5 µs | — |
+| Supply / power | 1.8 V core cells, ≤ 2 mW | ≤ 5 mW | ≤ 1 mW | Single rail, minimum and nominal supply as design inputs (row 12). |
+| Implementation | standard cells only, no custom analog | — | — | HD standard cells throughout. |
+| Signoff | DRC + LVS clean, STA and post-layout re-verified | — | — | DRC and LVS acceptance gates only. |
 
 Maturity ladder: spec ratified → loop modelled and RTL verified → DCO and
 TDC characterized post-layout → full loop simulated post-layout across PVT →
 layout DRC/LVS-clean → shuttle seat → measured silicon. **Current position:
-before the first rung — spec Proposed (not ratified); RTL verified at the RTL
-level; top-level netlist synthesized pre-layout; no post-layout
-characterization yet.**
+before full spec ratification.** The controller has RTL verification and a
+pre-layout synthesized netlist. Post-layout characterization is still open.
 
 ## Cold start
 
@@ -88,7 +93,7 @@ commit: `flow/smoke/records/environment.json`. Vendored scripts: `reuse.lock.jso
 ## Repo layout
 
 ```
-spec/          target spec + decision records (Proposed, not ratified)
+spec/          target spec + decision records, with clause-level status in 0005
 rtl/           loop filter, divider, lock detect, DCO code path, top level
 design/        structural netlists: the DCO ring (no phase detector yet)
 flow/          digital flow: smoke checks + synthesized netlist records

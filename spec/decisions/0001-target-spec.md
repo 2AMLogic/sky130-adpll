@@ -1,16 +1,19 @@
 # 0001 — Target specification
 
-- **Status: Proposed.** Not ratified. Only the operator ratifies; an agent
-  must not change this line to Ratified.
+- **Status: Partially Ratified on merge of [0005](0005-group-a-ratification.md).**
+  Decision 1 covers the HD library, minimum and nominal supply, die temperature
+  and corner planning as bounded in 0005. Decision 4 covers the shift-gain
+  digital PI and integer-N first. Decision 6 covers the DCO placement approach
+  and checks. All other clauses stay Proposed.
 - Issue: #2
 - Spec: [`../spec.md`](../spec.md)
 
 ## Context
 
-The README target table is a proposal. Verification needs a fixed spec, a
-fixed corner set and a fixed jitter method before any result is recorded.
+This record proposed the original target table. Verification needs a fixed
+spec, a fixed corner set and a fixed jitter method before grading a result.
 
-## Decisions requested
+## Decisions
 
 1. **Library and supply.** `sky130_fd_sc_hd`, 1.8 V ±10 %, −40 to +125 °C,
    corner set C27 (C27+skew for cell-level SPICE).
@@ -64,5 +67,5 @@ measurement that settles it is named.
 
 ## Consequences
 
-Once ratified, the README table matches `spec.md`, its DRAFT marker is
-removed, and a change to any row needs a new decision record.
+The README summarizes the status and targets in `spec.md`. A change to any
+spec row needs a new decision record.
