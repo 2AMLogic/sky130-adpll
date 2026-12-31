@@ -1,20 +1,19 @@
 # DCO and TDC placement constraints — approach
 
-Status: Proposed (part of decision 0001; amended by decision
-[`0004`](decisions/0004-key-review-reconciliation.md) §3.1 and §3.6). This
-records the approach and how it is checked. Placement checks for this block
-are still to be run. The block-specific `klt` and OpenROAD commands are open
+**Status: Partially Ratified on merge of [0005](decisions/0005-group-a-ratification.md).**
+The DCO placement approach and checks are in scope. The production TDC
+clause stays Proposed under [0004 §3.1](decisions/0004-key-review-reconciliation.md).
+Placement checks for this block are still to be run.
+The block-specific `klt` and OpenROAD commands are open
 until the first attempt, and every gap found is filed against
 `2AMLogic/klayout-tools` as generic tool friction.
 
 ## Scope of this file
 
-This file is the **approach**. It contains no region rectangle coordinates,
-no tap order, no expected pitch value and no enforcing command, so none of
-those is put forward for approval: decision 0003 §1 A puts forward the
-approach and its check only. The values and the mechanism are open item O8 of
-[`spec.md`](spec.md), settled by the first constrained placement (#29) and
-its passing check. Once they exist they are hashed inputs to the check, and a
+The actual region rectangles, tap order, expected pitch and enforcement
+mechanism are open item O8 of [`spec.md`](spec.md), settled by the first
+constrained placement (#29) and its passing check. Once they exist the
+placement values are hashed inputs to the check, and a
 change to them is a spec change.
 
 ## Why

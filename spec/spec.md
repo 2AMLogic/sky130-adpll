@@ -1,24 +1,24 @@
-# Target specification — PROPOSED
+# Target specification
 
-Status: **Proposed** (decision records `decisions/0001-target-spec.md`,
-`0003-spec-ratification.md` and `0004-key-review-reconciliation.md`). Agents
-do not ratify this spec; the operator does. Every number below is a **design
-target**, not a result. No row has a graded result; each cites the evidence
-that will grade it. A pre-layout DCO screen bears on rows 1, 1f, 2 and 3 (see
-the notes under the table).
+**Status: Partially Ratified on merge of [decision 0005](decisions/0005-group-a-ratification.md).**
+Only the design requirements listed there take effect when the EE and market
+keys pass at the ratification PR's head and it merges. All other clauses stay
+**Proposed**. Each row names the evidence needed to grade it. The pre-layout
+DCO screen bears on rows 1, 1f, 2 and 3 (see the notes under the table).
 
 Tiers match the README table: **Target** = 200 MHz integer-N, **Fallback** =
 100 MHz / 25 MHz fixed reference, **Stretch** = 400 MHz and fractional-N.
 Integer-N must close before fractional-N influences the loop architecture.
-The README table is the draft summary, made to match this file at ratification;
-until then, where the two differ (row 11's Fallback allowance), this file is
-the reference. "Claim boundaries" below limits what any row, here or in the
-README table, may be read to offer.
+The [README table](../README.md#target-specification) summarizes these
+requirements. The claim boundaries below apply to both tables.
 
 ## Corner sets
 
-Library: `sky130_fd_sc_hd` (high-density, 1.8 V core). Supply 1.80 V ±10 %
-(1.62 – 1.98 V). Temperature −40 °C to +125 °C. No narrower set is argued for.
+Group A fixes the `sky130_fd_sc_hd` library, the 1.62 V minimum and 1.80 V
+nominal supply as design inputs, and −40 °C to +125 °C die temperature for
+test planning. The full 1.80 V ±10 % range (1.62 – 1.98 V) and grading grids
+are Proposed. Group A covers C27 and C27+skew for planning and only the
+three runnable C5 points for iteration smoke.
 
 | Set | Definition | Used for |
 |---|---|---|
@@ -103,6 +103,8 @@ changes.
 
 "Corners" is the set the row is graded over. "—" in min or max means the row is
 one-sided. Typ is graded at TT/1.80 V/25 °C unless the condition says otherwise.
+All rows are **Proposed** except for the clauses marked **group A**, effective
+on merge of 0005. Row 11 and its receiver-budget hold are detailed below.
 
 | # | Parameter | Min | Typ | Max | Grading condition | Corners | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -111,7 +113,7 @@ one-sided. Typ is graded at TT/1.80 V/25 °C unless the condition says otherwise
 | 1s | Output frequency (Stretch) | 400 MHz at every corner | 400 MHz | — | fref = 25 MHz or 50 MHz, N = 16 or 8 | C27 | post-layout loop sim |
 | 2 | DCO tuning range | 150 MHz | — | ≥ 300 MHz | Open-loop sweep of full code; the range must contain 200 MHz with ≥ 20 % margin on both sides at every corner (so process spread cannot push the lock point to a code limit) | C27+skew | DCO cell SPICE, post-layout |
 | 3 | DCO frequency resolution (fine LSB, after dither) | — | 0.05 % of f (100 kHz at 200 MHz) | 0.1 % of f | Mean frequency step between adjacent fine codes, measured over the whole fine range | C27+skew | DCO cell SPICE |
-| 4 | Reference input frequency | 10 MHz | 25 MHz | 50 MHz | Test stimulus: an ideal source at the block boundary, 50 % duty, ≤ 1 ps rms jitter. Tolerance to a real source's duty and jitter is open (O9) | n/a (boundary) | testbench |
+| 4 | Reference input frequency (**group A**: ideal stimulus only) | 10 MHz | 25 MHz | 50 MHz | Test stimulus: an ideal source at the block boundary, 50 % duty, ≤ 1 ps rms jitter. Tolerance to a real source's duty and jitter is open (O9) | n/a (boundary) | testbench |
 | 5 | Multiplication N (integer-N, Target) | 4 | 8 | 20 | N = fout / fref, integer, fout = 200 MHz | C27 | RTL + loop sim |
 | 5f | Multiplication (Fallback) | fixed N = 4 | N = 4 | fixed N = 4 | fref = 25 MHz fixed | C27 | RTL + loop sim |
 | 5s | Multiplication (Stretch) | integer 8 | — | fractional-N (sigma-delta, 1/2^k step; k open, O11) | Not designed until integer-N closes; no fractional ratio or range is claimed | C27 | — |
@@ -119,16 +121,16 @@ one-sided. Typ is graded at TT/1.80 V/25 °C unless the condition says otherwise
 | 6a | TDC resolution (one LSB) | — | ≤ 40 ps | ≤ 60 ps | Mean per-tap delay under the extracted layout, with the DCO running | C27+skew | TDC cell SPICE, post-layout |
 | 6b | TDC range | ≥ 1 DCO period at the slowest corner (see note) | 1 DCO period | — | Linear range; systematic DNL ≤ 1 LSB over C27+skew at nominal local devices. Random mismatch DNL is not graded; it is open item O10 ([0004 §3.4, §4.6](decisions/0004-key-review-reconciliation.md)) | C27+skew | TDC cell SPICE, post-layout |
 | 7 | Loop bandwidth | fref / 100 | fref / 50 | fref / 20 | Closed-loop −3 dB of the linearised model, then confirmed from step response | C27 | behavioural model, then loop sim |
-| 8 | Loop filter | — | digital PI: proportional gain Kp = 2^-a, integral gain Ki = 2^-b, power-of-two shifts | — | Structure fixed; values set by the behavioural model | — | behavioural model |
+| 8 | Loop filter (**group A**: PI structure only) | — | digital PI: proportional gain Kp = 2^-a, integral gain Ki = 2^-b, power-of-two shifts | — | Structure fixed; values set by the behavioural model | — | behavioural model |
 | 8a | Word widths (initial) | — | phase error 9 b signed, integrator 24 b, DCO code 12 b (coarse 6 b + fine 6 b) + 2 b sigma-delta dither | — | Re-derived when O4 closes; any change is a spec change | — | behavioural model |
 | 9 | Lock definition | — | \|phase error\| ≤ 4 TDC LSB for 64 consecutive reference cycles, and `lock` asserted | — | Starting from reset, DCO at mid-code. Each qualifying cycle needs a fresh valid in-window result. | C27 | RTL sim, loop sim |
 | 10 | Lock time | — | ≤ 20 µs | Target ≤ 20 µs, Fallback ≤ 100 µs, Stretch ≤ 5 µs | Reset release to first `lock` assertion, independently qualified as in the note below. Reject an assertion before qualification; record the first independently qualified window's elapsed time. Worst case over starting codes at each reference → output pair (MHz). Target (200/N) → 200 for every integer N from 4 to 20. Fallback 25 → 100 (N = 4). Stretch 25 → 400 (N = 16) and 50 → 400 (N = 8). [0004 §4.5](decisions/0004-key-review-reconciliation.md) | C27 | RTL sim, loop sim |
 | 11 | Period jitter (rms) | — | ≤ 1 % of output period (≤ 50 ps at 200 MHz) | ≤ 1 % at every corner (Fallback ≤ 1 % of the 100 MHz period, ≤ 100 ps; Stretch ≤ 0.5 %) | Method in "Jitter method" below; post-layout only. The Fallback allowance is [0004 §3.7](decisions/0004-key-review-reconciliation.md) | C27 | post-layout transient noise |
 | 11l | Long-term jitter (informational) | — | reported, not graded, with its observation interval | — | Same method; 100-cycle accumulated jitter, its interval stated beside the value: 500 ns at 200 MHz, 1 µs at 100 MHz, 250 ns at 400 MHz | C27 | post-layout transient noise |
-| 12 | Supply | 1.62 V | 1.80 V | 1.98 V | Single 1.8 V core supply, `hd` cells only | C27 | — |
+| 12 | Supply (**group A**: single rail, minimum and nominal only) | 1.62 V | 1.80 V | 1.98 V | Single 1.8 V core supply, `hd` cells only | C27 | — |
 | 13 | Power | — | ≤ 2 mW | ≤ 2 mW (Fallback ≤ 5 mW, Stretch ≤ 1 mW) | Average supply current × VDD with the loop locked at the tier's frequency: the whole block (DCO + detector + digital, including any output divider), at the external `clk_out` load declared under [0003 §1 C](decisions/0003-spec-ratification.md), with output frequency, load and rail reported beside each value ([0004 §3.9](decisions/0004-key-review-reconciliation.md)) | C27 | post-layout transient |
-| 14 | Implementation | standard cells only, no custom analog | | | Netlist contains only library cells; a hand-drawn cell is a spec change | — | netlist audit |
-| 15 | Signoff | DRC clean, LVS clean, STA and post-layout re-verified | | | Through `klt` | — | layout flow |
+| 14 | Implementation (**group A**: HD standard cells only) | standard cells only, no custom analog | | | Netlist contains only library cells; a hand-drawn cell is a spec change | — | netlist audit |
+| 15 | Signoff (**group A**: DRC and LVS gates only) | DRC clean, LVS clean, STA and post-layout re-verified | | | Through `klt` | — | layout flow |
 
 Note on 6b: range is stated relative to the DCO period at the *slowest* corner
 (about 6.7 ns if the slow-corner DCO is at its 150 MHz floor). For the full
@@ -180,12 +182,13 @@ The rows stay Proposed, held under 0003 §1 C
 The table states design requirements. None of them is a delivered capability
 ([0004 §3.10](decisions/0004-key-review-reconciliation.md)).
 
-- **Receiver (row 11).** No receiver of `clk_out` is named. No tier's jitter
+- **Receiver (row 11, Proposed).** No receiver of `clk_out` is named. No tier's jitter
   limit is derived from a receiver's timing budget, and no compatibility with
   any receiver, interface standard, converter clock or link clock is claimed.
   The operator's hold of 2026-12-23
   ([ruling](https://github.com/2AMLogic/sky130-adpll/pull/247#issuecomment-8016387897))
-  stands until a named receiver's timing budget justifies the 100 ps limit.
+  holds record 0003 and row 11 until a named receiver's timing budget
+  justifies the 100 ps Fallback limit.
 - **Output frequency (rows 1, 1f, 1s).** None is claimed until the loop is
   shown locked, with its output loaded, at every corner of that row. The
   open-loop DCO screen establishes no locked output.

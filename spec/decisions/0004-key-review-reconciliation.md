@@ -1,15 +1,15 @@
 # 0004 — Reconciliation of the EE and market key reviews on 0003
 
-- **Status: Proposed.** Not ratified. Only the operator ratifies; an agent
-  must not change this line to Ratified.
+- **Status: Proposed.** This is the reconciliation record from PR #247.
+  [0005](0005-group-a-ratification.md) names the clauses taken forward.
 - Issue: #2 (an issue, not a PR). Record reconciled:
   [`0003-spec-ratification.md`](0003-spec-ratification.md) as merged at
   `3aa3348b` in PR #149.
 - Authorization: operator ruling on #2, 2026-12-23, attended `/fleet:decide`
   round `20261223-r48`, `r47-n109`, revision 2. Do not ratify yet; open a
   reconciliation PR that answers the EE `request-changes` findings and the
-  market `uncompetitive` verdict on 0003. Final ratification returns to the
-  operator.
+  market `uncompetitive` verdict on 0003. Section 7 records the subsequent
+  December 31 ruling on ratification.
 - **Unchanged by this record:** every `Status` line, the README draft marker,
   the phase-detector placeholder, and every file under `design/` and `rtl/`.
   No simulation was run to write it.
@@ -71,9 +71,8 @@ five are held (E5–E7, M2, M3). E8's fix also leaves one quantity held
 
 ## 3. Amendments
 
-Each item names the passage it supersedes. 0003 carries an amendment note at
-its top and is otherwise unchanged, so the reviews stay checkable against the
-text they reviewed.
+Each item names the passage it supersedes. PR #247 added an amendment note
+to 0003. Its original proposal can be read at the reviewed head `3aa3348b`.
 
 ### 3.1 Placement scope (E1, E2)
 
@@ -319,8 +318,7 @@ relative allowance, 1 % of its own period:
 Tags as in 0002: [D] derived by arithmetic from a spec row, [A] an assumption
 of this record.
 
-This is a tightening. It makes no result pass and no finding pass. It is a
-Proposed number like every other, for the operator to accept or replace. The
+The tighter Fallback limit remains Proposed. The
 Target's own 1 % is likewise not derived from a receiver, so 0003 §1 F's hold
 on row 11 stands unchanged for both tiers: before release, identify the clock
 consumer's timing requirement, and show how each tier's allowance fits its
@@ -331,10 +329,8 @@ The comparison the market key drew is not withdrawn: 100 ps rms remains far
 from the cited 3 ps maximum, and the block stays a digital-core clock, not a
 link or converter clock.
 
-The README table still shows ≤ 2 % for the Fallback. It is the draft summary
-(`README.md` is content-hashed in the T1 item 10 record) and is brought into
-line with `spec.md` when the operator ratifies (0001, Consequences). Until
-then `spec.md` row 11 is the reference.
+PR #247 tightened the Fallback allowance in `spec.md`. The README now
+summarizes the same Proposed ≤ 1 % limit. Row 11 remains held under §7.
 
 ### 3.8 Row 11l: the observation interval (M4)
 
@@ -593,11 +589,9 @@ of §4.3. It measures no jitter or power, so it transfers nothing to rows 11 or
 
 ## 6. What this record does not do
 
-It is not ratified, and merging this PR does not ratify it.
-
-Key approval at a PR head is a review verdict. The operator ratifies on #2,
-by instructing that each `Status` line flip and the README marker come off;
-until then every record in `spec/` reads **Proposed**.
+The two key verdicts at `3a204be` applied to PR #247. Its merge completed
+the reconciliation and left every requirement Proposed. The scope submitted
+for ratification and its separate review are recorded in §7.
 
 - Chooses no phase detector. The multi-bit TDC stays the placeholder
   (0003 §2, option A).
@@ -616,26 +610,25 @@ until then every record in `spec/` reads **Proposed**.
 - Changes no hold of 0003 §1 E: the 1.98 V endpoint and the grading grids
   stay as they were.
 
-## 7. Return to the operator
+## 7. Ratification and outstanding decisions
 
-After this record merges, final ratification returns to the operator on #2.
-The decisions waiting there:
+The [2026-12-31 ruling on #2](https://github.com/2AMLogic/sky130-adpll/issues/2#issuecomment-8254611525)
+retired the operator-only ratification exception of December 23. Under
+#16708, independent EE and market keys at the ratification PR's current
+head decide ratification. When both pass, merge ratifies the clauses listed
+in [0005](0005-group-a-ratification.md).
 
-1. Whether the scope 0003 §1 names, as amended here, is ratified.
-2. Which detector option to take: A, B1 or B2 (0003 §2).
-3. Whether row 11's Fallback allowance stands at 1 % (§3.7) or a named
-   receiver's timing budget replaces it.
-4. Whether the next step on the DCO is a redesigned ring against rows 2 and 3,
-   or a revision of those targets (§4.1, §4.2).
-
-The operator names the scope ratified so that the text approved and the text
-merged agree. The `Status` lines and the README marker then change on the
-operator's instruction.
-
-Fresh EE and market key verdicts at this record's head are requested through
-the ratification lane. No agent posts them.
+The operator still chooses among detector options A, B1 and B2 (0003 §2),
+decides whether to authorize V0–V3 and any simulation spend, and decides
+whether to redesign the DCO or revise rows 2 and 3 (§4.1, §4.2).
+Record 0003 and row 11 stay Proposed pending a named receiver's timing
+budget justifying the 100 ps Fallback limit (§3.7).
+[Receiver-budget ruling](https://github.com/2AMLogic/sky130-adpll/pull/247#issuecomment-8016387897)
 
 ## 8. Validation of this record (what a reviewer should check)
+
+These checks describe the reconciliation at PR #247's final head
+(`3a204be`). Run them in a checkout of that revision.
 
 - **0003 is unchanged but for its amendment note, and `design/dco.v` is
   unchanged.** `git diff --stat 3aa3348b HEAD --

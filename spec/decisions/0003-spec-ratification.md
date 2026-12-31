@@ -1,11 +1,12 @@
-# 0003 — Spec ratification: the scope proposed for operator approval
+# 0003 — Spec ratification proposal and phase-detector options
 
-- **Status: Proposed.** Not ratified. Only the operator ratifies; an agent
-  must not change this line to Ratified.
+- **Status: Proposed.** The [receiver-budget ruling](https://github.com/2AMLogic/sky130-adpll/pull/247#issuecomment-8016387897)
+  holds this record until a named receiver's timing budget justifies the
+  100 ps jitter limit. [0005](0005-group-a-ratification.md) addresses only
+  the amended group A clauses.
 - Issue: #19 (child of #2). Spec tracker: #2 (an issue, not a PR).
 - Authorization: operator ruling on #2, 2026-10-24, attended fleet:decide
-  round 20261024-r1, Q10 option 1 — open the ratification PR; the operator
-  ratifies, agents do not.
+  round 20261024-r1, Q10 option 1, to open the original proposal (PR #149).
 - Records in scope, as of `ba95b1c` (2026-11-22): [`../spec.md`](../spec.md),
   [`0001-target-spec.md`](0001-target-spec.md),
   [`0002-phase-detector-comparison.md`](0002-phase-detector-comparison.md),
@@ -13,30 +14,28 @@
 - **Unchanged by this record:** every spec number, every `Status: Proposed`
   line in the records above, and the README draft status.
 - **Amended by [`0004-key-review-reconciliation.md`](0004-key-review-reconciliation.md)
-  (Proposed).** Operator ruling on #2, 2026-12-23: do not ratify yet. The
-  scope in §1 is **not ratified**. 0004 §3 supersedes the
+  (Proposed).** The 2026-12-23 ruling on #2 called for reconciliation.
+  0004 §3 supersedes the
   `placement-constraints.md` and O2 rows and the corner-set row of §1 A, the
   smoke-provenance sentence of §1 E, the Fallback-allowance sentence of §1 F
   and the exclusion rule of §2 stage 1; 0004 §4 holds findings E5, E6, E7, M2,
-  M3 and the random-mismatch half of E8 under named gates. The text below is otherwise as merged at
-  `3aa3348b`. Section 4's clause named the PR that carried this record
-  (#149, merged 2026-12-04); it ratifies nothing through any later PR, and
-  final ratification is the operator's act on #2.
+  M3 and the random-mismatch half of E8 under named gates. See §4 for
+  the disposition of the original proposal.
 
 ## Context
 
 0001 proposed the target spec and asked the operator to confirm or choose the
 phase detector. The operator asked for an evidence-led comparison first; 0002
 delivered it and recommends that neither detector be ratified on the present
-evidence. This record puts the reference, loop, supply, implementation and
-physical-verification requirements in §1 A to the operator. The remaining
-groups identify the choices or evidence needed before the operator can bind
-those requirements. All values refer to the source records at `ba95b1c`.
+evidence. This record proposed the design requirements in §1 A. Groups B–F
+identify requirements that await further choices or evidence. Values below
+refer to the source records at `ba95b1c`, subject to the amendments above.
 
 ## 1. Scope proposed for ratification
 
-Option A puts group A forward as written and authorizes the bounded plan in
-§2. Group B contains the phase-detector choice. Groups C through F stay
+Option A originally coupled group A to the bounded plan in §2. The group A
+ratification in 0005 leaves authorization for that plan with the operator.
+Group B contains the phase-detector choice. Groups C through F stay
 **Proposed** under every detector option.
 
 ### A. Numeric and architecture targets outside the phase-detector fork
@@ -850,8 +849,8 @@ the batch fleet) and zero transient-noise campaigns.
 
 **The options.**
 
-- **A — keep the TDC placeholder (0002 §6–7, recommended).** Operator
-  approval would bind group A and authorize V0–V3 within the cap. Groups B
+- **A — keep the TDC placeholder (0002 §6–7, recommended).** This option
+  asks the operator to authorize V0–V3 within the cap. Groups B
   through F stay **Proposed** as enumerated in §1. The operator
   chooses the detector in a later decision record at stage 2.
 - **B1 — choose the multi-bit TDC now.** An amendment would put group A,
@@ -881,10 +880,9 @@ the batch fleet) and zero transient-noise campaigns.
 
 **Recording the choice.** As written, this record puts option A to the
 operator. B1 requires an amendment and B2 requires a new decision record.
-The operator identifies the chosen scope in the ratification comment so
-the text approved and the text merged agree. Only option A can be approved
-without an explicit detector choice. Groups C through F stay held under
-every option.
+The operator records the chosen detector option on #2. Only option A can
+be approved without an explicit detector choice. Groups C through F stay
+held under every option.
 
 ## 3. What this ratification does not do
 
@@ -900,20 +898,16 @@ every option.
   10 fF at TT/FF/SS, 1.80 V, 27 °C) and the zero-delay gate-level run support
   only their own narrow scope. Device mismatch and yield still lack
   characterization. The proposed jitter seeds sample time-domain noise only.
-- Flips no `Status` line and removes no README draft marker: after the
-  operator's approval, those are updated on the operator's instruction, and #2
-  keeps that sign-off.
+- PR #149 left the spec and README Proposed.
 
 ## 4. Ratification
 
-**This record is ratified only on human merge approval by the operator;
-merging this PR ratifies the named scope above.**
-
-Two independent key reviews, EE and market, precede that approval and are
-posted on this PR by review sessions other than the one that wrote this
-record. No agent ratifies, and no agent merge substitutes for the operator's
-approval. Once ratified, a change to any row, decision or open item named
-here needs a new decision record (0001, Consequences).
+PR #149 merged this proposal on 2026-12-04. Its reviews led to the
+reconciliation in [0004](0004-key-review-reconciliation.md). The
+receiver-budget hold on record 0003 still applies. For the current-head
+two-key rule and the clauses it covers, see [0005](0005-group-a-ratification.md).
+A change to a ratified row, decision or open-item requirement needs a new
+decision record (0001, Consequences).
 
 ## 5. Downstream
 
@@ -948,8 +942,9 @@ here needs a new decision record (0001, Consequences).
 
 ## 6. Validation of this record (what a reviewer should check)
 
-- The four records and `README.md` are unchanged since `ba95b1c`:
-  `git diff --stat ba95b1c HEAD -- spec/spec.md
+- At the reviewed head of PR #149, the four records and `README.md` were
+  unchanged since `ba95b1c`:
+  `git diff --stat ba95b1c 3aa3348b -- spec/spec.md
   spec/decisions/0001-target-spec.md
   spec/decisions/0002-phase-detector-comparison.md spec/placement-constraints.md
   README.md` prints nothing.

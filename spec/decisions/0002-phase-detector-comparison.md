@@ -1,7 +1,7 @@
 # 0002 — Phase detector comparison: multi-bit TDC vs bang-bang
 
-- **Status: Proposed.** Prepares the choice; does not make it. Neither detector
-  is ratified. Only the operator ratifies; an agent must not change this line.
+- **Status: Proposed.** The operator selects the phase detector. Both options
+  remain open.
 - Issue: #20 (child of #2). Ratification tracker: #19 (an issue, not a PR).
 - Authorization: operator ruling on #2, 2026-10-19, option 1 of revision 2
   ("evidence-led comparison, prepared before choosing").
